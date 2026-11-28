@@ -25,9 +25,11 @@ pour les canaux du navigateur.
 1. **Démarrer une campagne**, dès qu'elle est prête (le POC est en
    ligne) : son volume vient des réglages de son canal (40 prospects par
    e-mail), sa fin prévue du plan (30 jours au plus). Une campagne sur un
-   canal qui n'est pas branché ne démarre pas. **Le téléphone ne sert pas
-   à prospecter des inconnus** : ce canal demande l'accord de la personne
-   avant tout appel (page Policy, « Accord des gens »).
+   canal qui n'est pas branché ne démarre pas. **Le téléphone prospecte
+   aussi des inconnus** (décision Q123) : la voix n'est plus dans les canaux
+   qui demandent l'accord de la personne (page Policy, « Accord des gens ») ;
+   la remettre dans ce réglage arrête ces appels. Julien vérifie la
+   légalité de chaque campagne par téléphone.
 2. **Trouver des prospects** : une personne nommée, son rôle, son adresse
    directe et la page où elle a été trouvée. Son outil « Ajouter un
    prospect » vérifie tout de suite et dit pourquoi il refuse : adresse

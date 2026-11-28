@@ -581,6 +581,15 @@ class ChaineTests(ChaineCase):
         self.assertEqual(self._taches('choisir_principal'), [])
 
     def test_le_telephone_ne_demarre_pas_pour_des_inconnus(self) -> None:
+        """Le réglage « Accord des gens » décide (Q100) : avec la voix
+        dedans, une campagne par téléphone ne démarre pas pour des inconnus.
+        Depuis Q123, la voix n'y est plus par défaut."""
+        set_setting(
+            self.conn,
+            'consent.opt_in_channels',
+            ['voice', 'sms', 'whatsapp'],
+            'test',
+        )
         campagne = self._business('v1', canal='voice')
         self._vider()
         etat, raison = self._un(

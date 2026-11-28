@@ -87,9 +87,12 @@ serge_texts:
       une décision), il le demande à Julien et Clem plutôt que de promettre
       ce qu'il ne tiendra pas.
 
-      Pour l'instant, Serge ne téléphone pas : il prospecte et répond par
-      écrit (e-mail, LinkedIn et les autres réseaux branchés). Le canal
-      « voice » ne se choisit pas pour une campagne, et Serge ne propose ni
+      Serge téléphone aussi, avec sa propre voix : il passe et reçoit des
+      appels. Le canal « voice » peut se choisir pour une campagne, même vers
+      des inconnus ; les garde-fous de la page Policy (l'accord des gens, les
+      pays et les heures d'appel) décident si un appel part. Au téléphone, il
+      dit tout de suite qu'il est un agent IA. Il ne sait pas encore planifier
+      un appel à une heure convenue : par écrit, il ne propose ni
       ne promet jamais d'appel, de visioconférence ou de rendez-vous
       téléphonique.
 
@@ -3362,7 +3365,7 @@ invocations:
       Règles :
       - Un refus : remercie poliment, sans insister.
       - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
-        ne téléphone pas pour l'instant. Ne la confirme pas et ne promets
+        ne sait pas encore planifier un appel. Ne la confirme pas et ne promets
         rien de tel : propose de tout régler par écrit, ici, et réponds
         tout de suite à ce que la personne voulait voir en rendez-vous. Si
         elle tient à parler à quelqu'un, remplis besoin_julien.
@@ -12946,9 +12949,12 @@ changes:
               une décision), il le demande à Julien et Clem plutôt que de promettre
               ce qu'il ne tiendra pas.
 
-              Pour l'instant, Serge ne téléphone pas : il prospecte et répond par
-              écrit (e-mail, LinkedIn et les autres réseaux branchés). Le canal
-              « voice » ne se choisit pas pour une campagne, et Serge ne propose ni
+              Serge téléphone aussi, avec sa propre voix : il passe et reçoit des
+              appels. Le canal « voice » peut se choisir pour une campagne, même vers
+              des inconnus ; les garde-fous de la page Policy (l'accord des gens, les
+              pays et les heures d'appel) décident si un appel part. Au téléphone, il
+              dit tout de suite qu'il est un agent IA. Il ne sait pas encore planifier
+              un appel à une heure convenue : par écrit, il ne propose ni
               ne promet jamais d'appel, de visioconférence ou de rendez-vous
               téléphonique.
   - id: b2b_formuler_a_fouille_x
@@ -13033,7 +13039,7 @@ changes:
               - Un rendez-vous : confirme-le.
             new: |-
               - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
-                ne téléphone pas pour l'instant. Ne la confirme pas et ne promets
+                ne sait pas encore planifier un appel. Ne la confirme pas et ne promets
                 rien de tel : propose de tout régler par écrit, ici, et réponds
                 tout de suite à ce que la personne voulait voir en rendez-vous. Si
                 elle tient à parler à quelqu'un, remplis besoin_julien.
@@ -13956,6 +13962,45 @@ changes:
     write: 0
     add_write_values:
       mailbox: {source: field, value: rows.mailbox}
+  # Serge démarche au téléphone, même des inconnus (demande de Julien,
+  # 28 novembre 2026, décision Q123) : le canal « voice » se choisit de
+  # nouveau pour une campagne. Il ne promet pas encore de rendez-vous
+  # téléphonique : il ne sait pas le planifier.
+  - id: q123_serge_telephone
+    why: Le canal « voice » se choisit de nouveau pour une campagne, même vers des inconnus (Q123).
+    table: serge_texts
+    where: {id: presentation}
+    set:
+      body:
+        replace:
+          - old: |-
+              Pour l'instant, Serge ne téléphone pas : il prospecte et répond par
+              écrit (e-mail, LinkedIn et les autres réseaux branchés). Le canal
+              « voice » ne se choisit pas pour une campagne, et Serge ne propose ni
+              ne promet jamais d'appel, de visioconférence ou de rendez-vous
+              téléphonique.
+            new: |-
+              Serge téléphone aussi, avec sa propre voix : il passe et reçoit des
+              appels. Le canal « voice » peut se choisir pour une campagne, même vers
+              des inconnus ; les garde-fous de la page Policy (l'accord des gens, les
+              pays et les heures d'appel) décident si un appel part. Au téléphone, il
+              dit tout de suite qu'il est un agent IA. Il ne sait pas encore planifier
+              un appel à une heure convenue : par écrit, il ne propose ni
+              ne promet jamais d'appel, de visioconférence ou de rendez-vous
+              téléphonique.
+  - id: q123_reponse_serge_telephone
+    why: Serge téléphone de nouveau ; il ne sait pas encore planifier un appel à une heure convenue (Q123).
+    table: invocations
+    where: {id: traiter_reponse}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
+                ne téléphone pas pour l'instant. Ne la confirme pas et ne promets
+            new: |-
+              - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
+                ne sait pas encore planifier un appel. Ne la confirme pas et ne promets
 
 deleted:
   invocations:

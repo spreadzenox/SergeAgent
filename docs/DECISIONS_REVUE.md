@@ -2183,7 +2183,9 @@ Décidé :
    elle est annulée avec la raison. Si on retire le téléphone de ce
    réglage, les appels partent.
 2. **Par défaut, Serge n'appelle pas.** « Et tant pis » : la voix sera
-   reprise dans les lots suivants, avec d'autres changements.
+   reprise dans les lots suivants, avec d'autres changements. Corrigé par
+   Q123 : depuis le 28 novembre 2026, le téléphone n'est plus dans ce
+   réglage au départ, et Serge appelle aussi des inconnus.
 3. Dans l'essai total, le contact tapé au lancement a donné son accord
    (« test ») : son appel part.
 
@@ -2560,7 +2562,10 @@ entreprises, Clem a demandé cinq choses. Ce qui est décidé :
    « Traiter une réponse » ne confirme plus un rendez-vous : elle propose
    de tout régler par écrit, et passe la main à Julien si la personne
    tient à parler à quelqu'un. Le plafond d'appels du jour n'est pas mis
-   à zéro : cela aurait aussi coupé l'appel de l'essai total.
+   à zéro : cela aurait aussi coupé l'appel de l'essai total. Corrigé par
+   Q123 (28 novembre 2026) : le canal « voice » se choisit de nouveau pour
+   une campagne, même vers des inconnus ; Serge ne promet toujours pas de
+   rendez-vous téléphonique, faute de savoir le planifier.
 4. **LinkedIn est un canal de prospection**, depuis que son compte est en
    service : un test léger se fait sur un canal (l'e-mail ou LinkedIn,
    celui que choisit le plan) ; la prospection lourde écrit une campagne
@@ -2896,3 +2901,33 @@ les messages »). Chaque boîte est un compte de `gog` sur le serveur
 
 Pas fait : un plafond du jour par boîte (le plafond compte toutes les
 boîtes ensemble) ; une boîte SMTP/IMAP reste seule.
+
+### Q123 — Serge démarche au téléphone, même des inconnus (demandé par Julien, 28 novembre 2026)
+
+Q114 avait arrêté les appels : le canal « voice » ne se choisissait plus
+pour une campagne, et Q100 faisait demander l'accord de la personne avant
+tout appel. Avec la voix de Phonic (Q122), Julien a demandé de rouvrir le
+démarchage par téléphone, et la prise de rendez-vous téléphonique. Ce qui
+est décidé :
+
+1. **Le canal « voice » se choisit de nouveau pour une campagne.** Le
+   texte « Qui est Serge » le dit, et dit aussi qu'au téléphone Serge
+   annonce tout de suite qu'il est un agent IA.
+2. **Serge appelle aussi des inconnus.** La voix sort des canaux où il
+   faut un oui explicite (page Policy, « Accord des gens ») ; les SMS et
+   WhatsApp y restent. Les pays et les heures d'appel, et la limite de
+   contacts sur 30 jours, sont toujours appliqués par les garde-fous.
+   Claude a signalé qu'en France, depuis le 11 août 2026, appeler un
+   particulier sans son accord préalable serait interdit, alors qu'appeler
+   un professionnel sur son activité reste permis ; Julien a choisi de ne
+   pas mettre de limite dans le code : il vérifie la légalité de chaque
+   campagne par téléphone.
+3. **Pas encore de rendez-vous promis.** Rien ne planifie un appel à une
+   heure convenue : par écrit, Serge ne propose ni ne promet d'appel ni de
+   rendez-vous, comme depuis Q114. La prise de rendez-vous téléphonique
+   sera conçue à part, puis codée.
+
+Sur une instance neuve, toutes les modifications de `changes` sont
+rejouées : les passages que Q114 ajoutait à « Qui est Serge » et à
+« Traiter une réponse » ont été mis au texte d'aujourd'hui, sinon Q114
+réinsérerait l'ancien paragraphe à côté du nouveau.

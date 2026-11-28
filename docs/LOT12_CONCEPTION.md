@@ -235,12 +235,11 @@ aussi à la prospection lourde sont marquées *(3 et 6)*.
    début et sa fin prévue (début + durée du plan, pour un test), et passe
    le business à `SMOKE_RUNNING` (ou `FULL_RUNNING` pour une campagne
    lourde). Une campagne sur un canal qui n'est pas branché est annulée,
-   avec la raison. **Le téléphone ne démarre pas pour des inconnus** : le
-   canal « voice » demande l'accord de la personne avant tout appel (page
-   Policy, « Accord des gens »), et un prospect jamais contacté ne l'a
-   pas donné. Les 20 appels par test du tableau de la partie 3 restent
-   donc sans effet tant que ce réglage ne change pas : c'est voulu, et
-   la voix sera reprise dans un lot suivant (décision Q100). Lien :
+   avec la raison. **Le téléphone ne démarrait pas pour des inconnus** :
+   le canal « voice » demandait l'accord de la personne avant tout appel
+   (page Policy, « Accord des gens », décision Q100). Depuis le 28
+   novembre 2026, la voix n'est plus dans ce réglage au départ, et les
+   appels partent aussi vers des inconnus (décision Q123). Lien :
    « Trouver des prospects ».
 
 2. **Trouver des prospects** *(3 et 6)* — LLM, niveau intelligent, file

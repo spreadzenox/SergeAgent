@@ -983,6 +983,66 @@ class InstanceDuLot11Tests(unittest.TestCase):
         )
 
 
+class TelephoneSansAccordTests(unittest.TestCase):
+    """Le serveur du 28 novembre 2026 (après Q114) : « Qui est Serge » dit
+    qu'il ne téléphone pas, « Traiter une réponse » aussi, et la voix
+    demande l'accord des gens. Il reçoit le démarchage par téléphone, même
+    vers des inconnus (décision Q123)."""
+
+    TEXTES = {
+        'q123_serge_telephone': ('serge_texts', 'body', 'presentation'),
+        'q123_reponse_serge_telephone': (
+            'invocations',
+            'prompt',
+            'traiter_reponse',
+        ),
+    }
+
+    def _etat(self, conn: sqlite3.Connection) -> list:
+        return [
+            conn.execute(
+                "SELECT body FROM serge_texts WHERE id='presentation'"
+            ).fetchone(),
+            conn.execute(
+                "SELECT prompt FROM invocations WHERE id='traiter_reponse'"
+            ).fetchone(),
+        ]
+
+    def test_il_telephone_sans_accord(self) -> None:
+        conn = sqlite3.connect(':memory:')
+        self.addCleanup(conn.close)
+        init_schema(conn)
+        data = read_yaml_file(config_dir() / 'pipeline.yaml')
+        changes = {c['id']: c for c in data['changes']}
+        neuf = self._etat(conn)
+        # Le serveur d'avant : les deux textes d'après Q114.
+        for ident, (table, colonne, cle) in self.TEXTES.items():
+            passage = changes[ident]['set'][colonne]['replace'][0]
+            texte = conn.execute(
+                f'SELECT {colonne} FROM {table} WHERE id=?', (cle,)
+            ).fetchone()[0]
+            self.assertEqual(texte.count(passage['new']), 1, ident)
+            conn.execute(
+                f'UPDATE {table} SET {colonne}=? WHERE id=?',
+                (texte.replace(passage['new'], passage['old']), cle),
+            )
+        conn.executemany(
+            'DELETE FROM pipeline_changes WHERE id=?',
+            [(i,) for i in self.TEXTES],
+        )
+        avant = self._etat(conn)
+        self.assertIn('Serge ne téléphone pas', avant[0][0])
+        self.assertIn("ne téléphone pas pour l'instant", avant[1][0])
+        seed_pipeline(conn, data)
+        apres = self._etat(conn)
+        self.assertEqual(apres, neuf)
+        self.assertIn('même vers\ndes inconnus', apres[0][0])
+        self.assertIn('ne sait pas encore planifier un appel', apres[1][0])
+        # Une seconde fois ne change rien.
+        seed_pipeline(conn, data)
+        self.assertEqual(self._etat(conn), neuf)
+
+
 if __name__ == '__main__':
     unittest.main()
 
@@ -2358,7 +2418,7 @@ class PremierLancementB2BTests(unittest.TestCase):
         self.assertEqual(apres, neuf)
         texte = apres['texte'][0][0]
         self.assertIn('des produits web, et seulement cela', texte)
-        self.assertIn('Serge ne téléphone pas', texte)
+        self.assertIn('Serge téléphone aussi', texte)
         reponse = dict(apres['consignes'])['traiter_reponse']
         self.assertNotIn('confirme-le', reponse)
         self.assertIn('ne promets\n  rien de tel', reponse)
