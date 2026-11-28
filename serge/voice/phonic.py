@@ -142,6 +142,12 @@ class PhonicCall:
 
     provider = 'phonic'
     pcm_rate = RATE
+    # Phonic veut le micro en continu : il détecte lui-même les tours et
+    # coupe sa réplique quand la personne parle. Il envoie aussi du son sans
+    # arrêt (silences compris) : le pont ne doit pas attendre que ce son soit
+    # joué pour ouvrir le micro, sinon il ne s'ouvre jamais (appel du 28
+    # novembre 2026 : « audio 1430 mic 0 », Serge n'entendait rien).
+    full_duplex = True
 
     def __init__(self, ws: WsClient) -> None:
         self.ws = ws

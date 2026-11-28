@@ -573,6 +573,43 @@ class PompeTests(_Appel):
             ).fetchone()
         self.assertEqual(tuple(issue), ('completed', 1))
 
+    def _micro(self, duplex: bool) -> int:
+        """Un appel entrant où le fournisseur envoie du son sans arrêt (comme
+        Phonic, silences compris) : combien de morceaux du micro lui
+        parviennent pendant que la personne parle."""
+        import base64
+
+        session = mock.Mock()
+        session.ws.sock = mock.Mock()
+        session.full_duplex = duplex
+        session.pcm_rate = 8000
+        son = base64.b64encode(b'\x00\x10' * 640).decode()
+        session.poll.side_effect = [[('audio', son)]] * 1000
+        gauche, droite = socket.socketpair()
+        voix = b'\x00\x40\x00\xc0' * 80  # 20 ms de « parole » à 8 kHz
+
+        def parler() -> None:
+            droite.sendall(encode('uuid', _uuid('inbound', MARC)))
+            time.sleep(0.3)
+            for _ in range(25):
+                droite.sendall(encode('audio', voix))
+                time.sleep(0.02)
+            droite.sendall(encode('hangup'))
+
+        threading.Thread(target=parler, daemon=True).start()
+        with mock.patch('serge.voice.s2s.open_session', return_value=session):
+            pump(gauche, max_s=4)
+        droite.close()
+        return session.send_audio.call_count
+
+    def test_phonic_entend_pendant_que_serge_parle(self) -> None:
+        """Décision Q125, appel du 28 novembre 2026 : Phonic envoie du son
+        en continu, donc le son de Serge n'est jamais fini de jouer. Le
+        micro reste ouvert pour un fournisseur en duplex intégral ; pour
+        xAI et OpenAI, il attend toujours la fin du son de Serge."""
+        self.assertGreater(self._micro(duplex=True), 10)
+        self.assertEqual(self._micro(duplex=False), 0)
+
 
 if __name__ == '__main__':
     unittest.main()

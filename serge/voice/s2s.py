@@ -218,13 +218,16 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
         mic_n = 0
         last_voice = 0.0
         need_commit = False
+        # Phonic écoute en continu (full_duplex) ; xAI et OpenAI n'ont le
+        # micro qu'après le bonjour et quand le son de Serge est joué.
+        duplex = getattr(call, 'full_duplex', False) is True
         raw_rate = getattr(call, 'pcm_rate', 24000)
         rate = raw_rate if isinstance(raw_rate, int) else 24000
         deadline = opened + limit
         while time.monotonic() < deadline:
             now = time.monotonic()
             aged = now - opened >= MIC_OPEN_S
-            mic_on = (greeting_done or aged) and out.queued < 640
+            mic_on = duplex or ((greeting_done or aged) and out.queued < 640)
             if (
                 mic_on
                 and need_commit

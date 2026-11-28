@@ -159,6 +159,19 @@ si possible). Le CLI est posé **avant** l’INVITE (`Local/…@serge-dial`
 Sans PAI, Zadarma présente son numéro par défaut (souvent UK).
 L'enregistrement systématique (`state/voice/records/`).
 
+Les appels entrants (28 novembre 2026) : chez Zadarma, le numéro (DID)
+doit être dirigé vers le compte SIP de Serge (« Direct to SIP » = son
+identifiant), pas vers un serveur extérieur (« External server »). Zadarma
+envoie alors l'appel par la connexion TLS que Serge a ouverte vers
+l'adresse directe de `sip.zadarma.com` (enregistrement A), et sous
+l'identifiant SIP (`INVITE sip:22354@…`). Le kit en tient compte : une
+deuxième section `identify` (`trunk-direct`, `srv_lookups = no`) reconnaît
+cette adresse, que les SRV ne donnent pas, et le plan d'appel renvoie
+l'identifiant SIP vers l'entrée de Serge. Sans elles, Asterisk répond
+`401 Unauthorized` et l'appel raccroche aussitôt. `pjsip.conf` n'est écrit
+qu'à l'installation (il porte le mot de passe du trunk) ; le plan d'appel
+est réécrit à chaque déploiement.
+
 Tester sans Serge d'abord : softphone (Linphone, sur le VPS)
 enregistré comme `serge-agent` (même secret que le trunk, loopback
 uniquement), appel entrant vers le DID (ça sonne ?), appel sortant
@@ -189,8 +202,9 @@ appel → Asterisk → AudioSocket 127.0.0.1:8792
   (entrant : canal PJSIP ; sortant : U() sur le trunk, pas Local)
   → voice-bridge / s2s.py → Phonic (sinon xAI, puis OpenAI)
   → PCM 8 kHz (Phonic, xAI) / 24 kHz (OpenAI), lecture 20 ms
-  → micro continu après le bonjour (Phonic : sa propre détection
-    des tours ; xAI et OpenAI : VAD + commit 1,2 s)
+  → micro : Phonic l'a en continu (il détecte les tours et envoie du
+    son sans arrêt) ; xAI et OpenAI après le bonjour, quand le son de
+    Serge est joué (VAD + commit 1,2 s)
 si socket/session HS → AGI turn.py (Record 6 s → Whisper →
   OpenRouter → TTS, tours réglés en base) → menu DTMF « 1 = rappel »
   → répondeur
@@ -266,6 +280,8 @@ que les logs, le broker et le dialplan sachent qui est qui.
 | Registration trunk perdue | Bind loopback, mot de passe, IP allowlistée, wildcard TLS | `pjsip show registrations` ; le transport trunk doit être `0.0.0.0`, pas `127.0.0.1`. Fallback UDP temporaire pour isoler TLS. |
 | Audio un seul sens | NAT/RTP, ports 10000+ fermés | `rtp.conf` + firewall, `external_media_address` / `external_signaling_address` sur le VPS. |
 | CLI affiché ≠ DID (ex. numéro UK Zadarma) | INVITE sans PAI / originate direct trunk | `Local/…@serge-dial` + PAI = DID du couple. Vérifier le 09/NPV rattaché au SIP chez Zadarma. |
+| Appel entrant qui raccroche aussitôt | Le DID pointe vers un « External server » chez Zadarma, ou Asterisk ne reconnaît pas l'adresse de l'opérateur (`401 Unauthorized`) | DID → « Direct to SIP » ; `pjsip show identifies` doit contenir l'adresse de `sip.zadarma.com` (section `trunk-direct`). Historique SIP : `pjsip set history on`, puis `pjsip show history`. |
+| Serge parle mais n'entend rien (journal `mic 0`) | Le micro attend la fin du son de Serge, et le fournisseur en envoie sans arrêt | Un fournisseur en duplex intégral (Phonic) déclare `full_duplex` : le micro reste ouvert. |
 | Décroché silencieux | RTP / bruit de ligne envoyé au VAD avant le bonjour | Le pont coupe le micro jusqu’à `response.done` (ou 4 s) et n’envoie que le slin au-dessus du RMS. Journal : `voice-s2s: session` puis `audio N`. |
 | Correspondants « je n'ai rien compris » | TTS trop rapide / pas de tour de parole | Ralentir, phrases courtes, barge-in, proposer le DTMF. |
 | Facture anormale | Boucle de composition / retry agressif | Plafonds, backoff, alerte €/jour. Couper le trunk avant de debugger. |
