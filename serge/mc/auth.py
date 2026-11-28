@@ -166,11 +166,15 @@ def client_ip(peer: str, headers: Mapping[str, str]) -> str:
 def origine_permise(headers: Mapping[str, str]) -> bool:
     """La requête vient-elle d'une page de Mission Control elle-même ?
 
-    Un navigateur dit d'où part une requête (``Origin``, ``Sec-Fetch-Site``).
-    Une page servie par un autre hôte, même un sous-domaine du même site,
-    est refusée : son script enverrait sinon le cookie de la session. Un
-    client sans navigateur n'envoie ni l'un ni l'autre : il passe, et son
-    jeton fait foi.
+    Un navigateur dit d'où part une requête. ``Sec-Fetch-Site`` fait foi
+    quand il est là : ``same-origin`` pour une page de Mission Control,
+    ``same-site`` pour un sous-domaine (un produit publié), ``cross-site``
+    pour le reste. ``Origin`` ne suffit pas : les pages de Mission Control
+    interdisent le référent (``Referrer-Policy: no-referrer``), et le
+    navigateur envoie alors ``Origin: null`` quand on valide un formulaire
+    de la page elle-même. Sans ``Sec-Fetch-Site`` (un vieux navigateur),
+    ``Origin`` doit nommer l'hôte demandé. Un client sans navigateur
+    n'envoie ni l'un ni l'autre : il passe, et son jeton fait foi.
 
     Args:
         headers: En-têtes HTTP (clés en minuscules).
@@ -178,12 +182,14 @@ def origine_permise(headers: Mapping[str, str]) -> bool:
     Returns:
         False si la requête vient d'une autre origine.
     """
+    site = str(headers.get('sec-fetch-site') or '').strip().lower()
+    if site:
+        return site in ('same-origin', 'none')
     origine = str(headers.get('origin') or '').strip().lower()
-    if origine:
-        hote = str(headers.get('host') or '').strip().lower()
-        return urlsplit(origine).netloc == hote
-    site = str(headers.get('sec-fetch-site') or 'none').strip().lower()
-    return site in ('same-origin', 'none')
+    if not origine:
+        return True
+    hote = str(headers.get('host') or '').strip().lower()
+    return urlsplit(origine).netloc == hote
 
 
 class RateLimiter:
