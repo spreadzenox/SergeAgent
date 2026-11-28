@@ -78,10 +78,15 @@ def render_extensions(loaded: Mapping, facts: Mapping[str, str]) -> str:
     """Le plan d'appel (extensions.conf). Sans secret : réécrit à chaque
     mise à jour, même sans le mot de passe du trunk."""
     layout = voice_layout(loaded, facts)
-    server = str((loaded.get('phone_voice') or {}).get('sip_server') or '')
-    server = server.strip()
+    phone = loaded.get('phone_voice') or {}
+    server = str(phone.get('sip_server') or '').strip()
     records = layout['records']
     did = layout['did']
+    # Un opérateur qui délivre l'appel au compte SIP enregistré (Zadarma) le
+    # présente sous l'identifiant SIP, pas sous le numéro : il rejoint
+    # l'entrée de Serge (appel du 28 novembre 2026).
+    login = str(phone.get('sip_username') or '').strip()
+    par_login = f'exten => {login},1,Goto({did},1)\n' if login else ''
     pai = f'<sip:{did}@{server}>'
     # L'UUID d'AudioSocket dit à l'agent vocal le sens de l'appel (1 :
     # entrant, 2 : sortant) et le numéro de l'interlocuteur : ses 15 derniers
@@ -99,7 +104,7 @@ exten => {did},1,NoOp(Inbound ${{CALLERID(num)}} to Serge {did})
  same => n,AudioSocket(5e7e0000-0000-4000-1{peer},{audiosocket})
  same => n,AGI(turn.py,inbound,${{SERGE_NUM}},{did})
  same => n,Hangup()
-exten => _X.,1,NoOp(Inbound to unknown DID ${{EXTEN}}, refuse)
+{par_login}exten => _X.,1,NoOp(Inbound to unknown DID ${{EXTEN}}, refuse)
  same => n,Hangup()
 
 ; Dial first (CLI + PAI on the INVITE). S2S on the PJSIP channel (U),
@@ -219,6 +224,15 @@ dtmf_mode = rfc4733
 type = identify
 endpoint = trunk
 match = {server}
+
+; L'adresse directe du serveur (enregistrement A) : l'opérateur envoie les
+; appels par la connexion ouverte vers elle, que les SRV ne donnent pas
+; toujours (Zadarma, 28 novembre 2026).
+[trunk-direct]
+type = identify
+endpoint = trunk
+match = {server}
+srv_lookups = no
 
 ; Local softphone for tests (Linphone on the VPS). Same transport, auth required.
 [serge-agent]

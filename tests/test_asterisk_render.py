@@ -105,6 +105,27 @@ class AsteriskRenderTests(unittest.TestCase):
         self.assertIn('qualify_frequency = 0', pjsip)
         self.assertNotIn('bind = 127.0.0.1', pjsip)
 
+    def test_un_appel_entrant_de_l_operateur_est_reconnu(self) -> None:
+        """Zadarma, 28 novembre 2026 : l'appel arrive de l'adresse directe
+        du serveur (pas de celles des SRV) et sous l'identifiant SIP (pas
+        sous le numéro). Les deux sont acceptés."""
+        rendered = render_asterisk(
+            _loaded(),
+            {'user': 'owner', 'uid': '1000'},
+            {'sip_trunk_password': 's3cret'},
+        )
+        pjsip = rendered['pjsip.conf'][0]
+        direct = pjsip[pjsip.index('[trunk-direct]') :]
+        self.assertIn('type = identify', direct)
+        self.assertIn('match = sip.example.com', direct)
+        self.assertIn('srv_lookups = no', direct)
+        extensions = rendered['extensions.conf'][0]
+        self.assertIn('exten => trunk,1,Goto(+33162000001,1)', extensions)
+        self.assertLess(
+            extensions.index('exten => trunk,1'),
+            extensions.index('exten => _X.,1'),
+        )
+
     def test_le_numero_presente_passe_par_le_filtre(self) -> None:
         """Le numéro de l'appelant est choisi par celui qui appelle : il
         n'entre dans le nom d'un enregistrement ou dans l'appel du script
