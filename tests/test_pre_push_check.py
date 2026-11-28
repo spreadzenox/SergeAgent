@@ -56,18 +56,13 @@ class PrePushCheckTests(unittest.TestCase):
                     self.script, 'run_gates', return_value=0
                 ):
                     with mock.patch.object(
-                        self.script, 'run_deterministic', return_value=0
-                    ):
-                        with mock.patch.object(
-                            self.script,
-                            'run_live_llm_tests',
-                            return_value=0,
-                        ) as live:
-                            with mock.patch.object(
-                                self.script.sys, 'stderr', buf
-                            ):
-                                self.assertEqual(self.script.run_pre_push(), 0)
-                            live.assert_called_once_with(fake)
+                        self.script,
+                        'run_live_llm_tests',
+                        return_value=0,
+                    ) as live:
+                        with mock.patch.object(self.script.sys, 'stderr', buf):
+                            self.assertEqual(self.script.run_pre_push(), 0)
+                        live.assert_called_once_with(fake)
         self.assertNotIn(fake, buf.getvalue())
 
     def test_live_llm_skippe_refuse(self) -> None:
@@ -90,7 +85,7 @@ class PrePushCheckTests(unittest.TestCase):
                 self.assertNotIn('GIT_INDEX_FILE', os.environ)
                 return 0
 
-            def scenario():
+            def scenario(_key: str) -> int:
                 _git_seed(root / 'temporary-installation')
                 return 0
 
@@ -110,10 +105,7 @@ class PrePushCheckTests(unittest.TestCase):
                 ),
                 mock.patch.object(self.script, 'run_gates', side_effect=gates),
                 mock.patch.object(
-                    self.script, 'run_deterministic', side_effect=scenario
-                ),
-                mock.patch.object(
-                    self.script, 'run_live_llm_tests', return_value=0
+                    self.script, 'run_live_llm_tests', side_effect=scenario
                 ),
             ):
                 self.assertEqual(self.script.run_pre_push(), 0)
