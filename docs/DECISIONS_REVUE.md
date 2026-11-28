@@ -3193,3 +3193,29 @@ Le texte « Qui est Serge » dit qu'il prend des rendez-vous téléphoniques et
 qu'il ne fait ni visioconférence ni rencontre. Comme pour Q126, les
 passages que Q114 et Q126 ajoutent ont été mis au texte d'aujourd'hui,
 pour qu'une instance neuve ne réinsère pas un ancien texte.
+
+### Q128 — Une mise en prod plus courte : la suite en parallèle, un push léger, la fusion automatique (demandé par Julien, 28 novembre 2026)
+
+Le 28 novembre, une mise en prod prenait trois quarts d'heure à une heure
+et demie : le hook avant l'envoi faisait tourner toute la suite (un quart
+d'heure), la CI la refaisait en série sur un seul processeur (29 minutes),
+chaque fusion de quelqu'un d'autre obligeait à recommencer la CI, et
+chaque fusion attendait qu'un humain la redemande. Julien a choisi trois
+changements, proposés par Claude :
+
+1. **La suite tourne en parallèle** (`scripts/run-tests-parallel.py`) :
+   un processus par fichier de test, autant à la fois que de processeurs.
+   Toute la suite passe ainsi en 8 minutes sur 12 processeurs ; les trois
+   fichiers les plus longs (`test_navigateur`, `test_pipeline_changes`,
+   `test_voice_broker`) fixent la durée minimale.
+2. **Le hook avant l'envoi est léger** : les gates (ruff, ty, scan des
+   secrets) et le test réel du LLM, plus la suite. La CI la lance avant
+   de laisser fusionner : un push rouge ne coûte qu'un passage de CI.
+3. **La fusion automatique de GitHub est activée** : une fois l'accord
+   d'un humain donné (Q77), `gh pr merge --auto --merge` fusionne dès que
+   la CI est verte, sans qu'il ait à la redemander.
+
+Pas fait : la règle « la branche doit être à jour avec `main` » reste ; la
+lever, en faisant attendre au déploiement la CI de `main`, éviterait de
+repasser la CI quand quelqu'un fusionne en même temps. À décider avec
+Clem.

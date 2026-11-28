@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Pre-push : gates + suite complète (E2E + LLM live). Clé obligatoire.
+"""Pre-push : gates + test réel du LLM (OpenRouter). Clé obligatoire.
 
-Pas de clé OpenRouter = push refusé. La clé (env ou fichier instance)
-n’est jamais affichée. CI PR n’appelle pas ce script.
+La suite complète ne tourne plus ici : la CI la lance, en parallèle, et
+bloque la fusion si elle est rouge. Un push n'attend plus un quart d'heure
+(décision Q128). Pas de clé OpenRouter = push refusé. La clé (env ou
+fichier instance) n’est jamais affichée. CI PR n’appelle pas ce script.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ GATES = (
         'scripts/serge-update.py',
         'scripts/serge-deploy.py',
         'scripts/pre-push-check.py',
+        'scripts/run-tests-parallel.py',
         'tests',
     ],
     [
@@ -49,6 +52,7 @@ GATES = (
         'scripts/serge-update.py',
         'scripts/serge-deploy.py',
         'scripts/pre-push-check.py',
+        'scripts/run-tests-parallel.py',
     ],
     ['uv', 'run', 'python', 'scripts/scan-repo-secrets.py'],
 )
@@ -99,17 +103,6 @@ def _isolate_instance() -> None:
             os.environ.pop(name, None)
 
 
-def run_deterministic() -> int:
-    """Suite CI : E2E requis, policy prod, pas de overlay test."""
-    _isolate_instance()
-    os.environ.pop('SERGE_ENV', None)
-    suite = unittest.TestLoader().discover(str(ROOT / 'tests'))
-    result = unittest.TextTestRunner(verbosity=1, stream=sys.stderr).run(suite)
-    if not result.wasSuccessful():
-        return 1
-    return 0
-
-
 def run_live_llm_tests(key: str) -> int:
     """OpenRouter réel (policy.test). Skip = refus."""
     _isolate_instance()
@@ -125,15 +118,8 @@ def run_live_llm_tests(key: str) -> int:
     return 0
 
 
-def run_suite(key: str) -> int:
-    """Déterministe d'abord, puis LLM live (overlay test seulement là)."""
-    if run_deterministic() != 0:
-        return 1
-    return run_live_llm_tests(key)
-
-
 def run_pre_push() -> int:
-    """0 = ok, 1 = pas de clé, gates rouges, suite rouge ou LLM skippé."""
+    """0 = ok, 1 = pas de clé, gates rouges, LLM rouge ou skippé."""
     key = resolve_openrouter_key()
     if not key:
         print(
@@ -144,7 +130,7 @@ def run_pre_push() -> int:
     _isolate_instance()
     if run_gates() != 0:
         return 1
-    return run_suite(key)
+    return run_live_llm_tests(key)
 
 
 if __name__ == '__main__':
