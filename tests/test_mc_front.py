@@ -21,6 +21,45 @@ from tests.taches_fixtures import (  # noqa: E402
 
 
 class McFrontTests(McBrowserCase):
+    def test_se_connecter_par_le_formulaire(self) -> None:
+        """Le vrai chemin d'un propriétaire : la page de connexion, le
+        jeton tapé, « Se connecter ». Les pages de Mission Control
+        interdisent le référent, et le navigateur envoie alors une origine
+        vide en validant le formulaire : la connexion passe quand même, et
+        un clic dans la console agit ensuite."""
+        ctx = self._browser.new_context()
+        self.addCleanup(ctx.close)
+        page = ctx.new_page()
+        origines: list[str | None] = []
+        page.on(
+            'request',
+            lambda r: (
+                origines.append(r.all_headers().get('origin'))
+                if r.method == 'POST' and r.url.endswith('/owner/login')
+                else None
+            ),
+        )
+        page.goto(f'{self.base}/owner/login')
+        page.fill('#token', 'un-mauvais-jeton')
+        page.click('button[type=submit]')
+        page.wait_for_load_state('domcontentloaded')
+        self.assertTrue(page.is_visible('[data-error="auth"]'))
+        page.fill('#token', self.TOKEN)
+        page.click('button[type=submit]')
+        page.wait_for_url(f'{self.base}/owner')
+        self.assertIn('mission control', page.inner_text('h1').lower())
+        # Le navigateur a bien validé le formulaire avec une origine vide.
+        self.assertEqual(origines, ['null', 'null'])
+        # Une action de la console part bien avec la session du formulaire.
+        statut = page.evaluate(
+            """async () => (await fetch('/owner/api/coupe', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: '{}',
+            })).status"""
+        )
+        self.assertNotIn(statut, (401, 403))
+
     def test_page_live_etats_vides(self) -> None:
         from playwright.sync_api import expect
 

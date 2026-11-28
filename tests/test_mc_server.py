@@ -155,15 +155,22 @@ class McServerTests(McServerCase):
     def test_une_requete_venue_d_un_autre_hote_est_refusee(self) -> None:
         """Une page servie ailleurs (un produit publié sur un sous-domaine,
         par exemple) ne fait rien faire à Mission Control avec la session
-        ouverte : ni action, ni connexion. La page de Mission Control, et
-        un client sans navigateur, passent."""
+        ouverte. La page de Mission Control, et un client sans navigateur,
+        passent. Ce que le navigateur dit de la provenance
+        (``Sec-Fetch-Site``) fait foi : ``Origin`` vaut ``null`` quand on
+        valide un formulaire d'une page qui interdit le référent, comme
+        celles de Mission Control."""
         cookie = self._auth_cookie()
         base = {'Content-Type': 'application/json', 'Cookie': cookie}
+        chez_soi = f'http://127.0.0.1:{self.port}'
         ailleurs = (
             {'Origin': 'https://staging-produit.exemple.fr'},
             {'Origin': 'null'},
             {'Sec-Fetch-Site': 'same-site'},
             {'Sec-Fetch-Site': 'cross-site'},
+            # Un sous-domaine qui se dirait chez lui : le navigateur le dément.
+            {'Origin': chez_soi, 'Sec-Fetch-Site': 'same-site'},
+            {'Origin': 'null', 'Sec-Fetch-Site': 'cross-site'},
         )
         for entetes in ailleurs:
             status, _, corps = self._request(
@@ -171,25 +178,53 @@ class McServerTests(McServerCase):
             )
             self.assertEqual(status, 403, entetes)
             self.assertEqual(json.loads(corps)['code'], 'origine')
-        status, _, _ = self._request(
-            'POST',
-            '/owner/login',
-            urllib.parse.urlencode({'token': self.TOKEN}).encode(),
-            {
-                'Content-Type': 'application/x-www-form-urlencoded',
-                'Origin': 'https://ailleurs.exemple.fr',
-            },
+        permis = (
+            {'Origin': chez_soi, 'Sec-Fetch-Site': 'same-origin'},
+            # Un formulaire de Mission Control, validé dans le navigateur.
+            {'Origin': 'null', 'Sec-Fetch-Site': 'same-origin'},
+            # Un vieux navigateur, sans ``Sec-Fetch-Site``.
+            {'Origin': chez_soi},
+            {},
         )
-        self.assertEqual(status, 403)
-        chez_soi = {
-            'Origin': f'http://127.0.0.1:{self.port}',
-            'Sec-Fetch-Site': 'same-origin',
-        }
-        for entetes in (chez_soi, {}):
+        for entetes in permis:
             status, _, _ = self._request(
                 'POST', '/owner/api/coupe', b'{}', {**base, **entetes}
             )
             self.assertNotEqual(status, 403, entetes)
+
+    def test_la_connexion_ne_depend_pas_de_la_provenance(self) -> None:
+        """Se connecter n'agit pas avec une session ouverte : le jeton tapé
+        fait foi, quelle que soit la provenance annoncée. Le formulaire
+        marche donc aussi dans un navigateur qui envoie ``Origin: null``
+        sans rien d'autre."""
+        corps = urllib.parse.urlencode({'token': self.TOKEN}).encode()
+        for entetes in (
+            {'Origin': 'null'},
+            {'Origin': 'null', 'Sec-Fetch-Site': 'same-origin'},
+            {'Origin': 'https://ailleurs.exemple.fr'},
+        ):
+            status, recus, _ = self._request(
+                'POST',
+                '/owner/login',
+                corps,
+                {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    **entetes,
+                },
+            )
+            self.assertEqual(status, 302, entetes)
+            self.assertIn('serge_mc=', recus['set-cookie'])
+        mauvais = urllib.parse.urlencode({'token': 'faux'}).encode()
+        status, _, _ = self._request(
+            'POST',
+            '/owner/login',
+            mauvais,
+            {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Origin': 'null',
+            },
+        )
+        self.assertEqual(status, 401)
 
     def test_une_requete_par_connexion(self) -> None:
         """Mission Control ferme la connexion après chaque réponse : le

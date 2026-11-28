@@ -25,10 +25,13 @@ fin de ce document).
   (les sessions déjà ouvertes survivent sinon jusqu'à leurs 12 heures).
 - Une requête par connexion : Mission Control ferme la connexion après
   chaque réponse. Une requête qui change quelque chose n'est acceptée que
-  si elle vient d'une page de Mission Control elle-même (en-têtes `Origin`
-  et `Sec-Fetch-Site` du navigateur) ; la page d'un autre hôte, même un
-  produit publié sur un sous-domaine, reçoit 403. Un script sans
-  navigateur n'envoie pas ces en-têtes : son jeton fait foi.
+  si elle vient d'une page de Mission Control elle-même : le navigateur le
+  dit dans `Sec-Fetch-Site` (`same-origin`), à défaut dans `Origin`. La
+  page d'un autre hôte, même un produit publié sur un sous-domaine, reçoit
+  403. Un script sans navigateur n'envoie pas ces en-têtes : son jeton
+  fait foi. La connexion n'est pas concernée : c'est le jeton tapé qui
+  fait foi, et le formulaire part avec `Origin: null`, parce que les pages
+  de Mission Control interdisent le référent.
 - La page `/` est publique : elle montre seulement si Serge tourne, sans
   aucune donnée personnelle ni secret.
 - `Ctrl+K` (ou `Cmd+K`) ouvre une palette pour aller vite à une page ou à

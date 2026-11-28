@@ -351,16 +351,21 @@ class McHandler(
         path = urllib.parse.unquote(
             urllib.parse.urlsplit(self.path).path or '/'
         )
-        if not origine_permise(self._headers_lower()):
+        # La connexion n'est pas concernée : elle n'agit pas avec une session
+        # ouverte, c'est le jeton tapé qui fait foi.
+        if path != '/owner/login' and not origine_permise(
+            self._headers_lower()
+        ):
             # Une page d'un autre hôte (un produit publié, par exemple) ne
             # fait rien faire à Mission Control avec la session ouverte.
             origine = repr(self.headers.get('Origin'))[:120]
             print(f'mc : requête refusée, origine {origine}', file=sys.stderr)
             self._refus(
                 403,
-                'Requête venue d’une autre adresse.',
+                'Requête refusée : elle ne vient pas d’une page de Mission'
+                ' Control.',
                 'origine',
-                'Ouvre Mission Control à son adresse.',
+                'Recharge la page de Mission Control et recommence.',
             )
             return
         if path == '/owner/login':
