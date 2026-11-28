@@ -32,7 +32,16 @@ from serge.llm.client import OPENROUTER_BASE_URL
 from serge.llm.runtime import read_api_key
 from serge.paths import files_root
 from serge.policy_store import policy_en_vigueur
-from serge.sandbox.chantier import _exec, _path, chantier_id, ensure_chantier
+from serge.sandbox.chantier import (
+    _exec,
+    _path,
+    chantier_id,
+    ensure_chantier,
+    sandbox_command,
+    sandbox_edit_file,
+    sandbox_read_file,
+    sandbox_write_file,
+)
 from serge.sandbox.docker import DockerError, docker_bytes, journal
 
 SORTES = {
@@ -286,7 +295,13 @@ def speech(
     }
 
 
+# Tous les gestes d'un chantier, pour le registre des outils
+# (``serge/interpreter/tools.py``).
 RUNNERS = {
+    'sandbox_command': sandbox_command,
+    'sandbox_read_file': sandbox_read_file,
+    'sandbox_write_file': sandbox_write_file,
+    'sandbox_edit_file': sandbox_edit_file,
     'sandbox_image': sandbox_image,
     'sandbox_keep_file': sandbox_keep_file,
     'speech': speech,

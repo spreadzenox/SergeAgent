@@ -1362,7 +1362,7 @@ sections:
     title: Vidéo
     why: >-
       Les vidéos verticales que Serge monte pour TikTok et Instagram
-      (décision Q121) : la voix qui les dit. Un humain les publie à la
+      (décision Q124) : la voix qui les dit. Un humain les publie à la
       main ; Serge ne publie rien lui-même.
     settings:
       - id: voix.model

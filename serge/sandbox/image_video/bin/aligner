@@ -4,7 +4,7 @@
 Le texte est connu (c'est celui qu'on a fait dire) : on ne le devine pas,
 on cherche seulement où tombe chaque mot dans le son (alignement forcé).
 Une transcription automatique se trompe de 0,05 à 0,25 s sur ces temps,
-ce qui se voit à l'écran (mesuré le 28 novembre 2026, décision Q121).
+ce qui se voit à l'écran (mesuré le 28 novembre 2026, décision Q124).
 
 Usage :
     aligner assets/voix.wav texte.txt            écrit assets/mots.json et assets/mots.js

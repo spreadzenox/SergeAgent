@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""L'atelier vidéo de bout en bout (décision Q121).
+"""L'atelier vidéo de bout en bout (décision Q124).
 
 Docker, les modèles, OpenRouter et Discord sont des faux ; le pipeline en
 base, l'interpréteur, les écritures, les tickets et le journal sont réels.

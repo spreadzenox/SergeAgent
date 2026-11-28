@@ -221,7 +221,7 @@ dernier point :
 ### L'atelier vidéo
 
 Serge monte des vidéos verticales d'une trentaine de secondes sur un
-produit, pour TikTok et Instagram (décision Q121). Un humain les publie
+produit, pour TikTok et Instagram (décision Q124). Un humain les publie
 lui-même : Serge ne publie rien et ne pilote pas ces sites. Aujourd'hui
 une vidéo se demande par le bouton « Faire une vidéo pour ce business »
 de la fiche d'un business (avec une consigne facultative) ; la branche

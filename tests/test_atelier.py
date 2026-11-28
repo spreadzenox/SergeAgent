@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""L'atelier : voir, garder et faire dire dans un chantier (décision Q121).
+"""L'atelier : voir, garder et faire dire dans un chantier (décision Q124).
 
 Docker est un faux (``tests/fake_docker.py``) et OpenRouter aussi ; la
 base, les réglages, le journal et les fiches sont réels.
