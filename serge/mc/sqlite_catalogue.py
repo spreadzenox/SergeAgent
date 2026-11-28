@@ -332,6 +332,12 @@ CATALOGUE: dict[str, tuple[str, str, str, str]] = {
         'Les invocations de Stripe, le constructeur et le ticket « Plan ».',
         'main : l’offre principale, dont le prix porte la clé du business.',
     ),
+    'videos': (
+        'Les vidéos verticales que Serge monte pour un business.',
+        '« Écrire une vidéo », puis le montage, la relecture et le ticket.',
+        'Le monteur, le relecteur et le ticket « Vidéo ».',
+        'artifact : la fiche du fichier rendu, joint au ticket.',
+    ),
     'web_accounts': (
         'Les comptes de Serge sur des sites : un par site (reddit…).',
         '« Créer un compte », ou la page Système de Mission Control.',

@@ -11,6 +11,7 @@ import json
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -215,6 +216,77 @@ def send_message(
     if not isinstance(result, dict):
         raise DiscordError('API: réponse message invalide')
     return result
+
+
+SORTES_DE_FICHIER = {
+    '.mp4': 'video/mp4',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.pdf': 'application/pdf',
+}
+
+
+def send_file(
+    token: str,
+    channel_id: str,
+    filename: str,
+    data: bytes,
+    *,
+    content: str = '',
+    base_url: str = DISCORD_API,
+) -> dict[str, Any]:
+    """Envoie un message avec un fichier joint (une vidéo, par exemple).
+
+    Raises:
+        DiscordError: Discord refuse ou ne répond pas ; le message dit
+            pourquoi.
+    """
+    if not token:
+        raise DiscordError('AUTH: token Discord manquant')
+    borne = f'serge{uuid.uuid4().hex}'
+    sorte = SORTES_DE_FICHIER.get(
+        Path(filename).suffix.lower(), 'application/octet-stream'
+    )
+    annonce = json.dumps(
+        {'content': content, 'attachments': [{'id': 0, 'filename': filename}]},
+        ensure_ascii=False,
+    )
+    corps = b''.join(
+        [
+            f'--{borne}\r\nContent-Disposition: form-data;'
+            ' name="payload_json"\r\nContent-Type: application/json'
+            f'\r\n\r\n{annonce}\r\n'.encode(),
+            f'--{borne}\r\nContent-Disposition: form-data;'
+            f' name="files[0]"; filename="{filename}"\r\n'
+            f'Content-Type: {sorte}\r\n\r\n'.encode(),
+            data,
+            f'\r\n--{borne}--\r\n'.encode(),
+        ]
+    )
+    request = urllib.request.Request(
+        f'{base_url.rstrip("/")}/channels/{channel_id}/messages',
+        data=corps,
+        headers={
+            'Authorization': f'Bot {token}',
+            'Content-Type': f'multipart/form-data; boundary={borne}',
+            'User-Agent': USER_AGENT,
+        },
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=120.0) as response:
+            raw = response.read().decode('utf-8')
+    except urllib.error.HTTPError as exc:
+        raise DiscordError(
+            f'API: Discord HTTP {exc.code}{_detail(exc)}'
+        ) from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        raise DiscordError(f'NETWORK: Discord injoignable ({exc})') from exc
+    try:
+        result = json.loads(raw or '{}')
+    except json.JSONDecodeError as exc:
+        raise DiscordError('API: Discord JSON illisible') from exc
+    return result if isinstance(result, dict) else {}
 
 
 def edit_message(

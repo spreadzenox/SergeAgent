@@ -136,6 +136,16 @@ de points, décision Q84).
 
 ---
 
+**Le ticket « Vidéo » (décision Q124).** La carte d'un ticket qui a un
+fichier joint le montre : une vidéo se regarde dans un lecteur, au-dessus
+des boutons (« Valider », « À corriger », « Abandonner », « Discuter ») ;
+un autre fichier s'ouvre par un lien. Le fichier est servi par
+`/owner/api/fichier`, réservé à une session owner. La fiche d'un business
+a le bouton « Faire une vidéo pour ce business », qui demande une
+consigne facultative ; la page de l'étape « Prospection lourde » a
+« Préparer l'atelier vidéo », qui construit l'image de l'atelier si elle
+manque.
+
 ## Couper quelque chose
 
 Tout passe par la même route, `POST /owner/api/coupe`, et est enregistré en
@@ -335,6 +345,11 @@ Toutes demandent le jeton owner ou une session valide. Les corps JSON sont limit
 ---
 
 ## Discord
+
+Un ticket qui a un fichier joint (la vidéo d'un ticket « Vidéo ») le
+reçoit dans son fil, juste après sa carte. Un fichier de plus de 9,5 Mo
+ne part pas (Discord refuse 10 Mo à un robot) : le fil dit de le regarder
+dans Mission Control. Un envoi refusé est noté au journal, avec la raison.
 
 Le bot (`serge/discord/`) ouvre un fil par ticket dans le forum
 « tickets » du serveur de Serge (réglé sur la page Décisions), tout de
