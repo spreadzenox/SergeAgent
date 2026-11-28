@@ -30,7 +30,12 @@ Scénarios :
   page Policy et note celle qui a reçu un message ; la réponse part de
   cette boîte ; les premiers messages alternent entre les boîtes, la
   moins utilisée du jour d'abord ; une relance reste sur la boîte de la
-  conversation, même la boîte du serveur pour une conversation d'avant.
+  conversation, même la boîte du serveur pour une conversation d'avant ;
+- un rendez-vous téléphonique (décision Q126) : Marc demande un appel à une
+  heure et à un numéro ; la réponse le confirme, l'appel attend son heure,
+  un « merci » de Marc ne l'annule pas, et il part au bon numéro à l'heure
+  dite ; un nouveau rendez-vous remplace le précédent ; une heure mal
+  écrite est redemandée au modèle.
 """
 
 from __future__ import annotations
@@ -580,6 +585,155 @@ class ConversationsTests(unittest.TestCase):
                 ' ORDER BY id'
             ),
             [('r3', 'sent', chevalier), ('r6', 'sent', '')],
+        )
+
+    def _rendez_vous(self, jour: datetime, numero: str) -> dict[str, Any]:
+        """La réponse du modèle qui convient d'un appel ``jour`` à 10 h."""
+        quand = jour.strftime('%Y-%m-%dT10:00')
+        return {
+            'reaction': 'rendez-vous',
+            'reply': f'Je vous appelle le {jour:%d/%m} à 10 h au {numero}.',
+            'rendez_vous_le': quand,
+            'rendez_vous_numero': numero,
+            'rendez_vous_but': 'Marc veut voir la dictée des devis.',
+        }
+
+    def test_un_rendez_vous_telephonique(self) -> None:
+        voix = FauxCanal()
+        faux = Adapter(
+            'voice',
+            'Appel',
+            'Faux appel.',
+            'phone',
+            'tests',
+            voix.send,
+            voix.confirm,
+            None,
+        )
+        patcher = mock.patch.dict(ADAPTERS, {'voice': faux})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        # Les heures légales d'appel ne dépendent pas de l'heure du test.
+        heures = mock.patch(
+            'serge.guards.check.within_legal_hours', return_value=True
+        )
+        heures.start()
+        self.addCleanup(heures.stop)
+        jour = datetime.fromisoformat(utcnow()) + timedelta(days=3)
+        # Une heure mal écrite est redemandée au modèle.
+        modele = self.modele
+        reponses = [
+            {
+                **self._rendez_vous(jour, '+33612345678'),
+                'rendez_vous_le': 'mardi 10h',
+            },
+            self._rendez_vous(jour, '+33612345678'),
+        ]
+
+        def appel(_key, _model, messages, tools=None, **_kw):
+            modele.recu.append(messages[-1]['content'])
+            return ChatResult(json.dumps(reponses.pop(0)), 10, 10, 'faux', 1)
+
+        self.modele = appel  # type: ignore[assignment]
+        self._recu('m1', 'Appelez-moi mardi à 10 h au 06 12 34 56 78.')
+        self._relever()
+        self.assertIn('date et une heure', modele.recu[-1])
+        rdv = self._un(
+            'SELECT id, channel, address, status, scheduled_at FROM touches'
+            " WHERE kind='appointment'"
+        )
+        self.assertEqual(
+            rdv[1:],
+            (
+                'voice',
+                '+33612345678',
+                'pending',
+                jour.strftime('%Y-%m-%dT10:00'),
+            ),
+        )
+        self.assertEqual(
+            self._un("SELECT funnel_state FROM contacts WHERE id='c1'"),
+            ('MEETING',),
+        )
+        # La réponse écrite est partie ; l'appel attend son heure.
+        self.assertEqual(len(self.canal.envoyes), 1)
+        self.assertEqual(voix.envoyes, [])
+        attente = self._un(
+            "SELECT not_before FROM tasks WHERE invocation_id='envoyer_message'"
+            " AND status='ready' ORDER BY created_at DESC LIMIT 1"
+        )[0]
+        heure = datetime.fromisoformat(attente)
+        self.assertEqual((heure.minute, heure.hour in (8, 9)), (0, True))
+        # « Merci ! » : le rendez-vous tient.
+        self.modele = FauxModele()
+        self.modele.reponse = {
+            'reaction': 'question',
+            'reply': 'Avec plaisir.',
+        }
+        self._recu('m2', 'Merci !')
+        self._relever()
+        self.assertEqual(
+            self._un('SELECT status FROM touches WHERE id=?', (rdv[0],)),
+            ('pending',),
+        )
+        # À l'heure dite, l'appel part au numéro convenu.
+        plus_tard = (heure + timedelta(minutes=1)).isoformat()
+        with mock.patch(
+            'serge.conversations.send.utcnow', return_value=plus_tard
+        ):
+            self._vider(plus_tard)
+        self.assertEqual(
+            [(m.address, m.kind) for m in voix.envoyes],
+            [('+33612345678', 'appointment')],
+        )
+        self.assertEqual(
+            self._un('SELECT status FROM touches WHERE id=?', (rdv[0],)),
+            ('sent',),
+        )
+
+    def test_un_nouveau_rendez_vous_remplace_l_ancien(self) -> None:
+        voix = FauxCanal()
+        faux = Adapter(
+            'voice',
+            'Appel',
+            'Faux appel.',
+            'phone',
+            'tests',
+            voix.send,
+            voix.confirm,
+            None,
+        )
+        patcher = mock.patch.dict(ADAPTERS, {'voice': faux})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        jour = datetime.fromisoformat(utcnow()) + timedelta(days=3)
+        self.modele.reponse = self._rendez_vous(jour, '+33612345678')
+        self._recu('m1', 'Appelez-moi dans trois jours à 10 h.')
+        self._relever()
+        self.modele.reponse = self._rendez_vous(
+            jour + timedelta(days=1), '+33612345678'
+        )
+        self.canal.recus = []
+        self._recu('m2', 'Finalement, plutôt le lendemain.', refs=())
+        self._relever()
+        # Le premier est annulé quand l'envoi repasse à son heure.
+        premier, second = self._tous(
+            "SELECT id FROM touches WHERE kind='appointment' ORDER BY created_at"
+        )
+        plus_tard = (jour + timedelta(days=2)).isoformat()
+        with mock.patch(
+            'serge.conversations.send.utcnow', return_value=plus_tard
+        ):
+            self._vider(plus_tard)
+        self.assertEqual(
+            self._un(
+                'SELECT status, last_error FROM touches WHERE id=?', premier
+            ),
+            ('cancelled', 'un rendez-vous plus récent est pris'),
+        )
+        self.assertNotEqual(
+            self._un('SELECT status FROM touches WHERE id=?', second)[0],
+            'cancelled',
         )
 
 

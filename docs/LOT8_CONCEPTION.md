@@ -194,13 +194,24 @@ la fiche du business et la fiche produit. Sa réponse :
 - `reply` : le texte à envoyer, ou vide pour ne rien répondre
   (désinscription, absence, hors sujet) ;
 - `requests` : les demandes sur le produit (`bug`, `insatisfaction`,
-  `idée`), rangées dans `customer_requests`.
+  `idée`), rangées dans `customer_requests` ;
+- pour un rendez-vous téléphonique convenu (décision Q126) :
+  `rendez_vous_le` (le jour et l'heure, heure de Paris, de type
+  `datetime`), `rendez_vous_numero` et `rendez_vous_but`. Elle propose les
+  créneaux de son réglage « creneaux_rendez_vous » (page Policy) et note
+  un numéro donné avec « Noter une adresse ».
 
 Ses écritures, chacune avec sa condition : la réaction sur le message
 reçu ; `ignored` sur le message si c'est une absence ; un envoi `pending`
 de sorte `reply` si `reply` est non vide ; l'étape du contact (question ou
 objection : `ENGAGED` ; intéressé : `INTENT` ; rendez-vous : `MEETING` ;
-refus : `REJECTED` ; elle n'avance que dans un sens) ; les demandes. Son
+refus : `REJECTED` ; elle n'avance que dans un sens) ; les demandes ; et,
+si `rendez_vous_le` est rempli, un appel `pending` de sorte
+`appointment` sur le canal voix, avec son heure (`scheduled_at`) et son
+but. « Envoyer un message » le garde jusqu'à cette heure, puis l'agent
+vocal appelle et lit ce but. Un « merci » de la personne entre-temps ne
+l'annule pas ; un rendez-vous pris ensuite le remplace ; un refus
+l'annule. Son
 prompt contient les consignes de prudence :
 ne jamais promettre une date ou une fonctionnalité absente de la fiche
 produit (une fonctionnalité manquante devient une demande `idée`) ; en cas

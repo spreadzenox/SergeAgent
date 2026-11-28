@@ -91,10 +91,10 @@ serge_texts:
       appels. Le canal « voice » peut se choisir pour une campagne, même vers
       des inconnus ; les garde-fous de la page Policy (l'accord des gens, les
       pays et les heures d'appel) décident si un appel part. Au téléphone, il
-      dit tout de suite qu'il est un agent IA. Il ne sait pas encore planifier
-      un appel à une heure convenue : par écrit, il ne propose ni
-      ne promet jamais d'appel, de visioconférence ou de rendez-vous
-      téléphonique.
+      dit tout de suite qu'il est un agent IA. Il prend aussi des rendez-vous
+      téléphoniques : une date, une heure et un numéro convenus avec la
+      personne, et il l'appelle lui-même à l'heure dite. Il ne fait ni
+      visioconférence ni rencontre en personne.
 
       Le canal « x » ne se choisit pas non plus pour une campagne : X sert à
       chercher ce que disent les gens et à vérifier une idée, pas à
@@ -2029,6 +2029,7 @@ writable_tables:
       - {name: owner_question, description: La question du contact sur le produit sans réponse dans la fiche.}
       - {name: owner_ok_at, description: Quand un humain l'a validé.}
       - {name: last_error, description: 'La raison d''un refus, d''une annulation ou d''une attente.'}
+      - {name: scheduled_at, description: 'L''heure convenue d''un appel (un rendez-vous), heure de Paris ; vide : dès que possible.'}
   - table: canaux
     update: true
     description: Les canaux de Serge.
@@ -3328,6 +3329,8 @@ invocations:
     gets_serge_intro: true
     max_tool_turns: 3
     single_pending: contact_id
+    settings:
+      creneaux_rendez_vous: {type: text, value: 'du lundi au vendredi, entre 10 h et 12 h 30 ou entre 14 h et 18 h', policy: true, description: 'Les créneaux que Serge propose pour un rendez-vous téléphonique, heure de Paris (dans les heures d''appel de la page Policy).'}
     compare:
       inbound_events: false
       touches: false
@@ -3384,11 +3387,16 @@ invocations:
 
       Règles :
       - Un refus : remercie poliment, sans insister.
-      - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
-        ne sait pas encore planifier un appel. Ne la confirme pas et ne promets
-        rien de tel : propose de tout régler par écrit, ici, et réponds
-        tout de suite à ce que la personne voulait voir en rendez-vous. Si
-        elle tient à parler à quelqu'un, remplis besoin_julien.
+      - Une demande de rendez-vous ou d'appel : Serge appelle lui-même, à
+        l'heure convenue. Accepte le créneau que la personne propose, ou
+        propose-lui-en un : {creneaux_rendez_vous}, heure de Paris. Dès que
+        le jour, l'heure et le numéro sont convenus, remplis rendez_vous_le,
+        rendez_vous_numero et rendez_vous_but, et reprends-les dans ta
+        réponse (« Je vous appelle mardi 2 décembre à 10 h au
+        +33 6 12 34 56 78 »). Sans numéro, demande-le et laisse
+        rendez_vous_le vide. Un numéro qu'elle donne se note aussi avec
+        « Noter une adresse ». Une visioconférence ou une rencontre : Serge
+        ne le fait pas, propose un appel à la place.
       - Si la personne demande d'où Serge tient son adresse : dis-le
         simplement (elle est publique, sa fiche dit où elle a été lue), et
         propose de ne plus lui écrire.
@@ -3432,6 +3440,8 @@ invocations:
         label: Les questions fréquentes
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: noter_adresse
+        mode: callable
     output:
       - {path: reaction, type: choice, choices: [intéressé, question, objection, rendez-vous, refus, désinscription, absence, hors sujet], description: Ce que fait le message.}
       - {path: reply, type: text, description: 'Le texte de la réponse, ou vide pour ne rien répondre.'}
@@ -3441,6 +3451,9 @@ invocations:
       - &sortie_besoin_julien {path: besoin_julien, type: text, required: false, description: 'Vide si Serge répond seul ; sinon pourquoi un humain doit voir la réponse avant qu''elle parte.'}
       - &sortie_question_produit {path: question_produit, type: text, required: false, description: 'La question du contact sur le produit à laquelle la fiche ne répond pas, ou vide.'}
       - &sortie_arreter {path: arreter, type: choice, choices: [non, oui], required: false, description: '« oui » pour que Serge arrête avec ce contact : la conversation ne mène nulle part (un robot qui répond à chaque message, un accusé de réception automatique, une liste de diffusion). Sinon « non ».'}
+      - &sortie_rendez_vous_le {path: rendez_vous_le, type: datetime, required: false, description: 'Un rendez-vous téléphonique convenu : le jour et l''heure de l''appel, heure de Paris (2026-12-02T10:00). Vide sinon.'}
+      - &sortie_rendez_vous_numero {path: rendez_vous_numero, type: text, required: false, description: 'Le numéro à appeler, au format international (+33612345678). Vide sans rendez-vous.'}
+      - &sortie_rendez_vous_but {path: rendez_vous_but, type: text, required: false, description: 'Ce qui a été convenu, et ce que Serge dit en appelant, en deux phrases. Vide sans rendez-vous.'}
     writes:
       - table: inbound_events
         operation: update
@@ -3507,6 +3520,20 @@ invocations:
           inbound_id: {source: task, value: inbound_id}
           kind: {source: field, value: requests.kind}
           text: {source: field, value: requests.text}
+      - &ecriture_rendez_vous
+        table: touches
+        operation: insert
+        condition: {field: rendez_vous_le, op: non_vide}
+        values:
+          contact_id: {source: task, value: contact_id}
+          venture_id: {source: task, value: venture_id}
+          channel: {source: fixed, value: voice}
+          address: {source: field, value: rendez_vous_numero}
+          subject: {source: fixed, value: Rendez-vous téléphonique}
+          body: {source: field, value: rendez_vous_but}
+          kind: {source: fixed, value: appointment}
+          status: {source: fixed, value: pending}
+          scheduled_at: {source: field, value: rendez_vous_le}
 
   - id: envoyer_message
     title: Envoyer un message
@@ -9312,6 +9339,14 @@ links:
       max: 'channels.{channel}.reply_delay_max_minutes'
     params:
       touch_id: {source: row, value: id}
+  - id: rendez_vous_vers_appel
+    title: Le rendez-vous téléphonique attend son heure
+    from: traiter_reponse
+    to: envoyer_message
+    mode: per_row
+    write: 9
+    params:
+      touch_id: {source: row, value: id}
   - id: reponse_vers_desinscription
     title: Une désinscription bloque partout
     from: traiter_reponse
@@ -13078,10 +13113,10 @@ changes:
               appels. Le canal « voice » peut se choisir pour une campagne, même vers
               des inconnus ; les garde-fous de la page Policy (l'accord des gens, les
               pays et les heures d'appel) décident si un appel part. Au téléphone, il
-              dit tout de suite qu'il est un agent IA. Il ne sait pas encore planifier
-              un appel à une heure convenue : par écrit, il ne propose ni
-              ne promet jamais d'appel, de visioconférence ou de rendez-vous
-              téléphonique.
+              dit tout de suite qu'il est un agent IA. Il prend aussi des rendez-vous
+              téléphoniques : une date, une heure et un numéro convenus avec la
+              personne, et il l'appelle lui-même à l'heure dite. Il ne fait ni
+              visioconférence ni rencontre en personne.
   - id: b2b_formuler_a_fouille_x
     why: Une idée peut se vérifier sur X avant d'être écrite ou choisie (Q114).
     invocation: formuler_a
@@ -13163,11 +13198,16 @@ changes:
           - old: |-
               - Un rendez-vous : confirme-le.
             new: |-
-              - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
-                ne sait pas encore planifier un appel. Ne la confirme pas et ne promets
-                rien de tel : propose de tout régler par écrit, ici, et réponds
-                tout de suite à ce que la personne voulait voir en rendez-vous. Si
-                elle tient à parler à quelqu'un, remplis besoin_julien.
+              - Une demande de rendez-vous ou d'appel : Serge appelle lui-même, à
+                l'heure convenue. Accepte le créneau que la personne propose, ou
+                propose-lui-en un : {creneaux_rendez_vous}, heure de Paris. Dès que
+                le jour, l'heure et le numéro sont convenus, remplis rendez_vous_le,
+                rendez_vous_numero et rendez_vous_but, et reprends-les dans ta
+                réponse (« Je vous appelle mardi 2 décembre à 10 h au
+                +33 6 12 34 56 78 »). Sans numéro, demande-le et laisse
+                rendez_vous_le vide. Un numéro qu'elle donne se note aussi avec
+                « Noter une adresse ». Une visioconférence ou une rencontre : Serge
+                ne le fait pas, propose un appel à la place.
               - Si la personne demande d'où Serge tient son adresse : dis-le
                 simplement (elle est publique, sa fiche dit où elle a été lue), et
                 propose de ne plus lui écrire.
@@ -13223,11 +13263,11 @@ changes:
       body:
         replace:
           - old: |-
-              ne promet jamais d'appel, de visioconférence ou de rendez-vous
-              téléphonique.
+              personne, et il l'appelle lui-même à l'heure dite. Il ne fait ni
+              visioconférence ni rencontre en personne.
             new: |-
-              ne promet jamais d'appel, de visioconférence ou de rendez-vous
-              téléphonique.
+              personne, et il l'appelle lui-même à l'heure dite. Il ne fait ni
+              visioconférence ni rencontre en personne.
 
               Le canal « x » ne se choisit pas non plus pour une campagne : X sert à
               chercher ce que disent les gens et à vérifier une idée, pas à
@@ -14158,10 +14198,10 @@ changes:
               appels. Le canal « voice » peut se choisir pour une campagne, même vers
               des inconnus ; les garde-fous de la page Policy (l'accord des gens, les
               pays et les heures d'appel) décident si un appel part. Au téléphone, il
-              dit tout de suite qu'il est un agent IA. Il ne sait pas encore planifier
-              un appel à une heure convenue : par écrit, il ne propose ni
-              ne promet jamais d'appel, de visioconférence ou de rendez-vous
-              téléphonique.
+              dit tout de suite qu'il est un agent IA. Il prend aussi des rendez-vous
+              téléphoniques : une date, une heure et un numéro convenus avec la
+              personne, et il l'appelle lui-même à l'heure dite. Il ne fait ni
+              visioconférence ni rencontre en personne.
   - id: q125_reponse_serge_telephone
     why: Serge téléphone de nouveau ; il ne sait pas encore planifier un appel à une heure convenue (Q125).
     table: invocations
@@ -14172,9 +14212,86 @@ changes:
           - old: |-
               - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
                 ne téléphone pas pour l'instant. Ne la confirme pas et ne promets
+                rien de tel : propose de tout régler par écrit, ici, et réponds
+                tout de suite à ce que la personne voulait voir en rendez-vous. Si
+                elle tient à parler à quelqu'un, remplis besoin_julien.
             new: |-
+              - Une demande de rendez-vous ou d'appel : Serge appelle lui-même, à
+                l'heure convenue. Accepte le créneau que la personne propose, ou
+                propose-lui-en un : {creneaux_rendez_vous}, heure de Paris. Dès que
+                le jour, l'heure et le numéro sont convenus, remplis rendez_vous_le,
+                rendez_vous_numero et rendez_vous_but, et reprends-les dans ta
+                réponse (« Je vous appelle mardi 2 décembre à 10 h au
+                +33 6 12 34 56 78 »). Sans numéro, demande-le et laisse
+                rendez_vous_le vide. Un numéro qu'elle donne se note aussi avec
+                « Noter une adresse ». Une visioconférence ou une rencontre : Serge
+                ne le fait pas, propose un appel à la place.
+  - id: q126_serge_rendez_vous
+    why: Serge prend des rendez-vous téléphoniques et appelle lui-même à l'heure convenue (Q126).
+    table: serge_texts
+    where: {id: presentation}
+    set:
+      body:
+        replace:
+          - old: |-
+              Serge téléphone aussi, avec sa propre voix : il passe et reçoit des
+              appels. Le canal « voice » peut se choisir pour une campagne, même vers
+              des inconnus ; les garde-fous de la page Policy (l'accord des gens, les
+              pays et les heures d'appel) décident si un appel part. Au téléphone, il
+              dit tout de suite qu'il est un agent IA. Il ne sait pas encore planifier
+              un appel à une heure convenue : par écrit, il ne propose ni
+              ne promet jamais d'appel, de visioconférence ou de rendez-vous
+              téléphonique.
+            new: |-
+              Serge téléphone aussi, avec sa propre voix : il passe et reçoit des
+              appels. Le canal « voice » peut se choisir pour une campagne, même vers
+              des inconnus ; les garde-fous de la page Policy (l'accord des gens, les
+              pays et les heures d'appel) décident si un appel part. Au téléphone, il
+              dit tout de suite qu'il est un agent IA. Il prend aussi des rendez-vous
+              téléphoniques : une date, une heure et un numéro convenus avec la
+              personne, et il l'appelle lui-même à l'heure dite. Il ne fait ni
+              visioconférence ni rencontre en personne.
+  - id: q126_reponse_rendez_vous
+    why: Traiter une réponse convient d'un rendez-vous téléphonique au lieu de le refuser (Q126).
+    table: invocations
+    where: {id: traiter_reponse}
+    set:
+      prompt:
+        replace:
+          - old: |-
               - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
                 ne sait pas encore planifier un appel. Ne la confirme pas et ne promets
+                rien de tel : propose de tout régler par écrit, ici, et réponds
+                tout de suite à ce que la personne voulait voir en rendez-vous. Si
+                elle tient à parler à quelqu'un, remplis besoin_julien.
+            new: |-
+              - Une demande de rendez-vous ou d'appel : Serge appelle lui-même, à
+                l'heure convenue. Accepte le créneau que la personne propose, ou
+                propose-lui-en un : {creneaux_rendez_vous}, heure de Paris. Dès que
+                le jour, l'heure et le numéro sont convenus, remplis rendez_vous_le,
+                rendez_vous_numero et rendez_vous_but, et reprends-les dans ta
+                réponse (« Je vous appelle mardi 2 décembre à 10 h au
+                +33 6 12 34 56 78 »). Sans numéro, demande-le et laisse
+                rendez_vous_le vide. Un numéro qu'elle donne se note aussi avec
+                « Noter une adresse ». Une visioconférence ou une rencontre : Serge
+                ne le fait pas, propose un appel à la place.
+  - id: q126_reponse_champs_rendez_vous
+    why: La réponse dit le jour, l'heure, le numéro et le but d'un rendez-vous convenu (Q126).
+    invocation: traiter_reponse
+    add_outputs:
+      - *sortie_rendez_vous_le
+      - *sortie_rendez_vous_numero
+      - *sortie_rendez_vous_but
+  - id: q126_reponse_noter_adresse
+    why: Le numéro qu'une personne donne pour un rendez-vous se note sur sa fiche (Q126).
+    invocation: traiter_reponse
+    add_tools:
+      - {tool: noter_adresse, mode: callable}
+  - id: q126_reponse_ecrit_le_rendez_vous
+    why: Un rendez-vous convenu devient un appel planifié à son heure (Q126).
+    invocation: traiter_reponse
+    add_writes:
+      - {<<: *ecriture_rendez_vous, position: 9}
 
 deleted:
   invocations:

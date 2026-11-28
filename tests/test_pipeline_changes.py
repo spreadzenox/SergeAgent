@@ -1041,7 +1041,7 @@ class TelephoneSansAccordTests(unittest.TestCase):
         apres = self._etat(conn)
         self.assertEqual(apres, neuf)
         self.assertIn('même vers\ndes inconnus', apres[0][0])
-        self.assertIn('ne sait pas encore planifier un appel', apres[1][0])
+        self.assertIn('Serge appelle lui-même', apres[1][0])
         # Une seconde fois ne change rien.
         seed_pipeline(conn, data)
         self.assertEqual(self._etat(conn), neuf)
@@ -2425,7 +2425,9 @@ class PremierLancementB2BTests(unittest.TestCase):
         self.assertIn('Serge téléphone aussi', texte)
         reponse = dict(apres['consignes'])['traiter_reponse']
         self.assertNotIn('confirme-le', reponse)
-        self.assertIn('ne promets\n  rien de tel', reponse)
+        # La règle des rendez-vous est celle de Q126 : Serge appelle
+        # lui-même à l'heure convenue.
+        self.assertIn('Serge appelle lui-même', reponse)
         self.assertIn('voyez avec ma\n  collègue', reponse)
         self.assertIn(
             (

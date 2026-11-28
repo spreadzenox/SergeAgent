@@ -3013,9 +3013,44 @@ est décidé :
 3. **Pas encore de rendez-vous promis.** Rien ne planifie un appel à une
    heure convenue : par écrit, Serge ne propose ni ne promet d'appel ni de
    rendez-vous, comme depuis Q114. La prise de rendez-vous téléphonique
-   sera conçue à part, puis codée.
+   sera conçue à part, puis codée. Corrigé par Q126 (le même jour) :
+   Serge prend des rendez-vous téléphoniques et appelle à l'heure dite.
 
 Sur une instance neuve, toutes les modifications de `changes` sont
 rejouées : les passages que Q114 ajoutait à « Qui est Serge » et à
 « Traiter une réponse » ont été mis au texte d'aujourd'hui, sinon Q114
 réinsérerait l'ancien paragraphe à côté du nouveau.
+
+### Q126 — Serge prend des rendez-vous téléphoniques et appelle à l'heure dite (demandé par Julien, 28 novembre 2026)
+
+Julien a validé cette conception, proposée par Claude, sans rappel la
+veille ni nouvel essai quand la personne ne décroche pas (pour plus
+tard) :
+
+1. **« Traiter une réponse » note le rendez-vous**, par écrit comme
+   après un appel (elle lit la transcription d'un appel comme un e-mail).
+   Quand la personne accepte un créneau, elle rend la réaction
+   « rendez-vous » et trois champs : `rendez_vous_le` (le jour et l'heure,
+   heure de Paris), `rendez_vous_numero` et `rendez_vous_but`. Elle propose
+   les créneaux de son réglage « creneaux_rendez_vous » (page Policy, au
+   départ du lundi au vendredi, 10 h – 12 h 30 et 14 h – 18 h) ; sans
+   numéro, elle le demande ; un numéro donné se note avec « Noter une
+   adresse ». Sa réponse reprend le jour, l'heure et le numéro.
+2. **Une règle d'écriture en base crée l'appel planifié** : un envoi sur
+   le canal voix, de sorte `appointment`, avec son heure
+   (`touches.scheduled_at`) et son but, que l'agent vocal lit comme « le
+   but de l'appel ». Un lien le confie à « Envoyer un message ».
+3. **Un envoi qui a une heure attend cette heure** (règle générale du
+   code d'envoi). Une heure sans fuseau est une heure de Paris, comme les
+   heures d'appel des garde-fous, qui restent appliquées.
+4. **Un rendez-vous ne s'annule pas tout seul** : un « merci » de la
+   personne entre-temps le laisse partir ; un rendez-vous pris ensuite le
+   remplace ; un refus l'annule.
+5. **Le type `datetime`** s'ajoute aux types d'un champ de réponse : une
+   date et une heure vérifiées par le code ; une heure mal écrite
+   (« mardi 10h ») est redemandée au modèle.
+
+Le texte « Qui est Serge » dit qu'il prend des rendez-vous téléphoniques et
+qu'il ne fait ni visioconférence ni rencontre. Comme pour Q125, les
+passages que Q114 et Q125 ajoutent ont été mis au texte d'aujourd'hui,
+pour qu'une instance neuve ne réinsère pas un ancien texte.
