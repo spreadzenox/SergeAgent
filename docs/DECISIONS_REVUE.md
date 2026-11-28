@@ -2897,7 +2897,7 @@ les messages »). Chaque boîte est un compte de `gog` sur le serveur
 Pas fait : un plafond du jour par boîte (le plafond compte toutes les
 boîtes ensemble) ; une boîte SMTP/IMAP reste seule.
 
-### Q122 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
+### Q124 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
 
 La voix en direct de Serge passait par xAI, puis OpenAI en secours. Julien
 a pris une clé chez Phonic, qui fait la parole à parole par WebSocket avec

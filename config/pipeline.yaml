@@ -13959,11 +13959,11 @@ changes:
     write: 0
     add_write_values:
       mailbox: {source: field, value: rows.mailbox}
-  # La voix en direct passe d'abord par Phonic (décision Q122) ; xAI puis
+  # La voix en direct passe d'abord par Phonic (décision Q124) ; xAI puis
   # OpenAI restent en secours. Les réglages de Phonic (modèle, voix,
   # langue) s'ajoutent seuls à l'agent vocal.
-  - id: q122_voix_phonic_d_abord
-    why: Phonic devient le premier fournisseur de la voix en direct, xAI et OpenAI en secours (Q122).
+  - id: q124_voix_phonic_d_abord
+    why: Phonic devient le premier fournisseur de la voix en direct, xAI et OpenAI en secours (Q124).
     table: invocation_settings
     where: {invocation_id: parler_au_telephone, name: fournisseurs}
     set: {value: {from: 'xai,openai', to: 'phonic,xai,openai'}}
