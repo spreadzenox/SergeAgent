@@ -2185,7 +2185,9 @@ Décidé :
    elle est annulée avec la raison. Si on retire le téléphone de ce
    réglage, les appels partent.
 2. **Par défaut, Serge n'appelle pas.** « Et tant pis » : la voix sera
-   reprise dans les lots suivants, avec d'autres changements.
+   reprise dans les lots suivants, avec d'autres changements. Corrigé par
+   Q126 : depuis le 28 novembre 2026, le téléphone n'est plus dans ce
+   réglage au départ, et Serge appelle aussi des inconnus.
 3. Dans l'essai total, le contact tapé au lancement a donné son accord
    (« test ») : son appel part.
 
@@ -2562,7 +2564,10 @@ entreprises, Clem a demandé cinq choses. Ce qui est décidé :
    « Traiter une réponse » ne confirme plus un rendez-vous : elle propose
    de tout régler par écrit, et passe la main à Julien si la personne
    tient à parler à quelqu'un. Le plafond d'appels du jour n'est pas mis
-   à zéro : cela aurait aussi coupé l'appel de l'essai total.
+   à zéro : cela aurait aussi coupé l'appel de l'essai total. Corrigé par
+   Q126 (28 novembre 2026) : le canal « voice » se choisit de nouveau pour
+   une campagne, même vers des inconnus ; Serge ne promet toujours pas de
+   rendez-vous téléphonique, faute de savoir le planifier.
 4. **LinkedIn est un canal de prospection**, depuis que son compte est en
    service : un test léger se fait sur un canal (l'e-mail ou LinkedIn,
    celui que choisit le plan) ; la prospection lourde écrit une campagne
@@ -3095,3 +3100,96 @@ lui-même (la branche B2C) ; une vraie mascotte (l'essai a un émoji de
 robot). L'image n'a pas encore été construite sur un serveur : ses
 commandes ont été essayées une par une sur un poste, hors de Docker, et
 le pipeline est testé avec un faux Docker et de fausses commandes.
+
+
+### Q125 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
+
+La voix en direct de Serge passait par xAI, puis OpenAI en secours. Julien
+a pris une clé chez Phonic, qui fait la parole à parole par WebSocket avec
+son propre format de messages. Julien a répondu à deux questions :
+
+1. **Phonic d'abord** : l'ordre des fournisseurs de l'agent vocal devient
+   `phonic,xai,openai`. Si Phonic ne répond pas ou refuse la
+   configuration, l'appel passe chez xAI, puis OpenAI, puis le secours
+   tour par tour, comme avant.
+2. **La voix `henri`**, en français (`langue_phonic` : `fr` ; sans elle,
+   Phonic écoute en anglais), avec le modèle `phonic-1.1`.
+
+Ce sont des réglages de l'agent vocal en base, modifiables dans Mission
+Control ; le code ajoute seulement le transport de Phonic
+(`serge/voice/phonic.py`), qui traduit ses messages dans les actions que
+le pont vocal connaissait déjà. Le son reste celui du téléphone (8 kHz),
+sans conversion, et Phonic détecte lui-même la fin d'un tour de parole.
+
+Julien a aussi décidé de rouvrir les appels dans la prospection (le point 3
+de Q114) et de prendre des rendez-vous téléphoniques : décisions Q126 et
+Q127.
+
+Pas fait : la clé de Phonic n'est pas dans le fichier des secrets de
+l'installation (`schemas/serge.secrets.manifest.yaml`) ; elle se pose à la
+main (`docs/installation/PHONE_VOICE_SMS.md`).
+
+### Q126 — Serge démarche au téléphone, même des inconnus (demandé par Julien, 28 novembre 2026)
+
+Q114 avait arrêté les appels : le canal « voice » ne se choisissait plus
+pour une campagne, et Q100 faisait demander l'accord de la personne avant
+tout appel. Avec la voix de Phonic (Q125), Julien a demandé de rouvrir le
+démarchage par téléphone, et la prise de rendez-vous téléphonique. Ce qui
+est décidé :
+
+1. **Le canal « voice » se choisit de nouveau pour une campagne.** Le
+   texte « Qui est Serge » le dit, et dit aussi qu'au téléphone Serge
+   annonce tout de suite qu'il est un agent IA.
+2. **Serge appelle aussi des inconnus.** La voix sort des canaux où il
+   faut un oui explicite (page Policy, « Accord des gens ») ; les SMS et
+   WhatsApp y restent. Les pays et les heures d'appel, et la limite de
+   contacts sur 30 jours, sont toujours appliqués par les garde-fous.
+   Claude a signalé qu'en France, depuis le 11 août 2026, appeler un
+   particulier sans son accord préalable serait interdit, alors qu'appeler
+   un professionnel sur son activité reste permis ; Julien a choisi de ne
+   pas mettre de limite dans le code : il vérifie la légalité de chaque
+   campagne par téléphone.
+3. **Pas encore de rendez-vous promis.** Rien ne planifie un appel à une
+   heure convenue : par écrit, Serge ne propose ni ne promet d'appel ni de
+   rendez-vous, comme depuis Q114. La prise de rendez-vous téléphonique
+   sera conçue à part, puis codée. Corrigé par Q127 (le même jour) :
+   Serge prend des rendez-vous téléphoniques et appelle à l'heure dite.
+
+Sur une instance neuve, toutes les modifications de `changes` sont
+rejouées : les passages que Q114 ajoutait à « Qui est Serge » et à
+« Traiter une réponse » ont été mis au texte d'aujourd'hui, sinon Q114
+réinsérerait l'ancien paragraphe à côté du nouveau.
+
+### Q127 — Serge prend des rendez-vous téléphoniques et appelle à l'heure dite (demandé par Julien, 28 novembre 2026)
+
+Julien a validé cette conception, proposée par Claude, sans rappel la
+veille ni nouvel essai quand la personne ne décroche pas (pour plus
+tard) :
+
+1. **« Traiter une réponse » note le rendez-vous**, par écrit comme
+   après un appel (elle lit la transcription d'un appel comme un e-mail).
+   Quand la personne accepte un créneau, elle rend la réaction
+   « rendez-vous » et trois champs : `rendez_vous_le` (le jour et l'heure,
+   heure de Paris), `rendez_vous_numero` et `rendez_vous_but`. Elle propose
+   les créneaux de son réglage « creneaux_rendez_vous » (page Policy, au
+   départ du lundi au vendredi, 10 h – 12 h 30 et 14 h – 18 h) ; sans
+   numéro, elle le demande ; un numéro donné se note avec « Noter une
+   adresse ». Sa réponse reprend le jour, l'heure et le numéro.
+2. **Une règle d'écriture en base crée l'appel planifié** : un envoi sur
+   le canal voix, de sorte `appointment`, avec son heure
+   (`touches.scheduled_at`) et son but, que l'agent vocal lit comme « le
+   but de l'appel ». Un lien le confie à « Envoyer un message ».
+3. **Un envoi qui a une heure attend cette heure** (règle générale du
+   code d'envoi). Une heure sans fuseau est une heure de Paris, comme les
+   heures d'appel des garde-fous, qui restent appliquées.
+4. **Un rendez-vous ne s'annule pas tout seul** : un « merci » de la
+   personne entre-temps le laisse partir ; un rendez-vous pris ensuite le
+   remplace ; un refus l'annule.
+5. **Le type `datetime`** s'ajoute aux types d'un champ de réponse : une
+   date et une heure vérifiées par le code ; une heure mal écrite
+   (« mardi 10h ») est redemandée au modèle.
+
+Le texte « Qui est Serge » dit qu'il prend des rendez-vous téléphoniques et
+qu'il ne fait ni visioconférence ni rencontre. Comme pour Q126, les
+passages que Q114 et Q126 ajoutent ont été mis au texte d'aujourd'hui,
+pour qu'une instance neuve ne réinsère pas un ancien texte.

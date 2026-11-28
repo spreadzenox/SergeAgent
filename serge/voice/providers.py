@@ -33,6 +33,7 @@ def secrets() -> dict[str, str]:
         'openai': read_secret_file(root / 'openai-direct.env'),
         'openrouter': read_secret_file(root / 'openrouter-api-key'),
         'xai': read_secret_file(root / 'xai-voice.env'),
+        'phonic': read_secret_file(root / 'phonic.key'),
     }
 
 

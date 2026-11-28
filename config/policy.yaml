@@ -154,7 +154,7 @@ sections:
     why: Sur quels canaux il faut un oui explicite avant d’écrire ou d’appeler.
     settings:
       - id: opt_in_channels
-        value: [voice, sms, whatsapp]
+        value: [sms, whatsapp]
         title: Canaux où il faut un oui explicite
         help: Sur les autres, on peut écrire, et la personne peut se retirer.
         kind: canaux
@@ -1455,6 +1455,14 @@ changes:
       help:
         from: Au-delà, la recherche rend une erreur au modèle.
         to: *aide_attente_recherche
+  - id: q126_appels_sans_accord
+    why: >-
+      Serge démarche au téléphone sans accord préalable ; Julien vérifie la
+      légalité de chaque campagne (Q126).
+    table: policy_settings
+    where: {id: consent.opt_in_channels}
+    set:
+      value_json: {from: '["voice", "sms", "whatsapp"]', to: '["sms", "whatsapp"]'}
 
 # Les réglages retirés de ce fichier, effacés aussi de la base.
 deleted:

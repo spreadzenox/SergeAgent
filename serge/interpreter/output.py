@@ -13,6 +13,7 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
 from serge.interpreter.settings import load_settings, resolve_count
@@ -79,7 +80,13 @@ def _count_text(field: Field) -> str:
     return ''
 
 
-_EXEMPLES = {'text': '"…"', 'number': '0', 'bool': 'true', 'choice': '"…"'}
+_EXEMPLES = {
+    'text': '"…"',
+    'number': '0',
+    'bool': 'true',
+    'choice': '"…"',
+    'datetime': '"2026-12-02T10:00"',
+}
 
 
 def _example(fields: list[Field], parent: str) -> str:
@@ -130,6 +137,20 @@ def parse_answer(text: str) -> Any:
     return json.loads(cleaned)
 
 
+def _is_datetime(value: Any) -> bool:
+    """Une date et une heure ISO (« 2026-12-02T10:00 »), avec ou sans
+    fuseau ; vide pour un champ facultatif qui n'a rien à dire."""
+    if not isinstance(value, str):
+        return False
+    if not value.strip():
+        return True
+    try:
+        datetime.fromisoformat(value.strip())
+    except ValueError:
+        return False
+    return 'T' in value or ' ' in value.strip()
+
+
 def _check_value(field: Field, value: Any, where: str) -> list[str]:
     ok = {
         'text': isinstance(value, str),
@@ -138,11 +159,17 @@ def _check_value(field: Field, value: Any, where: str) -> list[str]:
         'bool': isinstance(value, bool),
         'list': isinstance(value, list),
         'choice': isinstance(value, str) and value in field.choices,
+        'datetime': _is_datetime(value),
     }[field.type]
     if ok:
         return []
     if field.type == 'choice':
         return [f'{where} doit valoir l’une de : {", ".join(field.choices)}']
+    if field.type == 'datetime':
+        return [
+            f'{where} doit être une date et une heure, par exemple'
+            ' « 2026-12-02T10:00 »'
+        ]
     return [f'{where} doit être de type {field.type}']
 
 

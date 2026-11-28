@@ -26,7 +26,9 @@ MAX_LIGNES = 60
 
 
 def _dernier_rapport() -> dict:
-    rapports = sorted(glob.glob('.hyperframes/artifacts/checks/*.json'), key=os.path.getmtime)
+    rapports = sorted(
+        glob.glob('.hyperframes/artifacts/checks/*.json'), key=os.path.getmtime
+    )
     if not rapports:
         return {}
     with open(rapports[-1], encoding='utf-8') as fichier:
@@ -49,18 +51,40 @@ def _ligne(section: str, trouve: dict) -> str:
 
 
 def controle() -> dict:
-    subprocess.run([*MOTEUR, 'check', '--json'], capture_output=True, text=True, check=False, timeout=900)
+    subprocess.run(
+        [*MOTEUR, 'check', '--json'],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=900,
+    )
     rapport = _dernier_rapport()
     if not rapport:
-        return {'ok': False, 'erreurs': ['le contrôle n’a rendu aucun rapport (le projet se charge-t-il ?)'], 'avertissements': []}
+        return {
+            'ok': False,
+            'erreurs': [
+                'le contrôle n’a rendu aucun rapport (le projet se charge-t-il ?)'
+            ],
+            'avertissements': [],
+        }
     erreurs, avertissements = [], []
-    for section in ('lint', 'runtime', 'layout', 'motion', 'contrast', 'craft', 'audio'):
+    for section in (
+        'lint',
+        'runtime',
+        'layout',
+        'motion',
+        'contrast',
+        'craft',
+        'audio',
+    ):
         for trouve in (rapport.get(section) or {}).get('findings') or []:
             gravite = trouve.get('severity') or trouve.get('level') or ''
             code = trouve.get('code') or trouve.get('rule') or ''
             if code in SANS_INTERET or gravite == 'info':
                 continue
-            (erreurs if gravite == 'error' else avertissements).append(_ligne(section, trouve))
+            (erreurs if gravite == 'error' else avertissements).append(
+                _ligne(section, trouve)
+            )
     return {
         'ok': not erreurs,
         'erreurs': erreurs[:MAX_LIGNES],
@@ -72,7 +96,11 @@ def controle() -> dict:
 
 def planches() -> list[str]:
     fait = subprocess.run(
-        [*MOTEUR, 'snapshot', '--review', '-o', 'revue'], capture_output=True, text=True, check=False, timeout=900
+        [*MOTEUR, 'snapshot', '--review', '-o', 'revue'],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=900,
     )
     if fait.returncode != 0:
         return [f'planches pas faites : {(fait.stderr or fait.stdout)[-300:]}']

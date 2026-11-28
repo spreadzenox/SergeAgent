@@ -48,7 +48,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(policy['calling_zones']['default'], 'FR')
         self.assertEqual(policy['calling_zones']['FR']['contact_per_30d'], 4)
         self.assertEqual(
-            policy['consent']['opt_in_channels'], ['voice', 'sms', 'whatsapp']
+            policy['consent']['opt_in_channels'], ['sms', 'whatsapp']
         )
         self.assertEqual(policy['quotas']['sms_global_per_min'], 60)
 

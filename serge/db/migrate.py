@@ -64,6 +64,7 @@ from serge.db.v061 import apply_v061
 from serge.db.v062 import apply_v062
 from serge.db.v063 import apply_v063
 from serge.db.v064 import apply_v064
+from serge.db.v065 import apply_v065
 
 ApplyFn = Callable[[sqlite3.Connection], None]
 Migration = tuple[int, ApplyFn]
@@ -127,6 +128,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     (62, apply_v062),
     (63, apply_v063),
     (64, apply_v064),
+    (65, apply_v065),
 )
 
 

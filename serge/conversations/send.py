@@ -31,9 +31,13 @@ partir, dans cet ordre :
      Un message ``ignored`` (une réponse automatique d'absence) ne compte
      pas ;
    - une réponse, alors qu'une réponse plus récente est écrite ;
+   - un rendez-vous téléphonique (``appointment``), seulement si un autre
+     est pris après lui : un « merci » de la personne ne l'annule pas ;
 4. une réponse part par le canal que la policy préfère pour la suite d'un
    message de ce canal (``channels.<canal>.reply_by``) : après un appel,
    par e-mail si Serge a l'adresse, sinon par un rappel (décision Q83) ;
+   un envoi prévu à une heure (``scheduled_at``, un rendez-vous
+   téléphonique) attend cette heure (décision Q127) ;
 5. les garde-fous (``serge/guards``) : un envoi refusé est annulé, avec sa
    raison, et Julien et Clem en sont prévenus par un ticket
    d'information (un garde-fou légal ne se contourne pas) ; trop de
@@ -60,8 +64,9 @@ fasse jamais partir un message deux fois. Décision Q79.
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from serge.channels.adapters import ADAPTERS
 from serge.channels.base import ChannelError, ChannelLater, Outgoing
@@ -143,6 +148,18 @@ def _outdated(conn: sqlite3.Connection, touch: dict[str, Any]) -> str:
     if kind == 'first':
         return ''
     contact, written = str(touch['contact_id']), str(touch['created_at'])
+    if kind == 'appointment':
+        # Un rendez-vous tient même si la personne écrit entre-temps
+        # (« merci ») ; un rendez-vous pris plus tard le remplace (Q127).
+        return (
+            'un rendez-vous plus récent est pris'
+            if conn.execute(
+                "SELECT 1 FROM touches WHERE contact_id=? AND kind='appointment'"
+                " AND status<>'cancelled' AND created_at>? AND id<>?",
+                (contact, written, str(touch['id'])),
+            ).fetchone()
+            else ''
+        )
     if conn.execute(
         'SELECT 1 FROM inbound_events WHERE contact_id=? AND received_at>?'
         " AND status<>'ignored'",
@@ -291,6 +308,23 @@ def _day_full(conn: sqlite3.Connection, channel: str, touch_id: str) -> str:
     ).isoformat()
 
 
+def _not_yet(touch: dict[str, Any]) -> str:
+    """L'heure (UTC) où partira un envoi prévu plus tard, sinon ``''``.
+
+    ``scheduled_at`` sans fuseau est une heure de Paris, comme les heures
+    d'appel des garde-fous. Exemple : un rendez-vous téléphonique pris pour
+    « 2026-12-02T10:00 » attend le 2 décembre, 9 h UTC (décision Q127).
+    """
+    raw = str(touch.get('scheduled_at') or '').strip()
+    if not raw:
+        return ''
+    when = datetime.fromisoformat(raw)
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=ZoneInfo('Europe/Paris'))
+    when = when.astimezone(UTC)
+    return when.isoformat() if when > datetime.fromisoformat(utcnow()) else ''
+
+
 def _reply_route(
     conn: sqlite3.Connection, touch: dict[str, Any]
 ) -> dict[str, Any]:
@@ -394,6 +428,9 @@ def _send(
             _set(conn, touch, 'cancelled', last_error=reason)
             return {'ok': True, 'status': 'cancelled', 'reason': reason}
         touch = _reply_route(conn, touch)
+        later = _not_yet(touch)
+        if later:
+            return _wait(conn, inv, touch, later, 'heure convenue')
         # La boîte d'où il part (décision Q120), notée avec « sending ».
         touch = {**touch, 'sender': sender_for(conn, touch)}
     elif status != 'sending':
