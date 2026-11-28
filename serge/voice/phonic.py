@@ -49,7 +49,9 @@ def build_config(
 
     Les outils de l'agent (``{type, name, description, parameters}``)
     deviennent des outils exécutés par Serge (``custom_websocket``) : Phonic
-    demande l'appel (``tool_call``), Serge rend le résultat.
+    demande l'appel (``tool_call``), Serge rend le résultat. Phonic refuse
+    un outil sans ``strict`` (« tools.0 : Invalid input », essai du 28
+    novembre 2026).
     """
     config: dict[str, Any] = {
         'type': 'config',
@@ -73,6 +75,7 @@ def build_config(
                         'description': str(tool.get('description') or ''),
                         'parameters': tool.get('parameters')
                         or {'type': 'object', 'properties': {}},
+                        'strict': True,
                     },
                 },
             }

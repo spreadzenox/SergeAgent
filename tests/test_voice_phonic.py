@@ -155,9 +155,9 @@ class PhonicTests(unittest.TestCase):
             },
         )
         self.assertEqual(config['tools'][0]['type'], 'custom_websocket')
+        fonction = config['tools'][0]['tool_schema']['function']
         self.assertEqual(
-            config['tools'][0]['tool_schema']['function']['name'],
-            'chercher_contact',
+            (fonction['name'], fonction['strict']), ('chercher_contact', True)
         )
         self.assertEqual(call.pcm_rate, 8000)
         actions = []
