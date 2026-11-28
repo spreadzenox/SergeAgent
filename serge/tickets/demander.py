@@ -107,6 +107,12 @@ def demander(
         'Pourquoi': raison,
         **({'La question': question} if question else {}),
     }
+    # Un type de ticket peut joindre un fichier (« joint » : la colonne de
+    # la ligne qui porte sa fiche, table artifacts) : la vidéo d'un ticket
+    # « Vidéo ». Discord le joint au fil, Mission Control le montre.
+    joint = str(spec.get('joint') or '')
+    if joint:
+        payload['_joint'] = str(row.get(joint) or '')
     texte = json.dumps(payload, ensure_ascii=False)
     holes = ','.join('?' * len(OPENISH))
     ouvert = conn.execute(

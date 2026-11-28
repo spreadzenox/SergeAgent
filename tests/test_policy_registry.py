@@ -37,14 +37,16 @@ class RegistryTests(unittest.TestCase):
                 'SERVICE',
                 'TEST_POC',
                 'TEST_PRODUIT',
+                'VIDEO',
             ],
         )
         self.assertEqual(
             types['GUICHET']['default'], 'pause_propre_reproposee'
         )
         self.assertEqual(types['PLAN_POC']['default'], 'valider')
-        # Ni une leçon ni une adresse de connexion ne se valident seules.
-        for attend in ('LECON', 'CONNEXION_COMPTE'):
+        # Ni une leçon, ni une adresse de connexion, ni une vidéo ne se
+        # valident seules.
+        for attend in ('LECON', 'CONNEXION_COMPTE', 'VIDEO'):
             self.assertEqual(types[attend]['default'], 'attend')
             self.assertIsNone(types[attend]['expiry_hours'])
 

@@ -164,6 +164,22 @@ export function renderCarte(main, store, carte) {
     p.textContent = `${champ.titre} : ${champ.texte}`;
     corps.append(p);
   }
+  if (carte.joint) {
+    // Le fichier joint au ticket : une vidéo se regarde ici.
+    const joint = document.createElement(carte.joint.video ? 'video' : 'a');
+    joint.className = 'carte-joint';
+    if (carte.joint.video) {
+      joint.controls = true;
+      joint.preload = 'metadata';
+      joint.src = carte.joint.src;
+    } else {
+      joint.href = carte.joint.src;
+      joint.target = '_blank';
+      joint.rel = 'noopener';
+      joint.textContent = 'Ouvrir le fichier joint';
+    }
+    corps.append(joint);
+  }
   const barre = document.createElement('div');
   barre.className = 'carte-actes';
   for (const acte of carte.boutons) {

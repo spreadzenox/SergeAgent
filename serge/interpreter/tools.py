@@ -46,13 +46,8 @@ from serge.product_services import (
     finish_service,
     open_service_account,
 )
+from serge.sandbox.atelier import RUNNERS as RUNNERS_CHANTIER
 from serge.sandbox.captures import browser_screenshot, real_browser_screenshot
-from serge.sandbox.chantier import (
-    sandbox_command,
-    sandbox_edit_file,
-    sandbox_read_file,
-    sandbox_write_file,
-)
 from serge.sandbox.courriel import boite_relecteur
 from serge.sandbox.navigateur import (
     browser_action,
@@ -279,10 +274,8 @@ RUNNERS: dict[str, Runner] = {
     'rss_read': _rss_read,
     'seen_table_read': read_seen_table,
     'row_history': row_history,
-    'sandbox_command': sandbox_command,
-    'sandbox_read_file': sandbox_read_file,
-    'sandbox_write_file': sandbox_write_file,
-    'sandbox_edit_file': sandbox_edit_file,
+    # Les gestes du chantier et de l'atelier (serge/sandbox/atelier.py).
+    **RUNNERS_CHANTIER,
     'browser_action': browser_action,
     'browser_read': browser_read,
     'browser_screenshot': browser_screenshot,

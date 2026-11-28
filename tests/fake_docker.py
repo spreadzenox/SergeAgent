@@ -118,6 +118,7 @@ def _set(name: str, value: str) -> int:
 
 def _exec(args: list[str]) -> int:
     detach = stdin = False
+    dossier = '/work'
     env = dict(os.environ)
     i = 0
     while args[i].startswith('-'):
@@ -126,6 +127,7 @@ def _exec(args: list[str]) -> int:
         elif args[i] == '-i':
             stdin = True
         elif args[i] == '-w':
+            dossier = args[i + 1]
             i += 1
         elif args[i] == '-e':
             # « -e NOM » sans valeur : Docker la prend dans son environnement.
@@ -151,15 +153,26 @@ def _exec(args: list[str]) -> int:
         return 0
     work = str(ROOT / 'volumes' / _dossier_volume(state['volume']))
     argv = [a.replace('/work', work) for a in argv]
+    # « -w » : le dossier d'où part la commande. Les commandes d'une image
+    # maison (FAKE_DOCKER_OUTILS) passent en tête du PATH de son shell.
+    depart = dossier.replace('/work', work)
+    outils = os.environ.get('FAKE_DOCKER_OUTILS')
+    if outils and argv[-3:-1] == ['sh', '-lc']:
+        argv[-1] = f'PATH="{outils}:$PATH"; {argv[-1]}'
     if argv[:2] == ['du', '-sm'] and os.environ.get('FAKE_DOCKER_DU_MB'):
         print(f'{os.environ["FAKE_DOCKER_DU_MB"]}\t{work}')
         return 0
     if detach:
-        subprocess.Popen(argv, cwd=work, start_new_session=True, env=env)
+        subprocess.Popen(
+            argv,
+            cwd=depart if os.path.isdir(depart) else work,
+            start_new_session=True,
+            env=env,
+        )
         return 0
     done = subprocess.run(
         argv,
-        cwd=work,
+        cwd=depart if os.path.isdir(depart) else work,
         env=env,
         input=sys.stdin.buffer.read() if stdin else None,
         capture_output=True,

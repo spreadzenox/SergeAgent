@@ -73,6 +73,32 @@ def project_tickets(
     return {'items': items}
 
 
+def _joint(
+    conn: sqlite3.Connection, ticket: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """Le fichier joint au ticket : son adresse et s'il est une vidéo."""
+    try:
+        payload = json.loads(str(ticket.get('payload_json') or '{}'))
+    except ValueError:
+        return None
+    fiche = (
+        str(payload.get('_joint') or '') if isinstance(payload, dict) else ''
+    )
+    row = (
+        conn.execute(
+            'SELECT path_or_url FROM artifacts WHERE id=?', (fiche,)
+        ).fetchone()
+        if fiche
+        else None
+    )
+    if row is None:
+        return None
+    return {
+        'src': f'/owner/api/fichier?id={fiche}',
+        'video': str(row[0]).lower().endswith('.mp4'),
+    }
+
+
 def project_carte(
     conn: sqlite3.Connection, ticket_id: str
 ) -> dict[str, Any] | None:
@@ -123,6 +149,8 @@ def project_carte(
             {'titre': cle, 'texte': strip_ids(texte)}
             for cle, texte in champs_carte(ticket, spec)
         ],
+        # Le fichier joint au ticket (sa vidéo), servi à un owner.
+        'joint': _joint(conn, ticket),
         'boutons': _boutons(spec)
         if ticket.get('state') in {'OPEN', 'DISCUSSING'}
         else [],

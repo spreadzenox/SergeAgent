@@ -230,6 +230,16 @@ Ce que chaque lot a vraiment livré :
   service sur mesure, les livraisons, les impayés et les remboursements,
   la maintenance et la fermeture d'un business. Les tâches sont dans la
   partie « Lot 16 » plus bas.
+- [ ] **Lot 17 « Les vidéos et la branche B2C ».** Des idées pour des
+  particuliers, vendues par des vidéos verticales sur TikTok et Instagram
+  à la place de la prospection. **Une première partie est faite**
+  (28 novembre 2026, décision Q124) : l'atelier vidéo. Serge écrit, monte
+  et relit une vidéo sur un produit, avec des captures de son site, et la
+  rend dans un ticket « Vidéo » ; un humain la publie lui-même.
+  **Restent** : la branche B2C elle-même (ses étapes, le petit produit
+  gratuit, le test de trois jours jugé sur les visites pour 1 000 vues,
+  les vidéos régulières d'un produit en vente), une critique du script
+  avant le montage, les chiffres d'une vidéo publiée, une vraie mascotte.
 
 ---
 
