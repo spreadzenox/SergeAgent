@@ -14124,6 +14124,18 @@ changes:
     why: Le montant et la monnaie du prix de 1 € sont réglés en base, plus par le modèle.
     table: invocations
     where: {id: paiement_test}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              2. Crée un prix de 1 € (100 centimes, eur, un paiement unique, sans
+                 intervalle) pour ce produit, avec le nom court « paiement test »,
+                 puis un lien de paiement pour ce prix, quantité 1.
+            new: |-
+              2. Crée un prix de 1 € pour ce produit (un paiement unique, sans
+                 intervalle ; son montant, 100 centimes, et sa monnaie, l'euro,
+                 sont déjà réglés), avec le nom court « paiement test », puis un
+                 lien de paiement pour ce prix, quantité 1.
   # Serge démarche au téléphone, même des inconnus (demande de Julien,
   # 28 novembre 2026, décision Q125) : le canal « voice » se choisit de
   # nouveau pour une campagne. Il ne promet pas encore de rendez-vous
@@ -14158,14 +14170,6 @@ changes:
       prompt:
         replace:
           - old: |-
-              2. Crée un prix de 1 € (100 centimes, eur, un paiement unique, sans
-                 intervalle) pour ce produit, avec le nom court « paiement test »,
-                 puis un lien de paiement pour ce prix, quantité 1.
-            new: |-
-              2. Crée un prix de 1 € pour ce produit (un paiement unique, sans
-                 intervalle ; son montant, 100 centimes, et sa monnaie, l'euro,
-                 sont déjà réglés), avec le nom court « paiement test », puis un
-                 lien de paiement pour ce prix, quantité 1.
               - Une demande de rendez-vous, d'appel ou de visioconférence : Serge
                 ne téléphone pas pour l'instant. Ne la confirme pas et ne promets
             new: |-
