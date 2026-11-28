@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""La voix en direct chez Phonic (décision Q124), sans réseau.
+"""La voix en direct chez Phonic (décision Q125), sans réseau.
 
 Un faux Phonic rend des messages écrits à l'avance ; le reste est réel :
 le message de configuration, la traduction des messages en actions du

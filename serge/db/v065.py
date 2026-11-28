@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Migration v64 : un appel à une heure convenue (décision Q126).
+"""Migration v65 : un appel à une heure convenue (décision Q127).
 
 Deux ajouts :
 
@@ -18,7 +18,7 @@ from __future__ import annotations
 import sqlite3
 
 SCRIPT = """
-CREATE TABLE IF NOT EXISTS invocation_output_fields_v64 (
+CREATE TABLE IF NOT EXISTS invocation_output_fields_v65 (
     invocation_id TEXT NOT NULL,
     path TEXT NOT NULL,
     type TEXT NOT NULL
@@ -32,16 +32,16 @@ CREATE TABLE IF NOT EXISTS invocation_output_fields_v64 (
     max_items TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (invocation_id, path)
 );
-INSERT INTO invocation_output_fields_v64(invocation_id, path, type, choices,
+INSERT INTO invocation_output_fields_v65(invocation_id, path, type, choices,
     required, description, position, min_items, max_items)
     SELECT invocation_id, path, type, choices, required, description,
         position, min_items, max_items FROM invocation_output_fields;
 DROP TABLE invocation_output_fields;
-ALTER TABLE invocation_output_fields_v64 RENAME TO invocation_output_fields;
+ALTER TABLE invocation_output_fields_v65 RENAME TO invocation_output_fields;
 """
 
 
-def apply_v064(connection: sqlite3.Connection) -> None:
+def apply_v065(connection: sqlite3.Connection) -> None:
     """Ajoute l'heure d'un envoi et le type ``datetime`` d'un champ."""
     have = {
         str(r[1]) for r in connection.execute('PRAGMA table_info(touches)')

@@ -239,7 +239,7 @@ aussi à la prospection lourde sont marquées *(3 et 6)*.
    le canal « voice » demandait l'accord de la personne avant tout appel
    (page Policy, « Accord des gens », décision Q100). Depuis le 28
    novembre 2026, la voix n'est plus dans ce réglage au départ, et les
-   appels partent aussi vers des inconnus (décision Q125). Lien :
+   appels partent aussi vers des inconnus (décision Q126). Lien :
    « Trouver des prospects ».
 
 2. **Trouver des prospects** *(3 et 6)* — LLM, niveau intelligent, file

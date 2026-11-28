@@ -1365,10 +1365,10 @@ changes:
       help:
         from: Au-delà, la recherche rend une erreur au modèle.
         to: *aide_attente_recherche
-  - id: q125_appels_sans_accord
+  - id: q126_appels_sans_accord
     why: >-
       Serge démarche au téléphone sans accord préalable ; Julien vérifie la
-      légalité de chaque campagne (Q125).
+      légalité de chaque campagne (Q126).
     table: policy_settings
     where: {id: consent.opt_in_channels}
     set:

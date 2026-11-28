@@ -31,7 +31,7 @@ Scénarios :
   cette boîte ; les premiers messages alternent entre les boîtes, la
   moins utilisée du jour d'abord ; une relance reste sur la boîte de la
   conversation, même la boîte du serveur pour une conversation d'avant ;
-- un rendez-vous téléphonique (décision Q126) : Marc demande un appel à une
+- un rendez-vous téléphonique (décision Q127) : Marc demande un appel à une
   heure et à un numéro ; la réponse le confirme, l'appel attend son heure,
   un « merci » de Marc ne l'annule pas, et il part au bon numéro à l'heure
   dite ; un nouveau rendez-vous remplace le précédent ; une heure mal

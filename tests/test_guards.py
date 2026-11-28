@@ -256,7 +256,7 @@ class GuardTests(unittest.TestCase):
 
     def test_policy_reelle_fournit_consent_et_cap(self) -> None:
         policy = load_policy()
-        # La voix ne demande plus d'accord par défaut (décision Q125).
+        # La voix ne demande plus d'accord par défaut (décision Q126).
         self.assertEqual(
             policy['consent']['opt_in_channels'], ['sms', 'whatsapp']
         )

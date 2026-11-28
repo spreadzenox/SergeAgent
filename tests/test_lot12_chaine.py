@@ -700,7 +700,7 @@ class ChaineTests(ChaineCase):
     def test_le_telephone_ne_demarre_pas_pour_des_inconnus(self) -> None:
         """Le réglage « Accord des gens » décide (Q100) : avec la voix
         dedans, une campagne par téléphone ne démarre pas pour des inconnus.
-        Depuis Q125, la voix n'y est plus par défaut."""
+        Depuis Q126, la voix n'y est plus par défaut."""
         set_setting(
             self.conn,
             'consent.opt_in_channels',

@@ -195,7 +195,7 @@ la fiche du business et la fiche produit. Sa réponse :
   (désinscription, absence, hors sujet) ;
 - `requests` : les demandes sur le produit (`bug`, `insatisfaction`,
   `idée`), rangées dans `customer_requests` ;
-- pour un rendez-vous téléphonique convenu (décision Q126) :
+- pour un rendez-vous téléphonique convenu (décision Q127) :
   `rendez_vous_le` (le jour et l'heure, heure de Paris, de type
   `datetime`), `rendez_vous_numero` et `rendez_vous_but`. Elle propose les
   créneaux de son réglage « creneaux_rendez_vous » (page Policy) et note

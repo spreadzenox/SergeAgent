@@ -64,7 +64,7 @@ def open_session(
     L'ordre des fournisseurs, leurs modèles et leurs voix sont des réglages
     de l'agent vocal en base (``fournisseurs`` : ``phonic,xai,openai`` ;
     ``modele_xai``, ``voix_xai``… ; pour Phonic, aussi ``langue_phonic``,
-    décision Q124). Un fournisseur sans modèle réglé est passé.
+    décision Q125). Un fournisseur sans modèle réglé est passé.
 
     Args:
         keys: Sortie de secrets() (openai / xai / phonic).

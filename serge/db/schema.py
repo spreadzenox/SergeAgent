@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 
-SCHEMA_VERSION = 64
+SCHEMA_VERSION = 65
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS schema_version (

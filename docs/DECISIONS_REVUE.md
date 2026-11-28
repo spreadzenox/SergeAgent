@@ -2186,7 +2186,7 @@ Décidé :
    réglage, les appels partent.
 2. **Par défaut, Serge n'appelle pas.** « Et tant pis » : la voix sera
    reprise dans les lots suivants, avec d'autres changements. Corrigé par
-   Q125 : depuis le 28 novembre 2026, le téléphone n'est plus dans ce
+   Q126 : depuis le 28 novembre 2026, le téléphone n'est plus dans ce
    réglage au départ, et Serge appelle aussi des inconnus.
 3. Dans l'essai total, le contact tapé au lancement a donné son accord
    (« test ») : son appel part.
@@ -2565,7 +2565,7 @@ entreprises, Clem a demandé cinq choses. Ce qui est décidé :
    de tout régler par écrit, et passe la main à Julien si la personne
    tient à parler à quelqu'un. Le plafond d'appels du jour n'est pas mis
    à zéro : cela aurait aussi coupé l'appel de l'essai total. Corrigé par
-   Q125 (28 novembre 2026) : le canal « voice » se choisit de nouveau pour
+   Q126 (28 novembre 2026) : le canal « voice » se choisit de nouveau pour
    une campagne, même vers des inconnus ; Serge ne promet toujours pas de
    rendez-vous téléphonique, faute de savoir le planifier.
 4. **LinkedIn est un canal de prospection**, depuis que son compte est en
@@ -2990,7 +2990,7 @@ du récepteur (« événement du mode test ignoré ») et ignoré. Une instance
 sans vrai mode, un poste de développement par exemple, traite le mode
 test comme avant.
 
-### Q124 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
+### Q125 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
 
 La voix en direct de Serge passait par xAI, puis OpenAI en secours. Julien
 a pris une clé chez Phonic, qui fait la parole à parole par WebSocket avec
@@ -3010,18 +3010,18 @@ le pont vocal connaissait déjà. Le son reste celui du téléphone (8 kHz),
 sans conversion, et Phonic détecte lui-même la fin d'un tour de parole.
 
 Julien a aussi décidé de rouvrir les appels dans la prospection (le point 3
-de Q114) et de prendre des rendez-vous téléphoniques : décisions Q125 et
-Q126.
+de Q114) et de prendre des rendez-vous téléphoniques : décisions Q126 et
+Q127.
 
 Pas fait : la clé de Phonic n'est pas dans le fichier des secrets de
 l'installation (`schemas/serge.secrets.manifest.yaml`) ; elle se pose à la
 main (`docs/installation/PHONE_VOICE_SMS.md`).
 
-### Q125 — Serge démarche au téléphone, même des inconnus (demandé par Julien, 28 novembre 2026)
+### Q126 — Serge démarche au téléphone, même des inconnus (demandé par Julien, 28 novembre 2026)
 
 Q114 avait arrêté les appels : le canal « voice » ne se choisissait plus
 pour une campagne, et Q100 faisait demander l'accord de la personne avant
-tout appel. Avec la voix de Phonic (Q124), Julien a demandé de rouvrir le
+tout appel. Avec la voix de Phonic (Q125), Julien a demandé de rouvrir le
 démarchage par téléphone, et la prise de rendez-vous téléphonique. Ce qui
 est décidé :
 
@@ -3040,7 +3040,7 @@ est décidé :
 3. **Pas encore de rendez-vous promis.** Rien ne planifie un appel à une
    heure convenue : par écrit, Serge ne propose ni ne promet d'appel ni de
    rendez-vous, comme depuis Q114. La prise de rendez-vous téléphonique
-   sera conçue à part, puis codée. Corrigé par Q126 (le même jour) :
+   sera conçue à part, puis codée. Corrigé par Q127 (le même jour) :
    Serge prend des rendez-vous téléphoniques et appelle à l'heure dite.
 
 Sur une instance neuve, toutes les modifications de `changes` sont
@@ -3048,7 +3048,7 @@ rejouées : les passages que Q114 ajoutait à « Qui est Serge » et à
 « Traiter une réponse » ont été mis au texte d'aujourd'hui, sinon Q114
 réinsérerait l'ancien paragraphe à côté du nouveau.
 
-### Q126 — Serge prend des rendez-vous téléphoniques et appelle à l'heure dite (demandé par Julien, 28 novembre 2026)
+### Q127 — Serge prend des rendez-vous téléphoniques et appelle à l'heure dite (demandé par Julien, 28 novembre 2026)
 
 Julien a validé cette conception, proposée par Claude, sans rappel la
 veille ni nouvel essai quand la personne ne décroche pas (pour plus
@@ -3078,6 +3078,6 @@ tard) :
    (« mardi 10h ») est redemandée au modèle.
 
 Le texte « Qui est Serge » dit qu'il prend des rendez-vous téléphoniques et
-qu'il ne fait ni visioconférence ni rencontre. Comme pour Q125, les
-passages que Q114 et Q125 ajoutent ont été mis au texte d'aujourd'hui,
+qu'il ne fait ni visioconférence ni rencontre. Comme pour Q126, les
+passages que Q114 et Q126 ajoutent ont été mis au texte d'aujourd'hui,
 pour qu'une instance neuve ne réinsère pas un ancien texte.

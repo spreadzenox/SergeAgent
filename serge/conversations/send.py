@@ -37,7 +37,7 @@ partir, dans cet ordre :
    message de ce canal (``channels.<canal>.reply_by``) : après un appel,
    par e-mail si Serge a l'adresse, sinon par un rappel (décision Q83) ;
    un envoi prévu à une heure (``scheduled_at``, un rendez-vous
-   téléphonique) attend cette heure (décision Q126) ;
+   téléphonique) attend cette heure (décision Q127) ;
 5. les garde-fous (``serge/guards``) : un envoi refusé est annulé, avec sa
    raison, et Julien et Clem en sont prévenus par un ticket
    d'information (un garde-fou légal ne se contourne pas) ; trop de
@@ -150,7 +150,7 @@ def _outdated(conn: sqlite3.Connection, touch: dict[str, Any]) -> str:
     contact, written = str(touch['contact_id']), str(touch['created_at'])
     if kind == 'appointment':
         # Un rendez-vous tient même si la personne écrit entre-temps
-        # (« merci ») ; un rendez-vous pris plus tard le remplace (Q126).
+        # (« merci ») ; un rendez-vous pris plus tard le remplace (Q127).
         return (
             'un rendez-vous plus récent est pris'
             if conn.execute(
@@ -313,7 +313,7 @@ def _not_yet(touch: dict[str, Any]) -> str:
 
     ``scheduled_at`` sans fuseau est une heure de Paris, comme les heures
     d'appel des garde-fous. Exemple : un rendez-vous téléphonique pris pour
-    « 2026-12-02T10:00 » attend le 2 décembre, 9 h UTC (décision Q126).
+    « 2026-12-02T10:00 » attend le 2 décembre, 9 h UTC (décision Q127).
     """
     raw = str(touch.get('scheduled_at') or '').strip()
     if not raw:

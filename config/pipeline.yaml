@@ -14179,20 +14179,20 @@ changes:
                  intervalle ; son montant, 100 centimes, et sa monnaie, l'euro,
                  sont déjà réglés), avec le nom court « paiement test », puis un
                  lien de paiement pour ce prix, quantité 1.
-  # La voix en direct passe d'abord par Phonic (décision Q124) ; xAI puis
+  # La voix en direct passe d'abord par Phonic (décision Q125) ; xAI puis
   # OpenAI restent en secours. Les réglages de Phonic (modèle, voix,
   # langue) s'ajoutent seuls à l'agent vocal.
-  - id: q124_voix_phonic_d_abord
-    why: Phonic devient le premier fournisseur de la voix en direct, xAI et OpenAI en secours (Q124).
+  - id: q125_voix_phonic_d_abord
+    why: Phonic devient le premier fournisseur de la voix en direct, xAI et OpenAI en secours (Q125).
     table: invocation_settings
     where: {invocation_id: parler_au_telephone, name: fournisseurs}
     set: {value: {from: 'xai,openai', to: 'phonic,xai,openai'}}
   # Serge démarche au téléphone, même des inconnus (demande de Julien,
-  # 28 novembre 2026, décision Q125) : le canal « voice » se choisit de
+  # 28 novembre 2026, décision Q126) : le canal « voice » se choisit de
   # nouveau pour une campagne. Il ne promet pas encore de rendez-vous
   # téléphonique : il ne sait pas le planifier.
-  - id: q125_serge_telephone
-    why: Le canal « voice » se choisit de nouveau pour une campagne, même vers des inconnus (Q125).
+  - id: q126_serge_telephone
+    why: Le canal « voice » se choisit de nouveau pour une campagne, même vers des inconnus (Q126).
     table: serge_texts
     where: {id: presentation}
     set:
@@ -14213,8 +14213,8 @@ changes:
               téléphoniques : une date, une heure et un numéro convenus avec la
               personne, et il l'appelle lui-même à l'heure dite. Il ne fait ni
               visioconférence ni rencontre en personne.
-  - id: q125_reponse_serge_telephone
-    why: Serge téléphone de nouveau ; il ne sait pas encore planifier un appel à une heure convenue (Q125).
+  - id: q126_reponse_serge_telephone
+    why: Serge téléphone de nouveau ; il ne sait pas encore planifier un appel à une heure convenue (Q126).
     table: invocations
     where: {id: traiter_reponse}
     set:
@@ -14237,8 +14237,8 @@ changes:
                 rendez_vous_le vide. Un numéro qu'elle donne se note aussi avec
                 « Noter une adresse ». Une visioconférence ou une rencontre : Serge
                 ne le fait pas, propose un appel à la place.
-  - id: q126_serge_rendez_vous
-    why: Serge prend des rendez-vous téléphoniques et appelle lui-même à l'heure convenue (Q126).
+  - id: q127_serge_rendez_vous
+    why: Serge prend des rendez-vous téléphoniques et appelle lui-même à l'heure convenue (Q127).
     table: serge_texts
     where: {id: presentation}
     set:
@@ -14262,8 +14262,8 @@ changes:
               téléphoniques : une date, une heure et un numéro convenus avec la
               personne, et il l'appelle lui-même à l'heure dite. Il ne fait ni
               visioconférence ni rencontre en personne.
-  - id: q126_reponse_rendez_vous
-    why: Traiter une réponse convient d'un rendez-vous téléphonique au lieu de le refuser (Q126).
+  - id: q127_reponse_rendez_vous
+    why: Traiter une réponse convient d'un rendez-vous téléphonique au lieu de le refuser (Q127).
     table: invocations
     where: {id: traiter_reponse}
     set:
@@ -14286,20 +14286,20 @@ changes:
                 rendez_vous_le vide. Un numéro qu'elle donne se note aussi avec
                 « Noter une adresse ». Une visioconférence ou une rencontre : Serge
                 ne le fait pas, propose un appel à la place.
-  - id: q126_reponse_champs_rendez_vous
-    why: La réponse dit le jour, l'heure, le numéro et le but d'un rendez-vous convenu (Q126).
+  - id: q127_reponse_champs_rendez_vous
+    why: La réponse dit le jour, l'heure, le numéro et le but d'un rendez-vous convenu (Q127).
     invocation: traiter_reponse
     add_outputs:
       - *sortie_rendez_vous_le
       - *sortie_rendez_vous_numero
       - *sortie_rendez_vous_but
-  - id: q126_reponse_noter_adresse
-    why: Le numéro qu'une personne donne pour un rendez-vous se note sur sa fiche (Q126).
+  - id: q127_reponse_noter_adresse
+    why: Le numéro qu'une personne donne pour un rendez-vous se note sur sa fiche (Q127).
     invocation: traiter_reponse
     add_tools:
       - {tool: noter_adresse, mode: callable}
-  - id: q126_reponse_ecrit_le_rendez_vous
-    why: Un rendez-vous convenu devient un appel planifié à son heure (Q126).
+  - id: q127_reponse_ecrit_le_rendez_vous
+    why: Un rendez-vous convenu devient un appel planifié à son heure (Q127).
     invocation: traiter_reponse
     add_writes:
       - {<<: *ecriture_rendez_vous, position: 9}

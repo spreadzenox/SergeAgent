@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""La voix en direct chez Phonic (décision Q124).
+"""La voix en direct chez Phonic (décision Q125).
 
 Phonic parle par WebSocket (``wss://api.phonic.ai/v1/sts/ws``, clé en
 ``Bearer``), avec ses propres messages : ce module les traduit dans les

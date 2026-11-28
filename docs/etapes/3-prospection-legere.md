@@ -26,7 +26,7 @@ pour les canaux du navigateur.
    ligne) : son volume vient des réglages de son canal (40 prospects par
    e-mail), sa fin prévue du plan (30 jours au plus). Une campagne sur un
    canal qui n'est pas branché ne démarre pas. **Le téléphone prospecte
-   aussi des inconnus** (décision Q125) : la voix n'est plus dans les canaux
+   aussi des inconnus** (décision Q126) : la voix n'est plus dans les canaux
    qui demandent l'accord de la personne (page Policy, « Accord des gens ») ;
    la remettre dans ce réglage arrête ces appels. Julien vérifie la
    légalité de chaque campagne par téléphone.

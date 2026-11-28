@@ -991,11 +991,11 @@ class TelephoneSansAccordTests(unittest.TestCase):
     """Le serveur du 28 novembre 2026 (après Q114) : « Qui est Serge » dit
     qu'il ne téléphone pas, « Traiter une réponse » aussi, et la voix
     demande l'accord des gens. Il reçoit le démarchage par téléphone, même
-    vers des inconnus (décision Q125)."""
+    vers des inconnus (décision Q126)."""
 
     TEXTES = {
-        'q125_serge_telephone': ('serge_texts', 'body', 'presentation'),
-        'q125_reponse_serge_telephone': (
+        'q126_serge_telephone': ('serge_texts', 'body', 'presentation'),
+        'q126_reponse_serge_telephone': (
             'invocations',
             'prompt',
             'traiter_reponse',
@@ -2425,7 +2425,7 @@ class PremierLancementB2BTests(unittest.TestCase):
         self.assertIn('Serge téléphone aussi', texte)
         reponse = dict(apres['consignes'])['traiter_reponse']
         self.assertNotIn('confirme-le', reponse)
-        # La règle des rendez-vous est celle de Q126 : Serge appelle
+        # La règle des rendez-vous est celle de Q127 : Serge appelle
         # lui-même à l'heure convenue.
         self.assertIn('Serge appelle lui-même', reponse)
         self.assertIn('voyez avec ma\n  collègue', reponse)

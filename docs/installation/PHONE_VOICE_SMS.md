@@ -168,7 +168,7 @@ vers son propre mobile (le CLI affiché est bien le NPV ?).
 
 La voix principale est **en temps réel** (speech-to-speech)
 via AudioSocket : Phonic d'abord (modèle `phonic-1.1`, voix `henri`, en
-français, décision Q124), puis xAI Realtime et OpenAI Realtime en secours.
+français, décision Q125), puis xAI Realtime et OpenAI Realtime en secours.
 L'ordre, les modèles, les voix et la langue de Phonic sont des réglages de
 l'agent vocal (« Parler au téléphone ») : `fournisseurs`, `modele_phonic`,
 `voix_phonic`, `langue_phonic`…
