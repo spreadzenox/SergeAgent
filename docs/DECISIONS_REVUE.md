@@ -2184,7 +2184,7 @@ Décidé :
    réglage, les appels partent.
 2. **Par défaut, Serge n'appelle pas.** « Et tant pis » : la voix sera
    reprise dans les lots suivants, avec d'autres changements. Corrigé par
-   Q123 : depuis le 28 novembre 2026, le téléphone n'est plus dans ce
+   Q125 : depuis le 28 novembre 2026, le téléphone n'est plus dans ce
    réglage au départ, et Serge appelle aussi des inconnus.
 3. Dans l'essai total, le contact tapé au lancement a donné son accord
    (« test ») : son appel part.
@@ -2563,7 +2563,7 @@ entreprises, Clem a demandé cinq choses. Ce qui est décidé :
    de tout régler par écrit, et passe la main à Julien si la personne
    tient à parler à quelqu'un. Le plafond d'appels du jour n'est pas mis
    à zéro : cela aurait aussi coupé l'appel de l'essai total. Corrigé par
-   Q123 (28 novembre 2026) : le canal « voice » se choisit de nouveau pour
+   Q125 (28 novembre 2026) : le canal « voice » se choisit de nouveau pour
    une campagne, même vers des inconnus ; Serge ne promet toujours pas de
    rendez-vous téléphonique, faute de savoir le planifier.
 4. **LinkedIn est un canal de prospection**, depuis que son compte est en
@@ -2902,11 +2902,11 @@ les messages »). Chaque boîte est un compte de `gog` sur le serveur
 Pas fait : un plafond du jour par boîte (le plafond compte toutes les
 boîtes ensemble) ; une boîte SMTP/IMAP reste seule.
 
-### Q123 — Serge démarche au téléphone, même des inconnus (demandé par Julien, 28 novembre 2026)
+### Q125 — Serge démarche au téléphone, même des inconnus (demandé par Julien, 28 novembre 2026)
 
 Q114 avait arrêté les appels : le canal « voice » ne se choisissait plus
 pour une campagne, et Q100 faisait demander l'accord de la personne avant
-tout appel. Avec la voix de Phonic (Q122), Julien a demandé de rouvrir le
+tout appel. Avec la voix de Phonic (Q124), Julien a demandé de rouvrir le
 démarchage par téléphone, et la prise de rendez-vous téléphonique. Ce qui
 est décidé :
 

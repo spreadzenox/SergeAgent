@@ -13963,11 +13963,11 @@ changes:
     add_write_values:
       mailbox: {source: field, value: rows.mailbox}
   # Serge démarche au téléphone, même des inconnus (demande de Julien,
-  # 28 novembre 2026, décision Q123) : le canal « voice » se choisit de
+  # 28 novembre 2026, décision Q125) : le canal « voice » se choisit de
   # nouveau pour une campagne. Il ne promet pas encore de rendez-vous
   # téléphonique : il ne sait pas le planifier.
-  - id: q123_serge_telephone
-    why: Le canal « voice » se choisit de nouveau pour une campagne, même vers des inconnus (Q123).
+  - id: q125_serge_telephone
+    why: Le canal « voice » se choisit de nouveau pour une campagne, même vers des inconnus (Q125).
     table: serge_texts
     where: {id: presentation}
     set:
@@ -13988,8 +13988,8 @@ changes:
               un appel à une heure convenue : par écrit, il ne propose ni
               ne promet jamais d'appel, de visioconférence ou de rendez-vous
               téléphonique.
-  - id: q123_reponse_serge_telephone
-    why: Serge téléphone de nouveau ; il ne sait pas encore planifier un appel à une heure convenue (Q123).
+  - id: q125_reponse_serge_telephone
+    why: Serge téléphone de nouveau ; il ne sait pas encore planifier un appel à une heure convenue (Q125).
     table: invocations
     where: {id: traiter_reponse}
     set:

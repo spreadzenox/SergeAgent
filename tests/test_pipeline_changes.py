@@ -987,11 +987,11 @@ class TelephoneSansAccordTests(unittest.TestCase):
     """Le serveur du 28 novembre 2026 (après Q114) : « Qui est Serge » dit
     qu'il ne téléphone pas, « Traiter une réponse » aussi, et la voix
     demande l'accord des gens. Il reçoit le démarchage par téléphone, même
-    vers des inconnus (décision Q123)."""
+    vers des inconnus (décision Q125)."""
 
     TEXTES = {
-        'q123_serge_telephone': ('serge_texts', 'body', 'presentation'),
-        'q123_reponse_serge_telephone': (
+        'q125_serge_telephone': ('serge_texts', 'body', 'presentation'),
+        'q125_reponse_serge_telephone': (
             'invocations',
             'prompt',
             'traiter_reponse',
