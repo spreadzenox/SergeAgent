@@ -3903,7 +3903,10 @@ invocations:
       inbound_events: false
     settings:
       duree_max_secondes: {value: 180, min: 30, max: 1800, policy: true, description: 'La durée maximale d''un appel, en secondes.'}
-      fournisseurs: {type: text, value: 'xai,openai', description: 'Les fournisseurs de la voix en direct, dans l''ordre (xai, openai) : le second sert si le premier ne répond pas.'}
+      fournisseurs: {type: text, value: 'phonic,xai,openai', description: 'Les fournisseurs de la voix en direct, dans l''ordre (phonic, xai, openai) : le suivant sert si le précédent ne répond pas.'}
+      modele_phonic: {type: text, value: phonic-1.1, description: Le modèle vocal chez Phonic.}
+      voix_phonic: {type: text, value: henri, description: La voix chez Phonic.}
+      langue_phonic: {type: text, value: fr, description: 'La langue de l''appel chez Phonic (code à deux lettres) : sans elle, Phonic écoute en anglais.'}
       modele_xai: {type: text, value: grok-voice-think-fast-2.0, description: Le modèle vocal chez xAI.}
       voix_xai: {type: text, value: eve, description: La voix chez xAI.}
       modele_openai: {type: text, value: gpt-realtime-2.1-mini, description: Le modèle vocal chez OpenAI.}
@@ -14176,6 +14179,14 @@ changes:
                  intervalle ; son montant, 100 centimes, et sa monnaie, l'euro,
                  sont déjà réglés), avec le nom court « paiement test », puis un
                  lien de paiement pour ce prix, quantité 1.
+  # La voix en direct passe d'abord par Phonic (décision Q124) ; xAI puis
+  # OpenAI restent en secours. Les réglages de Phonic (modèle, voix,
+  # langue) s'ajoutent seuls à l'agent vocal.
+  - id: q124_voix_phonic_d_abord
+    why: Phonic devient le premier fournisseur de la voix en direct, xAI et OpenAI en secours (Q124).
+    table: invocation_settings
+    where: {invocation_id: parler_au_telephone, name: fournisseurs}
+    set: {value: {from: 'xai,openai', to: 'phonic,xai,openai'}}
   # Serge démarche au téléphone, même des inconnus (demande de Julien,
   # 28 novembre 2026, décision Q125) : le canal « voice » se choisit de
   # nouveau pour une campagne. Il ne promet pas encore de rendez-vous

@@ -43,6 +43,7 @@ from serge.voice.audiosocket import (
 from serge.voice.ledger import VoiceLedger
 from serge.voice.pcm import is_speech, to_model_rate, to_phone_rate
 from serge.voice.phoneout import PhoneOut
+from serge.voice.phonic import PhonicCall
 from serge.voice.policy import default_ledger_path
 from serge.voice.providers import secrets
 from serge.voice.realtime import PROVIDERS, RealtimeCall, RealtimeError
@@ -57,16 +58,16 @@ def open_session(
     prompt: str = '',
     agent_tools: list[dict[str, object]] | None = None,
     cfg: dict[str, str] | None = None,
-) -> RealtimeCall:
+) -> RealtimeCall | PhonicCall:
     """Ouvre le premier fournisseur joignable. Refuse sans clé utilisable.
 
     L'ordre des fournisseurs, leurs modèles et leurs voix sont des réglages
-    de l'agent vocal en base (``fournisseurs`` : ``xai,openai`` ;
-    ``modele_xai``, ``voix_xai``…). Un fournisseur sans modèle réglé est
-    passé.
+    de l'agent vocal en base (``fournisseurs`` : ``phonic,xai,openai`` ;
+    ``modele_xai``, ``voix_xai``… ; pour Phonic, aussi ``langue_phonic``,
+    décision Q124). Un fournisseur sans modèle réglé est passé.
 
     Args:
-        keys: Sortie de secrets() (openai / xai).
+        keys: Sortie de secrets() (openai / xai / phonic).
         prompt: Les instructions de l'agent.
         agent_tools: Les outils qu'il peut appeler.
         cfg: Ses réglages.
@@ -80,12 +81,21 @@ def open_session(
     cfg = cfg or {}
     wanted = [p.strip() for p in cfg.get('fournisseurs', '').split(',')]
     last = 'PROVIDER: clé manquante'
-    for name in (p for p in wanted if p in PROVIDERS):
+    for name in (p for p in wanted if p in PROVIDERS or p == 'phonic'):
         key = keys.get(name) or ''
         model = cfg.get(f'modele_{name}') or ''
         if not key or not model:
             continue
         try:
+            if name == 'phonic':
+                return PhonicCall.dial(
+                    key,
+                    model,
+                    prompt,
+                    voice=cfg.get('voix_phonic') or '',
+                    language=cfg.get('langue_phonic') or '',
+                    tools=agent_tools,
+                )
             return RealtimeCall.dial(
                 name,
                 key,

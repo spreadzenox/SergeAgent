@@ -167,7 +167,11 @@ vers son propre mobile (le CLI affiché est bien le NPV ?).
 ### 2. L’agent Serge (speech-to-speech ; repli tour-par-tour)
 
 La voix principale est **en temps réel** (speech-to-speech)
-via AudioSocket (xAI Realtime d'abord, OpenAI Realtime en secours).
+via AudioSocket : Phonic d'abord (modèle `phonic-1.1`, voix `henri`, en
+français, décision Q124), puis xAI Realtime et OpenAI Realtime en secours.
+L'ordre, les modèles, les voix et la langue de Phonic sont des réglages de
+l'agent vocal (« Parler au téléphone ») : `fournisseurs`, `modele_phonic`,
+`voix_phonic`, `langue_phonic`…
 L'agent est réglé en base comme une invocation, « Parler au téléphone »
 (page Pipeline) : son prompt, ses fournisseurs, modèles et voix, sa durée
 maximale, ce qu'il reçoit au décrochage (la fiche du contact, son e-mail,
@@ -183,16 +187,24 @@ accès à la machine : page Voix de Mission Control, « Journaux du serveur »
 ```
 appel → Asterisk → AudioSocket 127.0.0.1:8792
   (entrant : canal PJSIP ; sortant : U() sur le trunk, pas Local)
-  → voice-bridge / s2s.py → xAI Realtime (sinon OpenAI)
-  → PCM 8 kHz (xAI) / 24 kHz (OpenAI), lecture 20 ms
-  → micro continu après le bonjour (VAD + commit 1,2 s)
+  → voice-bridge / s2s.py → Phonic (sinon xAI, puis OpenAI)
+  → PCM 8 kHz (Phonic, xAI) / 24 kHz (OpenAI), lecture 20 ms
+  → micro continu après le bonjour (Phonic : sa propre détection
+    des tours ; xAI et OpenAI : VAD + commit 1,2 s)
 si socket/session HS → AGI turn.py (Record 6 s → Whisper →
   OpenRouter → TTS, tours réglés en base) → menu DTMF « 1 = rappel »
   → répondeur
 ```
 
-- Clés sidecar (inchangées) : `openai_api_key`, `xai_api_key`,
-  `openrouter_api_key`. Pas de nouvelle clé.
+- Clés sidecar : `openai_api_key`, `xai_api_key`,
+  `openrouter_api_key`. La clé de Phonic (tableau de bord de Phonic, « API
+  Keys ») se pose à la main sur le serveur, sans passer par le chat :
+
+  ```bash
+  install -m 600 /dev/null ~/.config/serge/secrets/phonic.key && nano ~/.config/serge/secrets/phonic.key
+  ```
+
+  Sans elle, Phonic est passé et l'appel part chez xAI.
 - Sans clé temps réel / échec mid-call : AudioSocket rend la main,
   l’AGI enchaîne. Jamais de crash d’appel, jamais de raccrochage sec.
 - Enregistrement + CDR + transcriptions + métadonnées par appel

@@ -2990,6 +2990,33 @@ du récepteur (« événement du mode test ignoré ») et ignoré. Une instance
 sans vrai mode, un poste de développement par exemple, traite le mode
 test comme avant.
 
+### Q124 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
+
+La voix en direct de Serge passait par xAI, puis OpenAI en secours. Julien
+a pris une clé chez Phonic, qui fait la parole à parole par WebSocket avec
+son propre format de messages. Julien a répondu à deux questions :
+
+1. **Phonic d'abord** : l'ordre des fournisseurs de l'agent vocal devient
+   `phonic,xai,openai`. Si Phonic ne répond pas ou refuse la
+   configuration, l'appel passe chez xAI, puis OpenAI, puis le secours
+   tour par tour, comme avant.
+2. **La voix `henri`**, en français (`langue_phonic` : `fr` ; sans elle,
+   Phonic écoute en anglais), avec le modèle `phonic-1.1`.
+
+Ce sont des réglages de l'agent vocal en base, modifiables dans Mission
+Control ; le code ajoute seulement le transport de Phonic
+(`serge/voice/phonic.py`), qui traduit ses messages dans les actions que
+le pont vocal connaissait déjà. Le son reste celui du téléphone (8 kHz),
+sans conversion, et Phonic détecte lui-même la fin d'un tour de parole.
+
+Julien a aussi décidé de rouvrir les appels dans la prospection (le point 3
+de Q114) et de prendre des rendez-vous téléphoniques : décisions Q125 et
+Q126.
+
+Pas fait : la clé de Phonic n'est pas dans le fichier des secrets de
+l'installation (`schemas/serge.secrets.manifest.yaml`) ; elle se pose à la
+main (`docs/installation/PHONE_VOICE_SMS.md`).
+
 ### Q125 — Serge démarche au téléphone, même des inconnus (demandé par Julien, 28 novembre 2026)
 
 Q114 avait arrêté les appels : le canal « voice » ne se choisissait plus
