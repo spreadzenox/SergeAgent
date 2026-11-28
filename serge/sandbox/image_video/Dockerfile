@@ -37,6 +37,10 @@ RUN python3 -m venv /opt/atelier/venv \
 COPY bin /opt/atelier/bin
 COPY sons /opt/atelier/sons
 COPY exemple /opt/atelier/exemple
-RUN chmod +x /opt/atelier/bin/* && aligner --prechauffe
+# Les commandes vont aussi dans /usr/local/bin : Serge lance chaque commande
+# par un shell de connexion, qui remet le PATH de Debian.
+RUN chmod +x /opt/atelier/bin/* \
+    && ln -s /opt/atelier/bin/* /usr/local/bin/ \
+    && aligner --prechauffe
 
 WORKDIR /work

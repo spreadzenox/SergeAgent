@@ -98,7 +98,7 @@ class AtelierTests(unittest.TestCase):
         lancement = next(a for a in appels if a[:1] == ['run'])
         self.assertIn(attendue, lancement)
         # Les chiffres du profil « video » de la page Policy.
-        self.assertEqual(lancement[lancement.index('--cpus') + 1], '3')
+        self.assertEqual(lancement[lancement.index('--cpus') + 1], '2')
         self.assertEqual(lancement[lancement.index('--memory') + 1], '6144m')
         # La seconde fois, l'image est là : rien n'est reconstruit.
         self.assertEqual(image_du_profil('serge-atelier-video'), attendue)

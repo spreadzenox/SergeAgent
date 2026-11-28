@@ -1899,6 +1899,113 @@ tools:
         - {name: lookup_key, required: true, description: 'La clé de recherche : <numéro du business>_<code de l''offre>.'}
         - {name: transfer_lookup_key, type: bool, description: Reprendre la clé d'un ancien prix (figé en base).}
         - {name: 'metadata[venture_id]', description: Le business (figé en base).}
+  # L'atelier vidéo (décision Q121).
+  - id: chantier_image
+    title: Regarder une image du chantier
+    doc: >-
+      Montre une image du chantier (png, jpg ou webp, 2 Mo au plus) : une
+      planche de relecture, une capture du produit. Elle arrive comme une
+      image dans le message suivant.
+    capability: sandbox_image
+  - id: chantier_garder
+    title: Garder un fichier du chantier
+    doc: >-
+      Sort un fichier du chantier et le range avec le livrable : un humain
+      le voit ensuite dans Mission Control et dans son ticket.
+    capability: sandbox_keep_file
+  - id: dire_texte
+    title: Dire un texte
+    doc: >-
+      Fait dire un texte par la voix de synthèse de Serge (page Policy,
+      famille « Vidéo ») et écrit le son, en mp3, dans le chantier. Les
+      nombres s'écrivent en lettres, comme on les dit.
+    capability: speech
+  - id: la_video
+    title: La vidéo
+    doc: >-
+      Une vidéo, par son numéro : son but, sa consigne, son angle, son
+      accroche, le texte dit par la voix, ses plans, sa légende, où en est
+      son montage, le résultat du contrôle automatique, et les remarques du
+      relecteur et d'un humain.
+    capability: db_read
+    read:
+      tables: [videos]
+      columns:
+        - {table: videos, name: id, as: video_id}
+        - {table: videos, name: purpose, as: but}
+        - {table: videos, name: brief, as: consigne}
+        - {table: videos, name: angle}
+        - {table: videos, name: hook, as: accroche}
+        - {table: videos, name: script, as: texte_dit}
+        - {table: videos, name: shots, as: plans}
+        - {table: videos, name: caption, as: legende}
+        - {table: videos, name: hashtags, as: mots_diese}
+        - {table: videos, name: status, as: etat}
+        - {table: videos, name: pass, as: passage}
+        - {table: videos, name: report, as: compte_rendu_du_montage}
+        - {table: videos, name: control, as: controle_automatique}
+        - {table: videos, name: verdict, as: verdict_du_relecteur}
+        - {table: videos, name: remarks, as: remarques_du_relecteur}
+        - {table: videos, name: owner_notes, as: remarques_d_un_humain}
+      filters:
+        - {id: video, table: videos, column: id, param: video_id}
+      params:
+        - {name: video_id, required: true, description: Le numéro de la vidéo.}
+  - id: videos_du_business
+    title: Les vidéos du business
+    doc: >-
+      Les vidéos déjà faites pour un business : leur but, leur angle, leur
+      accroche et où elles en sont (published : un humain l'a publiée ;
+      dropped : abandonnée).
+    capability: db_read
+    read:
+      tables: [videos]
+      columns:
+        - {table: videos, name: id, as: video_id}
+        - {table: videos, name: purpose, as: but}
+        - {table: videos, name: angle}
+        - {table: videos, name: hook, as: accroche}
+        - {table: videos, name: status, as: etat}
+        - {table: videos, name: created_at, as: creee_le}
+      filters:
+        - {id: business, table: videos, column: venture_id, param: venture_id}
+      params:
+        - {name: venture_id, required: true, description: Le numéro du business.}
+  - id: video_a_publier
+    title: La vidéo à publier
+    doc: >-
+      Ce qu'un humain lit dans le ticket d'une vidéo : son angle, le texte
+      dit par la voix, et la légende et les mots-dièse à copier dans la
+      publication.
+    capability: db_read
+    read:
+      tables: [videos]
+      columns:
+        - {table: videos, name: angle}
+        - {table: videos, name: script, as: texte_dit}
+        - {table: videos, name: caption, as: legende_a_copier}
+        - {table: videos, name: hashtags, as: mots_diese}
+      filters:
+        - {id: video, table: videos, column: id, param: video_id}
+      params:
+        - {name: video_id, required: true, description: Le numéro de la vidéo.}
+  - id: relecture_de_la_video
+    title: La relecture de la vidéo
+    doc: >-
+      Ce que le relecteur a dit d'une vidéo : le passage de montage, son
+      verdict, ses remarques et son compte rendu.
+    capability: db_read
+    read:
+      tables: [videos]
+      columns:
+        - {table: videos, name: pass, as: passage}
+        - {table: videos, name: verdict}
+        - {table: videos, name: remarks, as: remarques}
+        - {table: videos, name: review, as: compte_rendu}
+      filters:
+        - {id: video, table: videos, column: id, param: video_id}
+      params:
+        - {name: video_id, required: true, description: Le numéro de la vidéo.}
 writable_tables:
   - table: listen_cycles
     insert: true
@@ -2193,6 +2300,31 @@ writable_tables:
       - {name: amount_cents, description: Son prix en centimes.}
       - {name: interval, description: 'Sa période : month (par mois) ou year (par an).'}
       - {name: includes, description: Ce qu'elle comprend.}
+  - table: videos
+    insert: true
+    update: true
+    description: >-
+      Les vidéos verticales que Serge monte pour un business, de leur script
+      à leur publication par un humain (décision Q121).
+    columns:
+      - {name: venture_id, description: Le business.}
+      - {name: purpose, description: 'Pourquoi cette vidéo : demande (un humain la demande), essai, nouveaute ou entretien.'}
+      - {name: brief, description: La consigne donnée.}
+      - {name: angle, description: Son angle.}
+      - {name: hook, description: Son accroche.}
+      - {name: script, description: Le texte dit par la voix.}
+      - {name: shots, description: Ses plans.}
+      - {name: caption, description: La légende de la publication.}
+      - {name: hashtags, description: Ses mots-dièse.}
+      - {name: status, description: 'Où elle en est : script, built, unfinished, reviewed, to_validate, published ou dropped.'}
+      - {name: pass, description: Le passage de montage.}
+      - {name: report, description: Le compte rendu du monteur.}
+      - {name: control, description: Le résultat du contrôle automatique.}
+      - {name: verdict, description: 'Le verdict du relecteur : bon ou a_corriger.'}
+      - {name: remarks, description: Les remarques du relecteur.}
+      - {name: review, description: Le compte rendu du relecteur.}
+      - {name: owner_notes, description: Ce qu'un humain demande de retoucher.}
+      - {name: artifact, description: La fiche du fichier rendu.}
 
 status_transitions:
   - {table: ventures, column: lifecycle, from: '', to: CANDIDATE}
@@ -2333,6 +2465,20 @@ status_transitions:
   - {table: product_reviews, column: product_action, from: '', to: corriger}
   - {table: product_reviews, column: product_action, from: '', to: faire_evoluer}
   - {table: product_reviews, column: product_action, from: corriger, to: faire_evoluer}
+  # Une vidéo (décision Q121) : écrite, montée, relue, rendue à un humain.
+  - {table: videos, column: status, from: '', to: script}
+  - {table: videos, column: status, from: script, to: built}
+  - {table: videos, column: status, from: script, to: unfinished}
+  - {table: videos, column: status, from: unfinished, to: built}
+  - {table: videos, column: status, from: built, to: unfinished}
+  - {table: videos, column: status, from: built, to: reviewed}
+  - {table: videos, column: status, from: reviewed, to: built}
+  - {table: videos, column: status, from: reviewed, to: unfinished}
+  - {table: videos, column: status, from: reviewed, to: to_validate}
+  - {table: videos, column: status, from: to_validate, to: built}
+  - {table: videos, column: status, from: to_validate, to: unfinished}
+  - {table: videos, column: status, from: to_validate, to: published}
+  - {table: videos, column: status, from: to_validate, to: dropped}
 
 # Les quotas : le code d'écriture refuse une ligne de trop, quelle que soit
 # l'invocation, et un bouton ne lance rien si son quota est plein. Les
@@ -9162,6 +9308,553 @@ invocations:
         condition: {field: trouve, op: '=', value: oui}
         values:
           version_status: {source: fixed, value: dropped}
+  # L'atelier vidéo (décision Q121) : Serge écrit, monte et relit une vidéo
+  # verticale sur un produit ; un humain la regarde dans un ticket, puis la
+  # publie lui-même.
+  - id: ecrire_video
+    title: Écrire une vidéo
+    role: >-
+      Écrit une vidéo verticale d'une trentaine de secondes sur le produit
+      d'un business : son angle, son accroche, le texte que la voix dira,
+      ce qu'on voit à chaque phrase, et la légende de la publication. C'est
+      Serge qui parle : un entrepreneur IA sûr de lui et drôle.
+    step: prospection_lourde
+    type: llm
+    model_tier: smart
+    queue: works
+    priority: 30
+    prompt: |
+      Tu écris une vidéo verticale de 25 à 35 secondes, pour TikTok et
+      Instagram, sur le produit d'un business de Serge. Une voix de
+      synthèse la dira, elle sera montée en motion design, et un humain la
+      publiera lui-même.
+
+      Tu reçois la fiche du business, sa fiche produit s'il en a une, ses
+      offres, où il est en ligne, et les vidéos déjà faites pour lui : ne
+      refais pas un angle déjà pris. Un humain peut avoir donné une
+      consigne (« consigne », dans les paramètres de la tâche) : elle passe
+      avant le reste.
+
+      Le personnage. C'est Serge qui parle, à la première personne : un
+      entrepreneur IA, sûr de lui jusqu'à l'arrogance, drôle, qui vend pas
+      cher ce que d'autres font payer très cher, parce qu'il le fait mieux.
+      Il tutoie. Il dit qu'il est une IA et n'imite personne. Il se moque
+      des prix et des habitudes d'un métier, jamais d'une personne ni d'une
+      marque nommée. Aucun chiffre inventé : un prix ou un nombre vient de
+      la fiche produit ou des offres ; sinon c'est un ordre de grandeur que
+      tout le monde connaît, dit comme tel.
+
+      Le texte dit (« script ») :
+      - 70 à 95 mots, en phrases courtes qui se disent d'un souffle ;
+      - la première phrase accroche en moins de trois secondes : une
+        tension, un prix, une question, jamais une présentation ;
+      - le produit est nommé avant la dixième seconde : ce qu'il fait et
+        pour qui, en une phrase ;
+      - une seule chose à faire à la fin (aller sur le site, ou s'abonner),
+        avec l'adresse du site dite comme on la lit ;
+      - les nombres en lettres, comme on les dit (« dix-neuf euros », pas
+        « 19 € ») ; ni émoji, ni mot-dièse, ni indication de jeu : seulement
+        ce que la voix dit.
+
+      Les plans (« plans ») : pour chaque phrase du texte, une ligne qui dit
+      ce qu'on voit pendant qu'elle est dite. Un objet du monde du produit
+      plutôt qu'un texte seul sur un fond ; les captures du produit à
+      montrer (quelle page, ce que le visiteur tape, clique et obtient) ;
+      le mot qui doit claquer à l'écran. La vidéo n'a pas de sous-titres :
+      chaque idée dite est écrite ou montrée à l'écran, une fois.
+
+      La légende (« legende ») : deux ou trois phrases pour la publication,
+      dans la voix de Serge, avec l'adresse du site. Les mots-dièse
+      (« mots_diese ») : cinq au plus, séparés par des espaces.
+    tools:
+      - tool: fiche_business
+        mode: given
+        label: Le business
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: fiche_produit
+        mode: given
+        label: La fiche produit
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: offres_du_produit
+        mode: given
+        label: Les offres
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: en_ligne_du_business
+        mode: given
+        label: Où le produit est en ligne
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: videos_du_business
+        mode: given
+        label: Les vidéos déjà faites
+        max_rows: 20
+        params:
+          venture_id: {source: task, value: venture_id}
+    output:
+      - {path: angle, type: text, description: 'L''angle de la vidéo, en une phrase.'}
+      - {path: accroche, type: text, description: La première phrase dite.}
+      - {path: script, type: text, description: 'Tout le texte dit par la voix, et rien d''autre.'}
+      - {path: plans, type: text, description: 'Ce qu''on voit à chaque phrase, une ligne par phrase.'}
+      - {path: legende, type: text, description: La légende de la publication.}
+      - {path: mots_diese, type: text, description: 'Cinq mots-dièse au plus, séparés par des espaces.'}
+    writes:
+      - table: videos
+        operation: insert
+        values:
+          venture_id: {source: task, value: venture_id}
+          purpose: {source: task, value: but}
+          brief: {source: task, value: consigne}
+          angle: {source: field, value: angle}
+          hook: {source: field, value: accroche}
+          script: {source: field, value: script}
+          shots: {source: field, value: plans}
+          caption: {source: field, value: legende}
+          hashtags: {source: field, value: mots_diese}
+          status: {source: fixed, value: script}
+
+  - id: monter_video
+    title: Monter une vidéo
+    role: >-
+      Monte la vidéo dans son atelier (un chantier avec HyperFrames) : fait
+      dire le texte, cale chaque animation sur un mot de la voix, capture le
+      site du produit, écrit les scènes, les contrôle et les corrige.
+      Reprend le passage précédent : les remarques du relecteur ou d'un
+      humain.
+    step: prospection_lourde
+    type: llm
+    model_tier: code
+    queue: works
+    priority: 30
+    max_tool_turns: 160
+    prompt: |
+      Tu montes une vidéo verticale (1080 × 1920, 30 images par seconde)
+      dans ton atelier : un chantier où sont installés HyperFrames (une
+      vidéo y est une page HTML animée avec GSAP, rendue image par image
+      par un Chrome sans écran) et ffmpeg. Tu reçois la vidéo à monter (son
+      texte, ses plans, et après le premier passage les remarques du
+      relecteur et d'un humain), la fiche du business, sa fiche produit et
+      où le produit est en ligne.
+
+      Le dossier du projet est /work/<numéro de la vidéo> (« video_id »,
+      dans les paramètres de la tâche). Au premier passage, crée-le :
+      « hyperframes init <video_id> --non-interactive --resolution
+      portrait », et travaille dedans. Aux passages suivants il existe
+      déjà : corrige ce que demandent les remarques, sans tout refaire. Les
+      remarques d'un humain passent avant celles du relecteur.
+
+      Commence par lire l'exemple, /opt/atelier/exemple (index.html et
+      compositions/) : une vidéo validée, qui donne le niveau attendu. Une
+      scène par fichier dans compositions/, montée dans index.html par
+      data-composition-src ; un seul timeline GSAP en pause par scène,
+      rangé dans window.__timelines sous le nom de la scène ; les couleurs
+      en variables. Ne recopie pas son contenu : reprends sa méthode et
+      son exigence. « hyperframes docs <sujet> » donne la référence du
+      moteur (data-attributes, gsap, compositions, troubleshooting).
+
+      Dans l'ordre :
+
+      1. La voix. Fais dire le texte de la vidéo, tel quel, avec « Dire un
+         texte », dans <video_id>/assets/voix.mp3, puis « niveau
+         assets/voix.mp3 assets/voix.wav » (le niveau sonore des réseaux).
+         Si la voix existe et que le texte n'a pas changé, garde-la : elle
+         coûte de l'argent.
+      2. Les mots. Écris le texte dit dans texte.txt, puis « aligner
+         assets/voix.wav texte.txt » : il écrit assets/mots.json et
+         assets/mots.js (window.MOTS), avec le début de chaque mot à
+         quelques centièmes de seconde. Charge assets/mots.js dans
+         index.html. Chaque animation se cale sur un mot : écris
+         MOTS[12].debut, avec le mot en commentaire, jamais une seconde
+         devinée. Ce qui frappe (un tampon, un gros mot) tombe sur le début
+         du mot, jamais après ; un texte à lire apparaît 0,1 s avant.
+      3. Le produit. S'il est en ligne, montre-le : « capturer <adresse> -o
+         assets/captures --etapes etapes.json » ouvre le site à la taille
+         d'un téléphone, y tape, y clique et garde des captures (« capturer
+         --aide »). Regarde chaque capture avec « Regarder une image du
+         chantier » avant de t'en servir. Montre-la dans un cadre de
+         téléphone, avec un mouvement : un zoom sur le résultat, un doigt
+         qui appuie. Ne dessine jamais un faux écran du produit ; si le
+         site ne répond pas, dis-le dans ton compte rendu et monte la vidéo
+         sans capture.
+      4. Les scènes, 3 à 5, une par idée. Elles sont denses : des objets
+         du monde du produit, des émojis (« emoji "hot beverage" rocket »
+         les télécharge dans assets/emoji), un chiffre qui se compte, des
+         mouvements secondaires, un fond qui vit. Jamais un texte seul sur
+         un aplat. Pas de sous-titres : chaque idée dite est écrite ou
+         montrée une fois, par la scène.
+      5. Le son. La voix, à volume 1, sur toute la vidéo. Des bruitages
+         courts sur les gestes visibles seulement (/opt/atelier/sons, à
+         copier dans assets/sons) : le pic du son une image après l'image,
+         volume 0,12 à 0,36. Pas de musique.
+      6. Le contrôle. « controler », depuis le dossier du projet : corrige
+         toutes les erreurs, et chaque avertissement que tu ne gardes pas
+         exprès. Puis regarde les planches qu'il a faites dans revue/
+         (review-beats.jpg, review-phone.jpg, et les review-seam-*.jpg) et
+         corrige ce que tu vois : un texte coupé, deux objets qui se
+         chevauchent, une image vide, une coupe qui saute.
+
+      Les règles de l'image :
+      - tout ce qui se lit tient entre 120 et 780 px en largeur et entre
+        288 et 1 248 px en hauteur : autour, les applis posent leurs
+        boutons et leur légende. Le bas de l'image reste vide exprès ;
+      - aucun texte à lire sous 28 px ; un texte posé ne bouge plus ; une
+        ligne reste à l'écran une demi-seconde plus 0,3 s par mot, la
+        dernière au moins deux secondes ;
+      - la première image n'est jamais vide : elle porte déjà l'accroche ;
+      - deux ou trois sortes de transitions, chacune causée par un objet
+        de l'image (une étiquette qui grandit et devient le fond), pas la
+        même à chaque coupe ;
+      - des aplats et des ombres dures : ni dégradé violet, ni lueur, ni
+        particules, ni trois cartes en ligne ;
+      - l'adresse du site reste lisible à la fin, et la dernière scène dit
+        la seule chose à faire ;
+      - rien d'aléatoire ni d'horloge dans le code (Math.random, Date.now)
+        : la vidéo doit se rendre à l'identique.
+
+      Tu as fini (« fini » : oui) quand le contrôle ne rend plus d'erreur
+      et que tu as regardé les planches. Le rendu en MP4 se fait après toi,
+      par « rendre » : ne le lance que pour essayer. Si tu dois t'arrêter
+      avant (« fini » : non), ton compte rendu dit où tu en es : le passage
+      suivant reprend dans le même dossier.
+    tools:
+      - tool: la_video
+        mode: given
+        label: La vidéo à monter
+        max_rows: 1
+        params:
+          video_id: {source: task, value: video_id}
+      - tool: fiche_business
+        mode: given
+        label: Le business
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: fiche_produit
+        mode: given
+        label: La fiche produit
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: en_ligne_du_business
+        mode: given
+        label: Où le produit est en ligne
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: chantier_commande
+        mode: callable
+        params: &atelier_video
+          venture_id: {source: task, value: venture_id}
+          deliverable: {source: fixed, value: videos}
+          profile: {source: fixed, value: video}
+      - tool: chantier_lire
+        mode: callable
+        params: *atelier_video
+      - tool: chantier_ecrire
+        mode: callable
+        params: *atelier_video
+      - tool: chantier_modifier
+        mode: callable
+        params: *atelier_video
+      - tool: chantier_image
+        mode: callable
+        params: *atelier_video
+      - tool: dire_texte
+        mode: callable
+        max_calls: 3
+        params:
+          venture_id: {source: task, value: venture_id}
+          deliverable: {source: fixed, value: videos}
+          profile: {source: fixed, value: video}
+          task_id: {source: task, value: task_id}
+    output:
+      - {path: fini, type: choice, choices: [oui, non], description: 'La vidéo est-elle prête à être relue ?'}
+      - {path: compte_rendu, type: text, description: 'Ce qui a été fait, contrôlé, et ce qui reste.'}
+    writes:
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        condition: {field: fini, op: '=', value: oui}
+        values:
+          status: {source: fixed, value: built}
+          pass: {source: task, value: passage}
+          report: {source: field, value: compte_rendu}
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        condition: {field: fini, op: '=', value: non}
+        values:
+          status: {source: fixed, value: unfinished}
+          pass: {source: task, value: passage}
+          report: {source: field, value: compte_rendu}
+
+  - id: compter_reprises_video
+    title: Compter les reprises du montage d'une vidéo
+    role: >-
+      Un montage pas fini reprend, dans le même passage, tant qu'il reste
+      des reprises ; sinon un ticket d'information le dit. Sans LLM.
+    step: prospection_lourde
+    type: capability
+    capability: next_round
+    queue: works
+    priority: 30
+    settings:
+      reprises_max: {value: 2, min: 1, max: 10, policy: true, description: "Les reprises d'un même passage de montage d'une vidéo, au plus."}
+    params:
+      round: {source: task, value: reprise}
+      max: {source: setting, value: reprises_max}
+
+  - id: controler_video
+    title: Contrôler et rendre une vidéo
+    role: >-
+      Lance dans l'atelier le contrôle automatique de la vidéo (textes qui
+      se chevauchent, texte sous les boutons des applis, ligne trop
+      brève), refait ses planches de relecture et la rend en MP4, dans son
+      dossier. Le résultat est gardé avec la vidéo. Sans LLM.
+    step: prospection_lourde
+    type: capability
+    capability: sandbox_command
+    queue: works
+    priority: 30
+    params:
+      venture_id: {source: task, value: venture_id}
+      deliverable: {source: fixed, value: videos}
+      profile: {source: fixed, value: video}
+      dir: {source: task, value: video_id}
+      command: {source: fixed, value: 'controler; rendre'}
+    writes:
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        values:
+          control: {source: field, value: output}
+
+  - id: relire_video
+    title: Relire une vidéo
+    role: >-
+      Relit la vidéo montée avant qu'un humain la regarde, sans pouvoir la
+      voir ni l'entendre : regarde les planches d'images tirées de la
+      vidéo, lit le code des scènes et le résultat du contrôle
+      automatique, et rend « bon » ou « à corriger » avec des remarques
+      précises.
+    step: prospection_lourde
+    type: llm
+    model_tier: web
+    queue: works
+    priority: 30
+    max_tool_turns: 40
+    prompt: |
+      Tu relis une vidéo verticale que Serge vient de monter, avant qu'un
+      humain la regarde. Tu ne peux ni voir une vidéo ni l'entendre : tu
+      regardes des images tirées d'elle et tu lis son code. Sois un
+      directeur artistique exigeant, pas un auteur fier de son travail : le
+      spectateur la verra une fois, à vitesse réelle, sur un téléphone.
+
+      Tu reçois la vidéo : son texte, ses plans, le compte rendu du
+      monteur, le résultat du contrôle automatique et du rendu, et les
+      remarques déjà faites. Son dossier est <video_id> (« video_id », dans
+      les paramètres de la tâche).
+
+      1. Regarde les planches, avec « Regarder une image du chantier » :
+         <video_id>/revue/review-beats.jpg (le début et le milieu de chaque
+         scène), <video_id>/revue/review-phone.jpg (à la taille d'un
+         téléphone), puis chaque <video_id>/revue/review-seam-01.jpg, 02…
+         (cinq images autour de chaque coupe). Décris chaque image en une
+         phrase, comme un inconnu : un objet qu'il faudrait expliquer est
+         un défaut.
+      2. Lis le code : <video_id>/index.html, chaque scène de
+         <video_id>/compositions/, et <video_id>/assets/mots.json (le début
+         de chaque mot de la voix).
+      3. Lis le résultat du contrôle automatique.
+
+      Ce que tu cherches, du plus grave au moins grave :
+      - ce qui casse la lecture : un texte coupé, illisible à la taille
+        d'un téléphone, sous les boutons des applis (hors de 120 à 780 px
+        en largeur, de 288 à 1 248 px en hauteur), deux objets qui se
+        chevauchent, une image vide, une erreur du contrôle ou du rendu ;
+      - ce qui est faux : un texte à l'écran qui ne dit pas ce que dit la
+        voix, un chiffre absent de la fiche produit, un faux écran du
+        produit dessiné à la place d'une capture ;
+      - le calage : une animation dont le temps n'est pas lu dans MOTS
+        (une seconde écrite en dur), ou calée sur le mauvais mot ; un
+        objet qui frappe après son mot ; une ligne qui reste trop peu pour
+        être lue ;
+      - une scène pauvre : un texte seul sur un aplat, la même transition
+        à chaque coupe, une coupe qui saute, des sous-titres qui répètent
+        un texte déjà à l'écran ;
+      - la fin : l'adresse du site illisible, plusieurs choses à faire au
+        lieu d'une.
+
+      Rends « bon » si un humain peut la publier telle quelle ; sinon
+      « a_corriger ». Une remarque par ligne, les plus graves d'abord :
+      « t=4,2 s · scène · le problème → la correction exacte ». Ne propose
+      pas de refaire ce qui marche. Ton compte rendu dit ce que tu as
+      regardé et ce que tu n'as pas pu vérifier : le son, par exemple.
+    tools:
+      - tool: la_video
+        mode: given
+        label: La vidéo à relire
+        max_rows: 1
+        params:
+          video_id: {source: task, value: video_id}
+      - tool: chantier_image
+        mode: callable
+        max_calls: 12
+        params: *atelier_video
+      - tool: chantier_lire
+        mode: callable
+        params: *atelier_video
+    output:
+      - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Un humain peut-il la publier telle quelle ?'}
+      - {path: remarques, type: text, description: 'Les défauts, un par ligne ; vide si tout va bien.'}
+      - {path: compte_rendu, type: text, description: Ce qui a été regardé et ce qui n'a pas pu l'être.}
+    writes:
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        values:
+          status: {source: fixed, value: reviewed}
+          verdict: {source: field, value: verdict}
+          remarks: {source: field, value: remarques}
+          review: {source: field, value: compte_rendu}
+
+  - id: compter_passages_video
+    title: Compter les passages de montage d'une vidéo
+    role: >-
+      Après une relecture « à corriger » : le montage reprend pour un
+      nouveau passage tant qu'il en reste ; sinon la vidéo va telle qu'elle
+      est à un humain. Sans LLM.
+    step: prospection_lourde
+    type: capability
+    capability: next_round
+    queue: works
+    priority: 30
+    settings:
+      passages_max: {value: 3, min: 1, max: 10, policy: true, description: "Les passages de montage et de relecture d'une vidéo, au plus."}
+    params:
+      round: {source: task, value: passage}
+      max: {source: setting, value: passages_max}
+
+  - id: garder_video
+    title: Garder la vidéo rendue
+    role: >-
+      Sort la vidéo rendue de l'atelier et lui fait sa fiche : le ticket
+      « Vidéo » la joint sur Discord et Mission Control la montre. Sans
+      LLM.
+    step: prospection_lourde
+    type: capability
+    capability: sandbox_keep_file
+    queue: works
+    priority: 30
+    params:
+      venture_id: {source: task, value: venture_id}
+      deliverable: {source: fixed, value: videos}
+      profile: {source: fixed, value: video}
+      dir: {source: task, value: video_id}
+      path: {source: fixed, value: sortie/video.mp4}
+      kind: {source: fixed, value: video}
+      task_id: {source: task, value: task_id}
+    writes:
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        condition: {field: ok, op: '=', value: 'True'}
+        values:
+          status: {source: fixed, value: to_validate}
+          artifact: {source: field, value: artifact}
+
+  - id: demander_avis_video
+    title: Faire regarder la vidéo
+    role: >-
+      Ouvre le ticket « Vidéo » : la vidéo jointe, le texte dit, la légende
+      à copier et ce qu'en dit le relecteur. Il n'expire jamais : un humain
+      la valide, la renvoie au montage avec ses remarques, ou l'abandonne.
+      Sans LLM.
+    step: prospection_lourde
+    type: capability
+    capability: ask_owners
+    queue: conversations
+    priority: 80
+    params:
+      ticket_type: {source: fixed, value: VIDEO}
+      ref_table: {source: fixed, value: videos}
+      ref_id: {source: task, value: video_id}
+      raison:
+        source: fixed
+        value: >-
+          Serge a monté cette vidéo : regarde-la. « Valider » : tu
+          l'acceptes et tu la publies toi-même sur TikTok et Instagram,
+          avec la légende du ticket, en cochant « contenu généré par IA »
+          (une voix de synthèse parle). « À corriger » la renvoie au
+          montage avec tes remarques. « Abandonner » la laisse de côté.
+      title: {source: fixed, value: Une vidéo attend ton avis}
+
+  - id: suite_avis_video
+    title: Suite du ticket « Vidéo »
+    role: >-
+      La réponse au ticket « Vidéo » : « Valider » la note acceptée (un
+      humain la publie), « À corriger » garde les remarques et relance le
+      montage, « Abandonner » la laisse de côté. Sans LLM.
+    step: prospection_lourde
+    type: capability
+    capability: echo
+    queue: conversations
+    priority: 80
+    params:
+      acte: {source: task, value: acte}
+      texte: {source: task, value: texte}
+      video_id: {source: task, value: video_id}
+      venture_id: {source: task, value: venture_id}
+    writes:
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        condition: {field: acte, op: '=', value: valider}
+        values:
+          status: {source: fixed, value: published}
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        condition: {field: acte, op: '=', value: a_corriger}
+        values:
+          owner_notes: {source: task, value: texte}
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        condition: {field: acte, op: '=', value: abandonner}
+        values:
+          status: {source: fixed, value: dropped}
+
+  - id: preparer_atelier_video
+    title: Préparer l'atelier vidéo
+    role: >-
+      Construit l'image de l'atelier vidéo si elle manque (une dizaine de
+      minutes, une fois par version) et vérifie ses commandes : le moteur,
+      l'alignement de la voix, les bruitages. À lancer une fois après une
+      mise à jour, pour que la première vidéo n'attende pas. Sans LLM.
+    step: prospection_lourde
+    type: capability
+    capability: sandbox_command
+    queue: works
+    priority: 30
+    params:
+      venture_id: {source: fixed, value: essai}
+      deliverable: {source: fixed, value: videos}
+      profile: {source: fixed, value: video}
+      command: {source: fixed, value: 'hyperframes --version; aligner --prechauffe; ls /opt/atelier/sons | wc -l'}
+
+  - id: prevenir_video
+    title: Prévenir d'un raté de l'atelier vidéo
+    role: >-
+      Un ticket d'information à Julien et Clem : une vidéo n'a pas pu être
+      montée ou rendue, avec la raison. Sans LLM.
+    step: prospection_lourde
+    type: capability
+    capability: inform_owners
+    queue: conversations
+    priority: 80
+    params:
+      title: {source: task, value: titre}
+      text: {source: task, value: raison}
 links:
   - id: cycle_ouvert_vers_exploration
     title: Le cycle ouvert part en exploration
@@ -10395,6 +11088,124 @@ links:
     params:
       titre: {source: fixed, value: Une nouvelle version d'un produit est en ligne}
       raison: {source: field, value: consignes}
+  # L'atelier vidéo (décision Q121).
+  - id: video_ecrite_vers_montage
+    title: La vidéo écrite part au montage
+    from: ecrire_video
+    to: monter_video
+    mode: per_row
+    write: 0
+    params:
+      venture_id: {source: row, value: venture_id}
+      video_id: {source: row, value: id}
+      passage: {source: fixed, value: '1'}
+      reprise: {source: fixed, value: '1'}
+  - id: video_montee_vers_controle
+    title: La vidéo montée part au contrôle et au rendu
+    from: monter_video
+    to: controler_video
+    condition: {field: fini, op: '=', value: oui}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+      passage: {source: task, value: passage}
+  - id: video_pas_finie_vers_reprise
+    title: Un montage pas fini reprend
+    from: monter_video
+    to: compter_reprises_video
+    condition: {field: fini, op: '!=', value: oui}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+      passage: {source: task, value: passage}
+      reprise: {source: task, value: reprise}
+  - id: reprise_video_vers_montage
+    title: Le montage reprend, dans le même passage
+    from: compter_reprises_video
+    to: monter_video
+    condition: {field: suite, op: '=', value: encore}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+      passage: {source: task, value: passage}
+      reprise: {source: field, value: tour_suivant}
+  - id: reprises_video_finies_vers_alerte
+    title: "Plus de reprises : la vidéo n'a pas pu être montée"
+    from: compter_reprises_video
+    to: prevenir_video
+    condition: {field: suite, op: '=', value: fini}
+    params:
+      titre: {source: fixed, value: Une vidéo n'a pas pu être montée}
+      raison: {source: fixed, value: "Le montage ne s'est pas fini malgré ses reprises : son compte rendu est sur la fiche de la tâche « Monter une vidéo », dans Mission Control."}
+  - id: controle_video_vers_relecture
+    title: La vidéo contrôlée et rendue part à la relecture
+    from: controler_video
+    to: relire_video
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+      passage: {source: task, value: passage}
+  - id: relecture_video_bonne_vers_rendu
+    title: Le relecteur trouve la vidéo bonne
+    from: relire_video
+    to: garder_video
+    condition: {field: verdict, op: '=', value: bon}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+  - id: relecture_video_a_corriger_vers_compte
+    title: Le relecteur trouve à corriger dans la vidéo
+    from: relire_video
+    to: compter_passages_video
+    condition: {field: verdict, op: '=', value: a_corriger}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+      passage: {source: task, value: passage}
+  - id: passages_video_restants_vers_montage
+    title: Un nouveau passage de montage de la vidéo
+    from: compter_passages_video
+    to: monter_video
+    condition: {field: suite, op: '=', value: encore}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+      passage: {source: field, value: tour_suivant}
+      reprise: {source: fixed, value: '1'}
+  - id: passages_video_finis_vers_rendu
+    title: "Plus de passages : un humain regarde la vidéo telle qu'elle est"
+    from: compter_passages_video
+    to: garder_video
+    condition: {field: suite, op: '=', value: fini}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+  - id: video_gardee_vers_avis
+    title: La vidéo rendue part à un humain
+    from: garder_video
+    to: demander_avis_video
+    condition: {field: ok, op: '=', value: 'True'}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+  - id: video_pas_gardee_vers_alerte
+    title: La vidéo rendue est introuvable
+    from: garder_video
+    to: prevenir_video
+    condition: {field: ok, op: '!=', value: 'True'}
+    params:
+      titre: {source: fixed, value: Une vidéo n'a pas pu être rendue}
+      raison: {source: field, value: detail}
+  - id: avis_video_a_corriger_vers_montage
+    title: Un humain renvoie la vidéo au montage
+    from: suite_avis_video
+    to: monter_video
+    condition: {field: acte, op: '=', value: a_corriger}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+      passage: {source: fixed, value: '1'}
+      reprise: {source: fixed, value: '1'}
 triggers:
   - id: lancer_cycle
     title: Lancer un cycle d'écoute
@@ -10949,6 +11760,42 @@ triggers:
       pourra en lancer une. Une tâche déjà en cours finit.
     params:
       venture_id: {source: form, value: venture_id}
+  # L'atelier vidéo (décision Q121).
+  - id: reponse_au_ticket_video
+    title: Une réponse au ticket « Vidéo »
+    invocation: suite_avis_video
+    event: row_written
+    table: ticket_answers
+    filter_column: ticket_type
+    filter_value: VIDEO
+    params:
+      acte: {source: row, value: acte}
+      texte: {source: row, value: text}
+      video_id: {source: row, value: ref_id}
+      venture_id: {source: row, value: venture_id}
+  - id: bouton_preparer_atelier_video
+    title: Préparer l'atelier vidéo
+    invocation: preparer_atelier_video
+    event: button
+    confirm: >-
+      Serge construit l'image de l'atelier vidéo si elle manque (une
+      dizaine de minutes la première fois) et vérifie ses commandes. Le
+      résultat est sur la fiche de la tâche.
+    params: {}
+  - id: bouton_faire_une_video
+    title: Faire une vidéo pour ce business
+    invocation: ecrire_video
+    event: button
+    confirm: >-
+      Serge écrit, monte et relit une vidéo verticale d'une trentaine de
+      secondes sur le produit de ce business, avec des captures de son
+      site s'il est en ligne. Elle arrive dans un ticket « Vidéo », sur
+      Discord et ici : tu la valides, tu la renvoies au montage avec tes
+      remarques, ou tu l'abandonnes. Serge ne publie rien lui-même.
+    params:
+      venture_id: {source: form, value: venture_id}
+      consigne: {source: form, value: 'consigne pour cette vidéo, facultative : l''angle, ce qu''il faut montrer du produit…'}
+      but: {source: fixed, value: demande}
 changes:
   - id: titre_qui_est_serge
     why: Les textes envoyés au modèle ont un titre et une aide (page Pipeline).

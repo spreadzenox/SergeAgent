@@ -1125,11 +1125,12 @@ sections:
         kind: liste
         choices: [serge-atelier-video]
       - id: video.cpus
-        value: 3
+        value: 2
         title: Atelier vidéo, processeurs
         help: >-
-          Ce qu’un rendu de vidéo peut prendre des processeurs du serveur.
-          Une vidéo de 30 secondes se rend en une à deux minutes.
+          Ce qu’un rendu de vidéo peut prendre des processeurs du serveur,
+          que Serge partage avec d’autres projets. Avec 2, une vidéo de 30
+          secondes se rend en quelques minutes.
         kind: nombre
         min: 1
         max: 4

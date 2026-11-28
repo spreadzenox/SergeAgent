@@ -40,6 +40,9 @@ ATELIER: tuple[Capability, ...] = (
             *_OU,
             Param('path', 'text', True, 'Le fichier, relatif à /work.'),
             Param(
+                'dir', 'text', False, 'Son dossier, si le chemin part de lui.'
+            ),
+            Param(
                 'kind',
                 'text',
                 False,

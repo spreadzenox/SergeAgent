@@ -2979,9 +2979,31 @@ sans rien de propre à la vidéo dans le code de Serge :
   caractères au départ ; trois essais de 470 caractères ont coûté
   0,054 $), pour que la dépense entre dans le plafond du jour.
 
-**Pas encore fait** (la suite de ce lot) : la table des vidéos, les
-invocations (écrire le script, monter, relire, compter les passages), le
-ticket « Vidéo » et son lecteur dans Mission Control, le bouton « Faire
-une vidéo pour ce produit ». L'image n'a pas encore été construite sur un
-serveur : ses six commandes ont été essayées une par une sur un poste,
-hors de Docker.
+**Le pipeline d'une vidéo** (`config/pipeline.yaml`,
+`docs/etapes/6-prospection-lourde.md`) reprend la boucle du produit fini
+(Q41, Q91) : « Écrire une vidéo » (une ligne de `videos`), « Monter une
+vidéo » dans l'atelier, « Contrôler et rendre » sans LLM, « Relire » sur
+les planches et le code, trois passages au plus, puis le ticket
+« Vidéo ». Trois choses générales s'ajoutent pour cela :
+
+- une commande figée en base peut partir d'un dossier du chantier (le
+  paramètre `dir` de « Lancer une commande » et de « Garder un
+  fichier ») : c'est ainsi qu'une invocation sans LLM travaille dans le
+  dossier de sa vidéo ;
+- un type de ticket peut **joindre un fichier** (`joint` : la colonne de
+  la ligne qui porte sa fiche) : Discord le reçoit dans le fil du ticket,
+  Mission Control le montre dans la carte. Un fichier de plus de 9,5 Mo
+  ne part pas sur Discord, et le fil le dit ;
+- Clem regarde la vidéo dans Discord et répond par les boutons du
+  ticket : « Valider » (il l'accepte et la publie lui-même), « À
+  corriger » (elle repart au montage avec ses remarques), « Abandonner ».
+
+L'atelier a 2 processeurs et 6 Go de mémoire (page Policy) : le serveur
+est partagé avec d'autres projets.
+
+**Pas encore fait** : une critique du script avant le montage ; les
+chiffres d'une vidéo publiée ; les vidéos demandées par le pipeline
+lui-même (la branche B2C) ; une vraie mascotte (l'essai a un émoji de
+robot). L'image n'a pas encore été construite sur un serveur : ses
+commandes ont été essayées une par une sur un poste, hors de Docker, et
+le pipeline est testé avec un faux Docker et de fausses commandes.

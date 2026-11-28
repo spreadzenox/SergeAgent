@@ -225,6 +225,27 @@ types:
       - {label: Le plan validé, tool: plan_valide_du_produit, params: {venture_id: venture_id}}
     fields: [Le business, Le plan validé, Pourquoi]
     buttons: [valider, a_corriger, arreter_business, discuter]
+  VIDEO:
+    role: >-
+      Une vidéo verticale que Serge a montée pour un business, à regarder
+      avant de la publier à la main sur TikTok et Instagram (décision
+      Q121). La vidéo est jointe. « Valider » : tu l'acceptes et tu la
+      publies toi-même, avec la légende du ticket, en cochant « contenu
+      généré par IA ». « À corriger » la renvoie au montage avec tes
+      remarques. « Abandonner » la laisse de côté.
+    render: {color: 15277667, emoji: "🎬"}
+    urgency: normale
+    expiry_hours: null
+    default: attend
+    default_detail: La vidéo attend ton avis, sans limite de temps.
+    contenu:
+      - {label: Le business, tool: fiche_business, params: {venture_id: venture_id}}
+      - {label: La vidéo, tool: video_a_publier, params: {video_id: id}}
+      - {label: Le relecteur, tool: relecture_de_la_video, params: {video_id: id}}
+    # La colonne de la ligne qui porte la fiche d'un fichier à joindre.
+    joint: artifact
+    fields: [Le business, La vidéo, Le relecteur, Pourquoi]
+    buttons: [valider, a_corriger, abandonner, discuter]
   PASSAGE:
     role: >-
       Un lien réglé à la main attend un feu vert : passer à l'invocation

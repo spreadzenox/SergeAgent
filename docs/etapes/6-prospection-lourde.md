@@ -218,6 +218,54 @@ dernier point :
 5. Pas encore fait : chaque personne dont la demande est livrée reçoit un
    message.
 
+### L'atelier vidéo
+
+Serge monte des vidéos verticales d'une trentaine de secondes sur un
+produit, pour TikTok et Instagram (décision Q121). Un humain les publie
+lui-même : Serge ne publie rien et ne pilote pas ces sites. Aujourd'hui
+une vidéo se demande par le bouton « Faire une vidéo pour ce business »
+de la fiche d'un business (avec une consigne facultative) ; la branche
+B2C les demandera elle-même.
+
+1. **« Écrire une vidéo »** écrit l'angle, l'accroche, le texte que la
+   voix dira (70 à 95 mots), ce qu'on voit à chaque phrase, la légende et
+   les mots-dièse (`videos`). C'est Serge qui parle : un entrepreneur IA
+   sûr de lui et drôle, qui dit qu'il est une IA, ne nomme aucune marque
+   et n'invente aucun chiffre.
+2. **« Monter une vidéo »** travaille dans son atelier : un chantier du
+   profil « video », un par business, avec un dossier par vidéo. Il fait
+   dire le texte (« Dire un texte », la voix réglée sur la page Policy),
+   demande à quelle seconde tombe chaque mot (`aligner`) et cale chaque
+   animation sur un mot, prend des captures du site du produit en y
+   tapant et en y cliquant comme un visiteur (`capturer`), écrit les
+   scènes (HyperFrames : une page HTML animée), lance le contrôle
+   (`controler`) et regarde les planches d'images.
+3. **« Contrôler et rendre une vidéo »**, sans LLM, relance le contrôle
+   automatique et rend la vidéo en MP4. Son résultat est gardé avec la
+   vidéo (`videos.control`).
+4. **« Relire une vidéo »** ne peut ni voir une vidéo ni l'entendre : il
+   regarde les planches (le début et le milieu de chaque scène, cinq
+   images autour de chaque coupe, la vidéo à la taille d'un téléphone),
+   lit le code des scènes et le contrôle, et rend « bon » ou « à
+   corriger » avec une remarque par ligne. « À corriger » relance le
+   montage pour un nouveau passage, trois au plus (page Policy) ; après
+   quoi la vidéo va telle qu'elle est à un humain.
+5. **Le ticket « Vidéo »** : la vidéo rendue sort de l'atelier (« Garder
+   un fichier du chantier ») et le ticket la joint, sur Discord dans son
+   fil et dans Mission Control dans un lecteur, avec le texte dit, la
+   légende à copier et l'avis du relecteur. « Valider » : un humain
+   l'accepte et la publie lui-même, en cochant « contenu généré par IA »
+   (une voix de synthèse parle). « À corriger » la renvoie au montage
+   avec ses remarques. « Abandonner » la laisse de côté.
+
+La première vidéo après une mise à jour attend que l'image de l'atelier
+soit construite (une dizaine de minutes) : le bouton « Préparer l'atelier
+vidéo » le fait à part.
+
+Pas encore fait : une critique du script avant le montage, les chiffres
+d'une vidéo publiée (vues, visites), les vidéos demandées par le pipeline
+lui-même (la branche B2C).
+
 ### La fin de la prospection lourde
 
 Arrêter de prospecter n'est pas fermer le business. Voir `MAINTENANCE` et

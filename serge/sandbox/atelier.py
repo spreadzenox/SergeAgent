@@ -99,7 +99,12 @@ def sandbox_keep_file(
 ) -> dict[str, Any]:
     """Sort un fichier du chantier et le range avec le livrable."""
     chantier, name, _profil = ensure_chantier(conn, args)
-    path = _path(args.get('path'))
+    # « dir » : le dossier du projet, quand le chemin est figé en base.
+    dossier_du_projet = str(args.get('dir') or '').strip().strip('/')
+    relatif = str(args.get('path') or '').strip()
+    if dossier_du_projet and relatif and not relatif.startswith('/'):
+        relatif = f'{dossier_du_projet}/{relatif}'
+    path = _path(relatif)
     try:
         brut = _lire(name, path, MAX_GARDE)
     except DockerError as exc:
@@ -120,6 +125,8 @@ def sandbox_keep_file(
     dossier = dossier / deliverable / 'gardes'
     dossier.mkdir(parents=True, exist_ok=True)
     nom = re.sub(r'[^A-Za-z0-9_.-]+', '-', posixpath.basename(path))
+    if dossier_du_projet:
+        nom = re.sub(r'[^A-Za-z0-9_.-]+', '-', dossier_du_projet) + '-' + nom
     chemin = dossier / f'{task_id or "sans-tache"}-{nom}'
     chemin.write_bytes(brut)
     ident = f'art_{hashlib.sha256(str(chemin).encode()).hexdigest()[:12]}'

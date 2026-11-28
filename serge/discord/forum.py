@@ -34,6 +34,7 @@ from serge.discord.rest import (
     archive_thread,
     create_forum_post,
     edit_message,
+    send_file,
     send_message,
 )
 from serge.text_ids import strip_ids
@@ -172,6 +173,70 @@ def _mentions(conn: sqlite3.Connection) -> dict[str, Any]:
     }
 
 
+# Discord refuse un fichier de plus de 10 Mo à un robot.
+MAX_JOINT = 9_500_000
+
+
+def _joindre(
+    conn: sqlite3.Connection, token: str, fil: str, ticket_id: str
+) -> None:
+    """Joint au fil le fichier du ticket, s'il en a un (sa vidéo).
+
+    Le ticket le désigne par sa fiche (``_joint``, table ``artifacts``) ;
+    seul un fichier rangé sous ``files/`` part. Trop lourd pour Discord, ou
+    refusé : le fil le dit, et la raison est au journal.
+    """
+    from pathlib import Path
+
+    from serge.paths import files_root
+
+    try:
+        ticket = get_ticket(conn, ticket_id)
+        payload = json.loads(ticket.get('payload_json') or '{}')
+    except ValueError:
+        return
+    fiche = (
+        str(payload.get('_joint') or '') if isinstance(payload, dict) else ''
+    )
+    if not fiche:
+        return
+    row = conn.execute(
+        'SELECT path_or_url FROM artifacts WHERE id=?', (fiche,)
+    ).fetchone()
+    chemin = Path(str(row[0])).resolve() if row else None
+    if (
+        chemin is None
+        or not chemin.is_relative_to(files_root().resolve())
+        or not chemin.is_file()
+    ):
+        journal(f'fichier du ticket {ticket_id} introuvable ({fiche})')
+        return
+    try:
+        if chemin.stat().st_size > MAX_JOINT:
+            lourd = chemin.stat().st_size // 1_000_000
+            send_message(
+                token,
+                fil,
+                {
+                    'content': f'Le fichier pèse {lourd} Mo, trop pour'
+                    ' Discord : regarde-le dans Mission Control, sur ce'
+                    ' ticket.'
+                },
+            )
+            return
+        send_file(
+            token,
+            fil,
+            f'video{chemin.suffix}'
+            if chemin.suffix == '.mp4'
+            else chemin.name,
+            chemin.read_bytes(),
+            content='Le fichier du ticket :',
+        )
+    except DiscordError as exc:
+        journal(f'fichier du ticket {ticket_id} pas joint : {exc}')
+
+
 def _ouvrir_fils(
     conn: sqlite3.Connection, token: str, forum: str, depuis: str, now: str
 ) -> int:
@@ -197,6 +262,7 @@ def _ouvrir_fils(
         try:
             fil = create_forum_post(token, forum, nom, {**mentions, **carte})
             values = (fil, str(version))
+            _joindre(conn, token, fil, str(ticket_id))
         except DiscordError as exc:
             journal(f'fil du ticket {ticket_id} pas ouvert : {exc}')
             values = ('', ECHEC)

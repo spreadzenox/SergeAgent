@@ -46,6 +46,12 @@ CHANTIER: tuple[Capability, ...] = (
                 False,
                 'Vrai pour la laisser tourner (un serveur).',
             ),
+            Param(
+                'dir',
+                'text',
+                False,
+                'Le dossier d’où elle part, relatif à /work (sinon /work).',
+            ),
         ),
     ),
     Capability(

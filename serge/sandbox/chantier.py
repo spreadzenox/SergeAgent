@@ -210,10 +210,11 @@ def _exec(
     stdin: str | None = None,
     env: list[str] | None = None,
     secrets: dict[str, str] | None = None,
+    cwd: str = WORK,
 ):
     flags = ['exec', '-i'] if stdin is not None else ['exec']
     return docker(
-        [*flags, *(env or []), '-w', WORK, name, *argv],
+        [*flags, *(env or []), '-w', cwd, name, *argv],
         timeout=timeout,
         stdin=stdin,
         check=False,
@@ -304,6 +305,9 @@ def sandbox_command(
     if not command:
         return {'ok': False, 'code': 'commande_vide'}
     chantier, name, profile = ensure_chantier(conn, args)
+    # Le dossier d'où part la commande (« dir », relatif à /work) : une
+    # invocation sans LLM, à la commande figée, travaille dans le sien.
+    cwd = _path(args['dir']) if args.get('dir') else WORK
     limit = int(profile['command_timeout_s'])
     # Les clés des services externes du produit : chaque commande les
     # reçoit dans son environnement, et sa sortie ne les montre pas.
@@ -345,6 +349,7 @@ def sandbox_command(
             timeout=limit + 30,
             env=env,
             secrets=cles,
+            cwd=cwd,
         )
         output = masquer(
             (done.stdout or '') + (done.stderr or ''), set(cles.values())
