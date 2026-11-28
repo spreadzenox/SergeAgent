@@ -15,7 +15,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # Ce qu'il faut à Chrome sans écran, et les polices de secours.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ffmpeg python3-venv ca-certificates curl \
+        python3-venv ca-certificates curl \
         libgbm1 libnss3 libatk-bridge2.0-0 libdrm2 libxcomposite1 \
         libxdamage1 libxrandr2 libcups2 libasound2 libpangocairo-1.0-0 \
         libxshmfence1 libgtk-3-0 \
@@ -24,7 +24,14 @@ RUN apt-get update \
     && fc-cache -f
 
 # Le moteur, à une version figée : une vidéo se refait à l'identique.
+# ffmpeg et ffprobe sont ceux avec lesquels le moteur a été essayé
+# (ffmpeg 7.0.2) : celui de Debian 12 est plus ancien.
 RUN npm install -g hyperframes@0.9.104 puppeteer-core@25.19.0 \
+        ffmpeg-static@5.3.0 ffprobe-static@3.1.0 \
+    && ln -s /usr/local/lib/node_modules/ffmpeg-static/ffmpeg /usr/local/bin/ffmpeg \
+    && ln -s /usr/local/lib/node_modules/ffprobe-static/bin/linux/x64/ffprobe \
+        /usr/local/bin/ffprobe \
+    && ffmpeg -version | head -n 1 \
     && hyperframes browser ensure
 
 # L'alignement de la voix sur le texte (modèle sous licence Apache 2.0).
