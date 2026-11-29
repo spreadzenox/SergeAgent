@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from serge.db.store import append_event
+from serge.interpreter.halt import TaskCut, TaskFrozen, TaskOverBudget
 from serge.interpreter.settings import load_settings, resolve_count
 from serge.interpreter.tools import run_tool
 
@@ -196,5 +197,13 @@ def _call_tool(
 ) -> dict[str, Any]:
     try:
         return run_tool(conn, invocation_id, link, name, args, task)
+    except (TaskCut, TaskFrozen, TaskOverBudget):
+        # Un arrêt de la tâche levé pendant l'outil : une mission confiée à
+        # une autre invocation (serge/missions.py) a appelé un humain, ou a
+        # été coupée. C'est la tâche qui attend ou s'arrête, pas un outil
+        # en échec : le 29 novembre 2026, une fouille d'Apollo arrêtée par
+        # un captcha passait pour un échec, « Trouver des prospects »
+        # continuait sans elle, et « Je suis prêt » ne relançait rien.
+        raise
     except Exception as exc:  # noqa: BLE001 — un outil en échec ne tue pas l'invocation
         return {'ok': False, 'code': 'echec', 'detail': str(exc)[:200]}
