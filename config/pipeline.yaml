@@ -9954,24 +9954,6 @@ invocations:
         values:
           status: {source: fixed, value: dropped}
 
-  - id: preparer_atelier_video
-    title: Préparer l'atelier vidéo
-    role: >-
-      Construit l'image de l'atelier vidéo si elle manque (une dizaine de
-      minutes, une fois par version) et vérifie ses commandes : le moteur,
-      l'alignement de la voix, les bruitages. À lancer une fois après une
-      mise à jour, pour que la première vidéo n'attende pas. Sans LLM.
-    step: prospection_lourde
-    type: capability
-    capability: sandbox_command
-    queue: works
-    priority: 30
-    params:
-      venture_id: {source: fixed, value: essai}
-      deliverable: {source: fixed, value: videos}
-      profile: {source: fixed, value: video}
-      command: {source: fixed, value: 'hyperframes --version; aligner --prechauffe; ls /opt/atelier/sons | wc -l'}
-
   - id: prevenir_video
     title: Prévenir d'un raté de l'atelier vidéo
     role: >-
@@ -11939,15 +11921,6 @@ triggers:
       texte: {source: row, value: text}
       video_id: {source: row, value: ref_id}
       venture_id: {source: row, value: venture_id}
-  - id: bouton_preparer_atelier_video
-    title: Préparer l'atelier vidéo
-    invocation: preparer_atelier_video
-    event: button
-    confirm: >-
-      Serge construit l'image de l'atelier vidéo si elle manque (une
-      dizaine de minutes la première fois) et vérifie ses commandes. Le
-      résultat est sur la fiche de la tâche.
-    params: {}
   - id: bouton_faire_une_video
     title: Faire une vidéo pour ce business
     invocation: ecrire_video
@@ -15153,6 +15126,10 @@ changes:
 
 deleted:
   invocations:
+    # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part
+    # (seuls les boutons de l'écoute, d'un business ou sans étape le sont),
+    # et le premier montage construit l'image lui-même (Q124).
+    - preparer_atelier_video
     # Le compteur du 21 novembre 2026 comptait jusqu'à un réglage à lui ;
     # « Compter les rappels d'un message d'essai » suit la liste d'attentes
     # de la Policy (Q110).
@@ -15203,6 +15180,7 @@ deleted:
     - bout_en_bout_produit_vers_conception
     - lancement_vers_conception_produit
   triggers:
+    - bouton_preparer_atelier_video
     - demo_lancer_cycle
     - bouton_lancer_essai
     - bouton_essayer_chantier

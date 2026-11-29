@@ -258,9 +258,10 @@ B2C les demandera elle-même.
    (une voix de synthèse parle). « À corriger » la renvoie au montage
    avec ses remarques. « Abandonner » la laisse de côté.
 
-La première vidéo après une mise à jour attend que l'image de l'atelier
-soit construite (une dizaine de minutes) : le bouton « Préparer l'atelier
-vidéo » le fait à part.
+La première vidéo après une mise à jour de l'atelier attend que son image
+soit construite : « Monter une vidéo » le fait à son premier geste, et
+reste une dizaine de minutes sans rien afficher. Si la construction
+échoue, il le dit dans un ticket de demande, avec la raison de Docker.
 
 Pas encore fait : une critique du script avant le montage, les chiffres
 d'une vidéo publiée (vues, visites), les vidéos demandées par le pipeline

@@ -35,7 +35,10 @@ RUN npm install -g hyperframes@0.9.104 puppeteer-core@25.19.0 \
     && hyperframes browser ensure
 
 # L'alignement de la voix sur le texte (modèle sous licence Apache 2.0).
+# Le pip de Debian 12 (23.0.1) n'arrive pas à installer PyTorch : il est
+# mis à jour d'abord (constaté sur le serveur le 29 novembre 2026).
 RUN python3 -m venv /opt/atelier/venv \
+    && /opt/atelier/venv/bin/pip install --no-cache-dir --upgrade pip==26.3 \
     && /opt/atelier/venv/bin/pip install --no-cache-dir \
         --index-url https://download.pytorch.org/whl/cpu \
         torch==2.5.1 torchaudio==2.5.1 \
