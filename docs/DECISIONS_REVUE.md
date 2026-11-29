@@ -3219,3 +3219,35 @@ Pas fait : la règle « la branche doit être à jour avec `main` » reste ; la
 lever, en faisant attendre au déploiement la CI de `main`, éviterait de
 repasser la CI quand quelqu'un fusionne en même temps. À décider avec
 Clem.
+
+### Q129 — Ajouter un canal à une prospection en cours, et des numéros lus sur Apollo (demandé par Julien, 29 novembre 2026)
+
+RelanceFacture est en test léger depuis le 27 novembre, par e-mail
+seulement : son plan a été écrit quand le téléphone était fermé (Q114),
+et rien ne permettait d'ajouter un canal à un test déjà parti. Julien a
+demandé une campagne d'appels pour ce test, avec Apollo pour trouver les
+numéros. Ce qui est décidé :
+
+1. **Un bouton sur la fiche du business, « Ouvrir une campagne sur un
+   autre canal »** (un champ : le canal). Tout est en base, sans code
+   propre : une invocation sans LLM lit la campagne en cours du business
+   (« Lire une ligne pour décider ») et écrit une campagne prête sur le
+   canal demandé, avec la même phase, la même cible et le même angle ;
+   « Une campagne est prête » la fait démarrer comme les autres, avec le
+   volume de son canal. Le bouton vaut pour tout business en prospection
+   et tout canal branché. Sans campagne en cours, rien ne s'ouvre et un
+   ticket d'information le dit.
+2. **Une seule campagne en cours par canal et par business** : « Démarrer
+   une campagne » annule, avec la raison, une campagne dont le canal en a
+   déjà une en cours pour ce business et cette phase (un bouton cliqué
+   deux fois).
+3. **Pour une campagne d'appels, « Trouver des prospects » cherche le
+   numéro professionnel de la personne** : sur Apollo d'abord (un numéro
+   affiché en entier compte comme lu sur une page, la fiche Apollo pour
+   source ; un numéro masqué ne compte pas), sinon sur le web.
+
+Ce que Claude a signalé, et que Julien a accepté : les personnes déjà
+contactées par e-mail ne sont pas appelées (une personne, un canal,
+Q117) ; Apollo donnera sans doute peu de numéros pour des indépendants
+solos, et son plan gratuit en limite l'affichage (pas vérifié sur le
+compte de Serge) ; le test dure jusqu'à la fin de sa dernière campagne.

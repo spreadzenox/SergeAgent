@@ -29,7 +29,15 @@ pour les canaux du navigateur.
    aussi des inconnus** (décision Q126) : la voix n'est plus dans les canaux
    qui demandent l'accord de la personne (page Policy, « Accord des gens ») ;
    la remettre dans ce réglage arrête ces appels. Julien vérifie la
-   légalité de chaque campagne par téléphone.
+   légalité de chaque campagne par téléphone. **Un canal s'ajoute à un
+   test en cours** par le bouton « Ouvrir une campagne sur un autre
+   canal » de la fiche du business (décision Q129) : une campagne sœur
+   s'ouvre sur ce canal, avec la phase, la cible et l'angle de celle qui
+   tourne, cherche ses propres prospects, et le test est mesuré quand la
+   dernière campagne se termine. Exemple : un test parti par e-mail
+   reçoit une campagne d'appels (« voice », 20 prospects). Une campagne
+   sur un canal qui en a déjà une en cours pour ce business ne démarre
+   pas.
 2. **Trouver des prospects** : une personne nommée, son rôle, son adresse
    directe et la page où elle a été trouvée. Son outil « Ajouter un
    prospect » vérifie tout de suite et dit pourquoi il refuse : adresse
@@ -37,7 +45,11 @@ pour les canaux du navigateur.
    adresse qui n'est pas un profil du réseau de la campagne, personne
    déjà contactée ou désinscrite. Au plus 10 prospects par passage. Pour
    LinkedIn, Instagram ou X, elle peut fouiller le réseau lui-même, au
-   plus 2 fois par réseau (« Fouiller LinkedIn »…).
+   plus 2 fois par réseau (« Fouiller LinkedIn »…). Pour une campagne
+   d'appels, elle cherche le numéro professionnel de la personne : sur
+   Apollo d'abord (un numéro affiché en entier compte, la fiche Apollo
+   pour source ; un numéro masqué ne compte pas), sinon sur le web (son
+   site, l'annuaire de sa profession), décision Q129.
 3. **Rédiger un premier message**, par le canal de la campagne : « Écrire
    le premier e-mail », « Préparer le premier appel » ou « Écrire le
    premier message d'un réseau » (280 caractères pour une note LinkedIn),

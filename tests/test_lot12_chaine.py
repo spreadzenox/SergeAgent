@@ -50,7 +50,10 @@ from serge.db.boot import init_schema  # noqa: E402
 from serge.interpreter.intro import lessons_for  # noqa: E402
 from serge.interpreter.queue import process_one  # noqa: E402
 from serge.interpreter.tasks import enqueue_task  # noqa: E402
-from serge.interpreter.triggers import notify_rows_written  # noqa: E402
+from serge.interpreter.triggers import (  # noqa: E402
+    fire_button,
+    notify_rows_written,
+)
 from serge.llm.client import ChatResult, ToolCall  # noqa: E402
 from serge.pipeline_seed import seed_pipeline  # noqa: E402
 from serge.policy_store import set_setting  # noqa: E402
@@ -813,6 +816,98 @@ class ChaineTests(ChaineCase):
         self.assertEqual(
             self._un('SELECT channel, address, status FROM touches'),
             ('voice', '+33612345678', 'to_write'),
+        )
+
+    def test_un_bouton_ajoute_un_canal_a_un_test_en_cours(self) -> None:
+        """Décision Q129 : le test tourne par e-mail ; un humain clique
+        « Ouvrir une campagne sur un autre canal » avec « voice ». Une
+        campagne d'appels s'ouvre, sœur de la première (même phase), démarre
+        avec son volume et cherche ses prospects. Un second clic n'ouvre pas
+        une seconde campagne d'appels, et un business sans prospection en
+        cours n'en reçoit aucune : un ticket le dit."""
+        set_setting(
+            self.conn, 'consent.opt_in_channels', ['sms', 'whatsapp'], 'test'
+        )
+        self._regler('demarrer_campagne', 'voice_test', 3)
+        self.conn.execute(
+            "UPDATE invocations SET enabled=0 WHERE id='premier_appel'"
+        )
+        self.modeles.prospects = []
+        self._business('v1')
+        self._vider()
+
+        def campagnes(business: str) -> list[tuple]:
+            return sorted(
+                tuple(r)
+                for r in self.conn.execute(
+                    'SELECT channel, phase, state, n_target FROM campaigns'
+                    ' WHERE venture_id=?',
+                    (business,),
+                )
+            )
+
+        self.assertEqual(campagnes('v1'), [('email', 'smoke', 'RUNNING', 2)])
+        cherches = self.modeles.vus.count('trouver')
+
+        # Le formulaire d'un bouton est rangé par libellé de champ.
+        champ = self._un(
+            'SELECT value FROM trigger_params WHERE trigger_id='
+            "'bouton_ouvrir_campagne_canal' AND param_name='channel'"
+        )[0]
+
+        def cliquer(business: str, canal: str) -> None:
+            tache = fire_button(
+                self.conn,
+                'bouton_ouvrir_campagne_canal',
+                {'venture_id': business, champ: canal},
+            )
+            self.assertIsNotNone(tache)
+            self.conn.commit()
+            self._vider()
+
+        cliquer('v1', 'voice')
+        self.assertEqual(
+            campagnes('v1'),
+            [
+                ('email', 'smoke', 'RUNNING', 2),
+                ('voice', 'smoke', 'RUNNING', 3),
+            ],
+        )
+        # La campagne d'appels cherche ses propres prospects.
+        self.assertEqual(self.modeles.vus.count('trouver'), cherches + 1)
+        self.assertEqual(self._statut('v1'), 'SMOKE_RUNNING')
+        # Un second clic : la seconde campagne d'appels ne démarre pas.
+        cliquer('v1', 'voice')
+        self.assertEqual(
+            campagnes('v1'),
+            [
+                ('email', 'smoke', 'RUNNING', 2),
+                ('voice', 'smoke', 'CANCELLED', 0),
+                ('voice', 'smoke', 'RUNNING', 3),
+            ],
+        )
+        self.assertIn(
+            'déjà en cours pour ce business',
+            self._un(
+                "SELECT end_reason FROM campaigns WHERE state='CANCELLED'"
+            )[0],
+        )
+        # Un business sans prospection en cours : rien ne s'ouvre.
+        self.conn.execute(
+            'INSERT INTO ventures(id, name, lifecycle, created_at, updated_at)'
+            " VALUES('v2', 'Sans test', 'POC_SELECTED', ?, ?)",
+            (T, T),
+        )
+        cliquer('v2', 'voice')
+        self.assertEqual(campagnes('v2'), [])
+        self.assertIn(
+            "Aucune campagne n'a été ouverte",
+            [
+                str(r[0])
+                for r in self.conn.execute(
+                    "SELECT title FROM tickets WHERE type='FYI'"
+                )
+            ],
         )
 
 
