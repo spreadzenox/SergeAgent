@@ -284,6 +284,7 @@ que les logs, le broker et le dialplan sachent qui est qui.
 | Serge parle mais n'entend rien (journal `mic 0`) | Le micro attend la fin du son de Serge, et le fournisseur en envoie sans arrêt | Un fournisseur en duplex intégral (Phonic) déclare `full_duplex` : le micro reste ouvert. |
 | Décroché silencieux | RTP / bruit de ligne envoyé au VAD avant le bonjour | Le pont coupe le micro jusqu’à `response.done` (ou 4 s) et n’envoie que le slin au-dessus du RMS. Journal : `voice-s2s: session` puis `audio N`. |
 | Correspondants « je n'ai rien compris » | TTS trop rapide / pas de tour de parole | Ralentir, phrases courtes, barge-in, proposer le DTMF. |
+| Des appels attendent (« appel reporté : line_busy ») | La ligne est prise : « Appels en même temps, au plus » (page Policy, 1 au départ, Q130) | Normal : l'appel réessaie 2 minutes plus tard. Un appel resté « en cours » après un arrêt du pont tient la ligne une heure au plus : bouton « Débloquer les appels » (page Voix). |
 | Facture anormale | Boucle de composition / retry agressif | Plafonds, backoff, alerte €/jour. Couper le trunk avant de debugger. |
 
 ## Coûts et limites assumées

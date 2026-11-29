@@ -3263,3 +3263,23 @@ contactées par e-mail ne sont pas appelées (une personne, un canal,
 Q117) ; Apollo donnera sans doute peu de numéros pour des indépendants
 solos, et son plan gratuit en limite l'affichage (pas vérifié sur le
 compte de Serge) ; le test dure jusqu'à la fin de sa dernière campagne.
+
+### Q130 — Un appel à la fois (demandé par Julien, 29 novembre 2026)
+
+La première campagne d'appels (RelanceFacture, Q129) a programmé ses 10
+premiers appels à la même seconde, à l'ouverture des heures légales. Le
+pont refusait deux appels vers le même numéro, mais rien ne limitait les
+appels en parallèle : ils seraient partis ensemble, sans qu'un seul appel
+sortant ait encore été entendu avec Phonic. Décidé :
+
+1. **Un réglage, « Appels en même temps, au plus »** (page Policy,
+   famille « Canaux », `channels.voice.max_concurrent`, 1 au départ).
+2. **La ligne est prise** par un appel sortant qui sonne (composé depuis
+   moins de 90 secondes, la sonnerie en dure 60 au plus) ou qu'on a
+   décroché et qui n'est pas fini. Un appel demandé à ce moment est
+   refusé pour un temps (`line_busy`) et réessaie 2 minutes plus tard,
+   comme pour les heures d'appel (Q83).
+
+Limite connue : un appel décroché dont le pont s'arrête avant la fin
+(un déploiement, par exemple) tient la ligne jusqu'à une heure ; le
+bouton « Débloquer les appels » (page Voix) la libère.

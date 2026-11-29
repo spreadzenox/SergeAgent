@@ -190,14 +190,18 @@ def health() -> dict[str, Any]:
 
 # Un appel déjà en cours vers ce numéro : on réessaie dans 10 minutes.
 BUSY_RETRY = timedelta(minutes=10)
+# La ligne est prise par un autre appel (« Appels en même temps, au plus »,
+# page Policy) : on réessaie dans 2 minutes.
+LINE_RETRY = timedelta(minutes=2)
 
 
 def retry_at(reason: str) -> str:
     """Quand une demande refusée pour un temps pourra repartir, ou ``''``.
 
     Hors des heures d'appel : le prochain créneau (décision Q83) ; plafond
-    du jour : minuit, heure de Paris ; un appel déjà en cours, ou Serge
-    arrêté : dans 10 minutes. Un autre refus est définitif.
+    du jour : minuit, heure de Paris ; un appel déjà en cours vers ce
+    numéro, ou Serge arrêté : dans 10 minutes ; la ligne prise par un autre
+    appel : dans 2 minutes. Un autre refus est définitif.
     """
     now = datetime.now(UTC)
     if reason == 'outside_legal_hours':
@@ -213,6 +217,8 @@ def retry_at(reason: str) -> str:
         return start.astimezone(UTC).isoformat()
     if reason in ('already_in_progress', 'serge_arrete'):
         return (now + BUSY_RETRY).isoformat()
+    if reason == 'line_busy':
+        return (now + LINE_RETRY).isoformat()
     return ''
 
 

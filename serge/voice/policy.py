@@ -229,12 +229,13 @@ def default_ledger_path(root: Path | None = None) -> Path:
     return base / 'state/voice/voice.db'
 
 
-def call_limits(canon_path: Path) -> tuple[int, int, CallHours]:
-    """Appels par jour, appels à une même personne sur 30 jours, et les
-    jours et heures d'appel.
+def call_limits(canon_path: Path) -> tuple[int, int, CallHours, int]:
+    """Appels par jour, appels à une même personne sur 30 jours, les
+    jours et heures d'appel, et les appels en même temps au plus.
 
     Lus dans les réglages en vigueur (page Policy) : « Appels passés au
-    plus, par jour » (famille « Canaux »), et, pour le pays par défaut,
+    plus, par jour » et « Appels en même temps, au plus » (famille
+    « Canaux »), et, pour le pays par défaut,
     « Prises de contact au plus, par personne, sur 30 jours » et ses jours
     et heures d'appel. Une seule valeur, en base : pas de réglage en double
     (Q78).
@@ -246,4 +247,5 @@ def call_limits(canon_path: Path) -> tuple[int, int, CallHours]:
         int(pol['channels']['voice']['max_per_day']),
         int(zones[zones['default']]['contact_per_30d']),
         call_hours(pol),
+        int(pol['channels']['voice']['max_concurrent']),
     )

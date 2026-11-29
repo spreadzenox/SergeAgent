@@ -303,6 +303,55 @@ class VoiceBrokerTests(unittest.TestCase):
         )
         self.assertEqual(second['reason'], 'already_in_progress')
 
+    def test_un_appel_a_la_fois(self) -> None:
+        """Décision Q130 : 10 appels programmés à la même seconde ne partent
+        pas ensemble. Avec « Appels en même temps, au plus » à 1, un second
+        appel, vers un autre numéro, attend tant que le premier sonne ou se
+        tient ; il part quand le premier n'a pas été décroché (90 secondes)
+        ou qu'il est fini. Le réglage à 2 en laisse partir deux."""
+        from datetime import timedelta
+
+        from serge.voice.bridge import LINE_RETRY, retry_at
+
+        autres = [f'+3361234567{n}' for n in range(1, 5)]
+        for numero in (TO, *autres):
+            self.ledger.grant_consent(numero, 'contract')
+
+        def demande(ident: str, numero: str, secondes: int) -> dict:
+            return self.ledger.request_call(
+                _policy(),
+                request_id=ident,
+                to_e164=numero,
+                cli=CLI,
+                purpose='contract',
+                now=TUESDAY_NOON + timedelta(seconds=secondes),
+            )
+
+        self.assertEqual(demande('a1', TO, 0)['decision'], 'allowed')
+        # Le premier sonne : la ligne est prise.
+        refus = demande('a2', autres[0], 10)
+        self.assertEqual(refus['reason'], 'line_busy')
+        self.assertEqual(
+            retry_at('line_busy')[:16],
+            (datetime.now(UTC) + LINE_RETRY).isoformat()[:16],
+        )
+        # Personne n'a décroché au bout de 90 secondes : le suivant part.
+        second = demande('a3', autres[0], 100)
+        self.assertEqual(second['decision'], 'allowed')
+        # Il est décroché : la ligne reste prise tant qu'il n'est pas fini.
+        self.assertIsNotNone(
+            self.ledger.claim_outbound(
+                autres[0], TUESDAY_NOON + timedelta(seconds=110)
+            )
+        )
+        self.assertEqual(demande('a4', autres[1], 400)['reason'], 'line_busy')
+        self.ledger.record_outcome(second['cdr_id'], outcome='completed')
+        self.assertEqual(demande('a5', autres[1], 410)['decision'], 'allowed')
+        # Le réglage à 2 : un second appel part pendant que celui-ci sonne.
+        self._regler('channels.voice.max_concurrent', 2)
+        self.assertEqual(demande('a6', autres[2], 420)['decision'], 'allowed')
+        self.assertEqual(demande('a7', autres[3], 430)['reason'], 'line_busy')
+
     def test_un_appel_jamais_referme_ne_bloque_pas_pour_toujours(self) -> None:
         """Le serveur, le 17 novembre 2026 : un appel du 8 octobre resté
         « en cours » (jamais refermé) faisait refuser tout appel vers ce
@@ -338,6 +387,8 @@ class VoiceBrokerTests(unittest.TestCase):
         """« Débloquer les appels » (Mission Control) : tous les appels
         restés « en cours » sont fermés, même récents ; un appel refusé ou
         déjà terminé ne change pas."""
+        # Deux appels à la fois, pour en laisser deux « en cours » (Q130).
+        self._regler('channels.voice.max_concurrent', 2)
         fini = self._allowed_call()
         self.ledger.record_outcome(fini['cdr_id'], outcome='completed')
         self._allowed_call(to='+33612345670', request_id='req_2')
