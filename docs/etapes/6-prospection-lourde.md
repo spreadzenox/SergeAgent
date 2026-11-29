@@ -224,8 +224,10 @@ Serge monte des vidéos verticales d'une trentaine de secondes sur un
 produit, pour TikTok et Instagram (décision Q124). Un humain les publie
 lui-même : Serge ne publie rien et ne pilote pas ces sites. Aujourd'hui
 une vidéo se demande par le bouton « Faire une vidéo pour ce business »
-de la fiche d'un business (avec une consigne facultative) ; la branche
-B2C les demandera elle-même.
+de la fiche d'un business (avec une consigne facultative), ou, pour un
+essai de bout en bout, par « Essayer l'atelier vidéo » sur la page
+Système, qui prend le business d'essai dont le produit est en vente ; la
+branche B2C les demandera elle-même.
 
 1. **« Écrire une vidéo »** écrit l'angle, l'accroche, le texte que la
    voix dira (70 à 95 mots), ce qu'on voit à chaque phrase, la légende et
@@ -258,9 +260,10 @@ B2C les demandera elle-même.
    (une voix de synthèse parle). « À corriger » la renvoie au montage
    avec ses remarques. « Abandonner » la laisse de côté.
 
-La première vidéo après une mise à jour attend que l'image de l'atelier
-soit construite (une dizaine de minutes) : le bouton « Préparer l'atelier
-vidéo » le fait à part.
+La première vidéo après une mise à jour de l'atelier attend que son image
+soit construite : « Monter une vidéo » le fait à son premier geste, et
+reste une dizaine de minutes sans rien afficher. Si la construction
+échoue, il le dit dans un ticket de demande, avec la raison de Docker.
 
 Pas encore fait : une critique du script avant le montage, les chiffres
 d'une vidéo publiée (vues, visites), les vidéos demandées par le pipeline

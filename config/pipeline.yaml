@@ -2002,6 +2002,20 @@ tools:
         - {id: business, table: videos, column: venture_id, param: venture_id}
       params:
         - {name: venture_id, required: true, description: Le numéro du business.}
+  - id: business_d_essai_en_vente
+    title: Le business d'essai en vente
+    doc: >-
+      Le dernier business d'essai dont le produit fini est en vente (la
+      Calculatrice de l'essai total), s'il y en a un.
+    capability: db_read
+    read:
+      tables: [ventures]
+      columns:
+        - {table: ventures, name: id, as: venture_id}
+        - {table: ventures, name: name, as: nom}
+      filters:
+        - {id: essai, table: ventures, column: trial, fixed: '1'}
+        - {id: en_vente, table: ventures, column: lifecycle, fixed: [PRODUCT_READY, FULL_RUNNING]}
   - id: video_a_publier
     title: La vidéo à publier
     doc: >-
@@ -10009,23 +10023,20 @@ invocations:
         values:
           status: {source: fixed, value: dropped}
 
-  - id: preparer_atelier_video
-    title: Préparer l'atelier vidéo
+  - id: essayer_atelier_video
+    title: Essayer l'atelier vidéo
     role: >-
-      Construit l'image de l'atelier vidéo si elle manque (une dizaine de
-      minutes, une fois par version) et vérifie ses commandes : le moteur,
-      l'alignement de la voix, les bruitages. À lancer une fois après une
-      mise à jour, pour que la première vidéo n'attende pas. Sans LLM.
-    step: prospection_lourde
+      L'essai de bout en bout de l'atelier vidéo, depuis la page Système :
+      cherche le business d'essai dont le produit fini est en vente (la
+      Calculatrice de l'essai total) et lui fait écrire, monter et relire
+      une vidéo, jusqu'au ticket « Vidéo ». Sans ce business, un ticket
+      d'information le dit. Sans LLM.
     type: capability
-    capability: sandbox_command
-    queue: works
-    priority: 30
+    capability: read_row
+    queue: conversations
+    priority: 80
     params:
-      venture_id: {source: fixed, value: essai}
-      deliverable: {source: fixed, value: videos}
-      profile: {source: fixed, value: video}
-      command: {source: fixed, value: 'hyperframes --version; aligner --prechauffe; ls /opt/atelier/sons | wc -l'}
+      tool_id: {source: fixed, value: business_d_essai_en_vente}
 
   - id: prevenir_video
     title: Prévenir d'un raté de l'atelier vidéo
@@ -11290,6 +11301,23 @@ links:
       titre: {source: fixed, value: Une nouvelle version d'un produit est en ligne}
       raison: {source: field, value: consignes}
   # L'atelier vidéo (décision Q124).
+  - id: essai_video_vers_ecriture
+    title: L'essai de l'atelier vidéo part sur le business d'essai
+    from: essayer_atelier_video
+    to: ecrire_video
+    condition: {field: trouve, op: '=', value: oui}
+    params:
+      venture_id: {source: field, value: venture_id}
+      consigne: {source: task, value: consigne}
+      but: {source: fixed, value: essai}
+  - id: essai_video_sans_business_vers_alerte
+    title: "Pas de business d'essai en vente : l'essai de l'atelier vidéo ne part pas"
+    from: essayer_atelier_video
+    to: prevenir_video
+    condition: {field: trouve, op: '=', value: non}
+    params:
+      titre: {source: fixed, value: L'essai de l'atelier vidéo n'a pas de business}
+      raison: {source: fixed, value: "Aucun business d'essai n'a de produit fini en vente : lance d'abord l'essai total, à partir de l'étape 5, puis réessaie."}
   - id: video_ecrite_vers_montage
     title: La vidéo écrite part au montage
     from: ecrire_video
@@ -12016,15 +12044,21 @@ triggers:
       texte: {source: row, value: text}
       video_id: {source: row, value: ref_id}
       venture_id: {source: row, value: venture_id}
-  - id: bouton_preparer_atelier_video
-    title: Préparer l'atelier vidéo
-    invocation: preparer_atelier_video
+  - id: bouton_essayer_atelier_video
+    title: Essayer l'atelier vidéo
+    invocation: essayer_atelier_video
     event: button
+    lane: trial
     confirm: >-
-      Serge construit l'image de l'atelier vidéo si elle manque (une
-      dizaine de minutes la première fois) et vérifie ses commandes. Le
-      résultat est sur la fiche de la tâche.
-    params: {}
+      Serge fait une vidéo de bout en bout sur le business d'essai dont le
+      produit est en vente (la Calculatrice de l'essai total) : il écrit
+      le script, monte la vidéo avec des captures du site, la contrôle et
+      la relit, puis ouvre un ticket « Vidéo », avec la vidéo jointe, sur
+      Discord et ici. Après une mise à jour de l'atelier, il construit
+      d'abord son image : une dizaine de minutes sans rien afficher.
+      Compter quelques euros de modèles.
+    params:
+      consigne: {source: form, value: 'consigne, facultative : l''angle, ce qu''il faut montrer du produit'}
   - id: bouton_faire_une_video
     title: Faire une vidéo pour ce business
     invocation: ecrire_video
@@ -15255,6 +15289,10 @@ changes:
 
 deleted:
   invocations:
+    # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part
+    # (seuls les boutons de l'écoute, d'un business ou sans étape le sont),
+    # et le premier montage construit l'image lui-même (Q124).
+    - preparer_atelier_video
     # Le compteur du 21 novembre 2026 comptait jusqu'à un réglage à lui ;
     # « Compter les rappels d'un message d'essai » suit la liste d'attentes
     # de la Policy (Q110).
@@ -15305,6 +15343,7 @@ deleted:
     - bout_en_bout_produit_vers_conception
     - lancement_vers_conception_produit
   triggers:
+    - bouton_preparer_atelier_video
     - demo_lancer_cycle
     - bouton_lancer_essai
     - bouton_essayer_chantier

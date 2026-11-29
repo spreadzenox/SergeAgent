@@ -18,7 +18,10 @@ Scénarios :
   « Valider » note la vidéo acceptée ; « Abandonner » la laisse de côté ;
 - les passages de montage sont comptés : au-delà, la vidéo va telle
   qu'elle est à un humain ;
-- un envoi de fichier à Discord part en plusieurs parties, avec son nom.
+- un envoi de fichier à Discord part en plusieurs parties, avec son nom ;
+- « Essayer l'atelier vidéo », sur la page Système : la vidéo part sur le
+  business d'essai dont le produit est en vente ; sans ce business, un
+  ticket d'information le dit et rien n'est écrit.
 """
 
 from __future__ import annotations
@@ -439,6 +442,53 @@ class VideoTests(unittest.TestCase):
                 "SELECT COUNT(*) FROM tickets WHERE type='VIDEO' AND state='OPEN'"
             ),
             (1,),
+        )
+
+    def test_l_essai_depuis_la_page_systeme(self) -> None:
+        champ = (
+            "consigne, facultative : l'angle, ce qu'il faut montrer du produit"
+        )
+        modeles = FauxModeles(['bon'])
+        # Sans business d'essai en vente : rien n'est écrit, un ticket le dit.
+        self.assertIsNotNone(
+            fire_button(self.conn, 'bouton_essayer_atelier_video', {champ: ''})
+        )
+        self.conn.commit()
+        self._vider(modeles)
+        self.assertEqual(self._echecs(), [])
+        self.assertEqual(self._un('SELECT COUNT(*) FROM videos'), (0,))
+        alerte = self._un("SELECT title FROM tickets WHERE type='FYI'")
+        self.assertIn("n'a pas de business", alerte[0])
+        # Avec la Calculatrice de l'essai total, en vente : la vidéo part sur elle.
+        now = utcnow()
+        self.conn.execute(
+            'INSERT INTO ventures(id, name, lifecycle, trial, created_at, updated_at)'
+            " VALUES('ven_essai', 'Calculatrice', 'FULL_RUNNING', 1, ?, ?)",
+            (now, now),
+        )
+        self.conn.commit()
+        self.assertIsNotNone(
+            fire_button(
+                self.conn,
+                'bouton_essayer_atelier_video',
+                {champ: 'montre la TVA'},
+            )
+        )
+        self.conn.commit()
+        self._vider(modeles)
+        self.assertEqual(self._echecs(), [])
+        self.assertEqual(
+            self._un('SELECT venture_id, purpose, brief, status FROM videos'),
+            ('ven_essai', 'essai', 'montre la TVA', 'to_validate'),
+        )
+        # Son bouton est sur la page Système, avec « Lancer l'essai total ».
+        from serge.mc.proj_systeme import project_essais
+
+        titres = [
+            b['titre'] for b in project_essais(self.conn, {}, '')['boutons']
+        ]
+        self.assertEqual(
+            titres, ["Lancer l'essai total", "Essayer l'atelier vidéo"]
         )
 
     def test_un_fichier_part_a_discord_en_plusieurs_parties(self) -> None:

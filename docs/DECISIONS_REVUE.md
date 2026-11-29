@@ -3101,6 +3101,18 @@ robot). L'image n'a pas encore été construite sur un serveur : ses
 commandes ont été essayées une par une sur un poste, hors de Docker, et
 le pipeline est testé avec un faux Docker et de fausses commandes.
 
+Corrigé le 29 novembre 2026, au premier essai réel (Clem, sur la
+Calculatrice) : l'image ne se construisait pas, parce que le pip de
+Debian 12 (23.0.1) n'arrive pas à installer PyTorch ; l'image met pip à
+jour d'abord. Le monteur l'a dit dans un ticket de demande, avec la
+raison de Docker, sans dépenser la voix. Le bouton « Préparer l'atelier
+vidéo » de la première version est retiré : rattaché à une étape, il
+n'était affiché nulle part, et le premier montage construit l'image
+lui-même. À sa place, Clem a demandé un bouton sur la page Système, là où
+étaient les essais : « Essayer l'atelier vidéo » fait une vidéo de bout
+en bout sur le business d'essai dont le produit est en vente (la
+Calculatrice de l'essai total). C'est un second bouton à côté de
+« Lancer l'essai total », que Q99 voulait seul.
 
 ### Q125 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
 

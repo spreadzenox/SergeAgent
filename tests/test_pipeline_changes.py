@@ -915,7 +915,8 @@ class InstanceDuLot11Tests(unittest.TestCase):
             ('trial', '0'),
         )
         # Les essais de la page Système sont retirés ; le captcha reste,
-        # comme étape de l'essai total.
+        # comme étape de l'essai total. Seul l'essai de l'atelier vidéo
+        # s'y est ajouté depuis (décision Q124).
         self.assertEqual(
             sorted(
                 r[0]
@@ -924,7 +925,7 @@ class InstanceDuLot11Tests(unittest.TestCase):
                     " AND deleted_at='' AND id LIKE 'bouton_ess%'"
                 )
             ),
-            ['bouton_essai_total'],
+            ['bouton_essai_total', 'bouton_essayer_atelier_video'],
         )
         self.assertEqual(
             self._un(
