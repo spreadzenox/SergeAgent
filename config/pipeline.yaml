@@ -1533,6 +1533,22 @@ tools:
         - {id: campagne, table: campaigns, column: id, param: campaign_id}
       params:
         - {name: campaign_id, required: true, description: Le numéro de la campagne.}
+  - id: campagne_en_cours
+    title: La campagne en cours du business
+    doc: 'La campagne en cours d''un business, la plus récente : sa phase, sa cible et son angle.'
+    capability: db_read
+    read:
+      tables: [campaigns]
+      columns:
+        - {table: campaigns, name: id}
+        - {table: campaigns, name: phase}
+        - {table: campaigns, name: target}
+        - {table: campaigns, name: angle}
+      filters:
+        - {id: business, table: campaigns, column: venture_id, param: venture_id}
+        - {id: en_cours, table: campaigns, column: state, fixed: RUNNING}
+      params:
+        - {name: venture_id, required: true, description: Le numéro du business.}
   - id: campagnes_du_business
     title: Les campagnes du business
     doc: Les campagnes d'un business, avec leur phase, leur canal, leur état et la raison de leur fin.
@@ -7597,6 +7613,14 @@ invocations:
       dans les contacts du business, même par une autre adresse ou sur un
       autre réseau, ne la propose pas, l'outil la refuserait.
 
+      Pour une campagne d'appels (canal voice) : il te faut le numéro
+      professionnel de la personne, celui de son activité. Demande-le dans
+      ta mission à « Chercher des contacts sur Apollo » : un numéro qu'Apollo
+      affiche en entier compte comme lu sur une page, avec l'adresse de la
+      fiche Apollo pour source ; un numéro masqué ne compte pas. Sinon,
+      cherche-le sur le web : le site de la personne ou de son entreprise,
+      l'annuaire de sa profession. Ne le devine jamais.
+
       Méthode :
       - fais au plus {recherches_max} recherches et lis au plus {pages_max}
         pages ;
@@ -8238,6 +8262,37 @@ invocations:
     params:
       title: {source: task, value: titre}
       text: {source: task, value: raison}
+
+  # Un canal de plus pour une prospection en cours (décision Q129) : un
+  # bouton de la fiche du business. Tout est en base : la campagne en cours
+  # est lue, une campagne prête s'écrit sur le canal demandé, et « Une
+  # campagne est prête » la fait démarrer comme les autres.
+  - id: ouvrir_campagne_canal
+    title: Ouvrir une campagne sur un autre canal
+    role: >-
+      Un humain ajoute un canal à la prospection en cours d'un business (le
+      téléphone à un test parti par e-mail, par exemple) : une campagne
+      prête s'ouvre sur ce canal, sœur de celle en cours (même phase, même
+      cible, même angle), et « Démarrer une campagne » la lance. Sans LLM.
+    step: prospection_light
+    type: capability
+    capability: read_row
+    queue: conversations
+    priority: 80
+    params:
+      tool_id: {source: fixed, value: campagne_en_cours}
+      venture_id: {source: task, value: venture_id}
+    writes:
+      - table: campaigns
+        operation: insert
+        condition: {field: trouve, op: '=', value: oui}
+        values:
+          venture_id: {source: task, value: venture_id}
+          phase: {source: field, value: phase}
+          channel: {source: task, value: channel}
+          target: {source: field, value: target}
+          angle: {source: field, value: angle}
+          state: {source: fixed, value: READY}
 
   # L'étape 4 (lot 12) : choisir le business principal.
   - id: choisir_principal
@@ -10665,6 +10720,14 @@ links:
     params:
       titre: {source: fixed, value: Une campagne n'a pas pu démarrer}
       raison: {source: field, value: raison}
+  - id: canal_sans_prospection_vers_ticket
+    title: Pas de prospection en cours pour ce canal
+    from: ouvrir_campagne_canal
+    to: prevenir_prospection
+    condition: {field: trouve, op: '=', value: non}
+    params:
+      titre: {source: fixed, value: Aucune campagne n'a été ouverte}
+      raison: {source: fixed, value: "Ce business n'a pas de campagne en cours : un canal s'ajoute à une prospection qui tourne."}
   - id: suivi_vers_prospects
     title: Il manque des prospects à la campagne
     from: suivre_campagne
@@ -11954,6 +12017,20 @@ triggers:
       pourra en lancer une. Une tâche déjà en cours finit.
     params:
       venture_id: {source: form, value: venture_id}
+  # Un canal de plus pour une prospection en cours (décision Q129).
+  - id: bouton_ouvrir_campagne_canal
+    title: Ouvrir une campagne sur un autre canal
+    invocation: ouvrir_campagne_canal
+    event: button
+    confirm: >-
+      Serge ajoute ce canal à la prospection en cours de ce business : une
+      campagne s'ouvre sur ce canal, avec la même cible, cherche ses propres
+      prospects (une personne déjà contactée sur un autre canal ne l'est
+      pas une seconde fois) et les contacte. Sur « voice », Serge
+      téléphone. Le test est mesuré quand sa dernière campagne se termine.
+    params:
+      venture_id: {source: form, value: venture_id}
+      channel: {source: form, value: 'canal (voice, email, linkedin ou instagram)'}
   # L'atelier vidéo (décision Q124).
   - id: reponse_au_ticket_video
     title: Une réponse au ticket « Vidéo »
@@ -15184,6 +15261,31 @@ changes:
     invocation: traiter_reponse
     add_writes:
       - {<<: *ecriture_rendez_vous, position: 9}
+  # Une campagne d'appels trouve ses numéros sur Apollo, sinon sur le web
+  # (demande de Julien, 29 novembre 2026, décision Q129).
+  - id: q129_prospects_numeros_apollo
+    why: Pour une campagne d'appels, un numéro qu'Apollo affiche en entier compte comme lu sur une page (Q129).
+    table: invocations
+    where: {id: trouver_prospects}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Une même personne n'est contactée que sur un canal : si elle est déjà
+              dans les contacts du business, même par une autre adresse ou sur un
+              autre réseau, ne la propose pas, l'outil la refuserait.
+            new: |-
+              Une même personne n'est contactée que sur un canal : si elle est déjà
+              dans les contacts du business, même par une autre adresse ou sur un
+              autre réseau, ne la propose pas, l'outil la refuserait.
+
+              Pour une campagne d'appels (canal voice) : il te faut le numéro
+              professionnel de la personne, celui de son activité. Demande-le dans
+              ta mission à « Chercher des contacts sur Apollo » : un numéro qu'Apollo
+              affiche en entier compte comme lu sur une page, avec l'adresse de la
+              fiche Apollo pour source ; un numéro masqué ne compte pas. Sinon,
+              cherche-le sur le web : le site de la personne ou de son entreprise,
+              l'annuaire de sa profession. Ne le devine jamais.
 
 deleted:
   invocations:

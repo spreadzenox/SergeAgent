@@ -1047,6 +1047,45 @@ class TelephoneSansAccordTests(unittest.TestCase):
         self.assertEqual(self._etat(conn), neuf)
 
 
+class NumerosDUneCampagneDAppelsTests(unittest.TestCase):
+    """Le serveur du 29 novembre 2026 : « Trouver des prospects » ne dit
+    rien des numéros d'une campagne d'appels. Il reçoit le passage sur
+    Apollo et le web (décision Q129), sans rien d'autre de changé."""
+
+    IDENT = 'q129_prospects_numeros_apollo'
+
+    def _prompt(self, conn: sqlite3.Connection) -> str:
+        return conn.execute(
+            "SELECT prompt FROM invocations WHERE id='trouver_prospects'"
+        ).fetchone()[0]
+
+    def test_il_recoit_le_passage_sur_les_numeros(self) -> None:
+        conn = sqlite3.connect(':memory:')
+        self.addCleanup(conn.close)
+        init_schema(conn)
+        data = read_yaml_file(config_dir() / 'pipeline.yaml')
+        changes = {c['id']: c for c in data['changes']}
+        neuf = self._prompt(conn)
+        passage = changes[self.IDENT]['set']['prompt']['replace'][0]
+        self.assertEqual(neuf.count(passage['new']), 1)
+        # Le serveur d'avant : sans le passage.
+        conn.execute(
+            "UPDATE invocations SET prompt=? WHERE id='trouver_prospects'",
+            (neuf.replace(passage['new'], passage['old']),),
+        )
+        conn.execute('DELETE FROM pipeline_changes WHERE id=?', (self.IDENT,))
+        self.assertNotIn("Pour une campagne d'appels", self._prompt(conn))
+        seed_pipeline(conn, data)
+        self.assertEqual(self._prompt(conn), neuf)
+        self.assertIn(
+            "un numéro qu'Apollo\naffiche en entier compte comme lu",
+            neuf,
+        )
+        # Une seconde fois ne change rien.
+        seed_pipeline(conn, data)
+        self.assertEqual(self._prompt(conn), neuf)
+
+
 if __name__ == '__main__':
     unittest.main()
 

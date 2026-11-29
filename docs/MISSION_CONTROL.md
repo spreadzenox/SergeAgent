@@ -145,7 +145,10 @@ des boutons (« Valider », « À corriger », « Abandonner », « Discuter »)
 un autre fichier s'ouvre par un lien. Le fichier est servi par
 `/owner/api/fichier`, réservé à une session owner. La fiche d'un business
 a le bouton « Faire une vidéo pour ce business », qui demande une
-consigne facultative. La page Système a « Essayer l'atelier vidéo », avec
+consigne facultative, et le bouton « Ouvrir une campagne sur un autre
+canal », qui demande le canal (`voice`, `email`, `linkedin` ou
+`instagram`) et ajoute ce canal à la prospection en cours du business
+(décision Q129). La page Système a « Essayer l'atelier vidéo », avec
 « Lancer l'essai total » : il fait une vidéo de bout en bout sur le
 business d'essai dont le produit est en vente.
 
