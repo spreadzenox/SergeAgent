@@ -506,6 +506,17 @@ sections:
         min: 0
         max: 200
         step: 1
+      - id: voice.max_concurrent
+        value: 1
+        title: Appels en même temps, au plus
+        help: >-
+          Serge ne passe pas plus d'appels à la fois (décision Q130). Un
+          appel demandé pendant qu'un autre sonne ou se tient attend
+          2 minutes, puis réessaie. 1 : un seul appel à la fois.
+        kind: curseur
+        min: 1
+        max: 10
+        step: 1
       - id: voice.reply_by
         value: email
         title: Appel, la suite part par
