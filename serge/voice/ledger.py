@@ -43,6 +43,10 @@ PENDING = "direction='outbound' AND decision='allowed' AND outcome='pending'"
 # Aucun appel ne dure une heure : au-delà, un appel resté « en cours » n'a
 # jamais été refermé, et ne doit plus bloquer les appels vers ce numéro.
 STALE_AFTER = timedelta(hours=1)
+# Tient la ligne : un appel décroché, ou composé depuis moins de 90 secondes
+# (la sonnerie en dure 60 au plus, le Dial de kit/asterisk.py).
+RINGING = timedelta(seconds=90)
+LINE = "(claimed_at<>'' OR created_at>?)"
 
 
 def _hash(value: str) -> str:
@@ -152,17 +156,6 @@ class VoiceLedger:
             }
         finally:
             connection.close()
-
-    def in_progress(self, to_e164: str) -> bool:
-        connection = self._connect()
-        try:
-            row = connection.execute(
-                f'SELECT 1 FROM calls WHERE {PENDING} AND to_hash=?',
-                (_hash(to_e164),),
-            ).fetchone()
-        finally:
-            connection.close()
-        return row is not None
 
     def close_pending(
         self, older: timedelta = timedelta(0), now: datetime | None = None
@@ -305,7 +298,7 @@ class VoiceLedger:
             paris = paris_now(created)
         except VoiceBrokerDenied:
             return 'timezone_unavailable'
-        per_day, per_recipient, hours = call_limits(self.canon_path)
+        per_day, per_recipient, hours, at_once = call_limits(self.canon_path)
         if not testing and not within_legal_hours(paris, hours):
             return 'outside_legal_hours'
         day_start = paris.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -329,9 +322,21 @@ class VoiceLedger:
             >= per_recipient
         ):
             return 'recipient_quota_30d'
-        if self.in_progress(to_e164):
+        if self._live(connection, 'to_hash=?', _hash(to_e164)):
             return 'already_in_progress'
+        # La ligne est prise (« Appels en même temps, au plus », Q130) par
+        # les appels qui sonnent encore ou qu'on a décrochés.
+        ringing = (created - RINGING).isoformat()
+        if self._live(connection, LINE, ringing) >= at_once:
+            return 'line_busy'
         return 'allowed'
+
+    @staticmethod
+    def _live(connection: sqlite3.Connection, where: str, value: str) -> int:
+        """Les appels sortants pas finis qui répondent à ``where``."""
+        return connection.execute(
+            f'SELECT COUNT(*) FROM calls WHERE {PENDING} AND {where}', (value,)
+        ).fetchone()[0]
 
     def claim_outbound(
         self,
