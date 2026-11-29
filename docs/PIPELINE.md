@@ -313,7 +313,13 @@ le modèle n'écrit que sa demande. Exemple : « Explorer le web » appelle
 « Fouiller Reddit », et « Fouiller un réseau » navigue avec le compte
 `reddit` puis lui rend 5 discussions avec un extrait. Une mission ne
 confie pas de mission, et ne fait que répondre : ses écritures et ses
-liens ne jouent pas (`serge/missions.py`).
+liens ne jouent pas (`serge/missions.py`). Si la mission appelle un
+humain (un captcha), c'est la tâche de celle qui l'a confiée qui attend :
+« Je suis prêt » la fait repartir du début, « Abandonner » la laisse
+continuer sans la mission. Exemple : « Trouver des prospects » attend
+qu'un humain lève le captcha d'Apollo, au lieu de chercher sur le web
+sans lui (corrigé le 29 novembre 2026 : l'attente passait pour un outil
+en échec).
 
 Le code, lui, est rangé par **capacité**, jamais par invocation : lire la
 base, écrire dans la base, appeler un modèle, chercher sur le web, agir
