@@ -156,6 +156,19 @@ def _cold_refusal(conn: sqlite3.Connection, row: dict) -> str:
     )
 
 
+def _already_running(conn: sqlite3.Connection, row: dict) -> bool:
+    """Ce business a déjà une campagne en cours sur ce canal, pour cette
+    phase : une seconde ne démarre pas (le bouton « Ouvrir une campagne sur
+    un autre canal » cliqué deux fois, décision Q129)."""
+    return bool(
+        conn.execute(
+            'SELECT 1 FROM campaigns WHERE venture_id=? AND phase=?'
+            " AND channel=? AND state='RUNNING' AND id<>?",
+            (row['venture_id'], row['phase'], row['channel'], row['id']),
+        ).fetchone()
+    )
+
+
 def start_campaign(
     conn: sqlite3.Connection, _tool: str, args: dict[str, Any], inv: str
 ) -> dict[str, Any]:
@@ -164,9 +177,9 @@ def start_campaign(
     Rend ce que les règles d'écriture rangent : la campagne passe à
     ``RUNNING`` avec son volume, son début et sa fin prévue, et son
     business à « test en cours » ou « vente en cours ». Une campagne dont
-    le canal n'est pas branché, n'a pas de réglage de volume, ou demande
-    un accord que personne n'a donné, est annulée (``CANCELLED``), avec la
-    raison.
+    le canal n'est pas branché, n'a pas de réglage de volume, a déjà une
+    campagne en cours pour ce business, ou demande un accord que personne
+    n'a donné, est annulée (``CANCELLED``), avec la raison.
     """
     row = campaign(conn, str(args.get('campaign_id') or ''))
     if row is None or row['state'] != 'READY':
@@ -185,6 +198,10 @@ def start_campaign(
         raison = f'phase inconnue : {phase}'
     elif total is None:
         raison = f'aucun réglage de volume pour le canal « {channel} »'
+    elif _already_running(conn, row):
+        raison = (
+            f'une campagne « {channel} » est déjà en cours pour ce business'
+        )
     else:
         raison = _cold_refusal(conn, row)
     if raison:
