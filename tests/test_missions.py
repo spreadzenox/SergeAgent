@@ -13,7 +13,9 @@ Scénarios :
   sont proposés. Une fouille de trop est refusée, un réseau sans compte
   aussi, sans appel au modèle ;
 - le bouton « Fouiller un réseau » lance la même invocation, seule ;
-- une mission ne confie pas de mission.
+- une mission ne confie pas de mission ;
+- une fouille arrêtée par un captcha appelle un humain : c'est la tâche
+  de celle qui l'a confiée qui attend, et « Je suis prêt » la relance.
 """
 
 from __future__ import annotations
@@ -58,6 +60,8 @@ class FauxModeles:
 
     def __init__(self, site: str) -> None:
         self.site = site
+        # La fouille tombe sur un captcha tant que personne ne l'a levé.
+        self.captcha = False
         self.outils_explorateur: list[dict[str, Any]] = []
         self.resultats: list[str] = []
         self.fouilles = 0
@@ -72,6 +76,12 @@ class FauxModeles:
         return 'Tu fouilles un réseau social' in str(messages[0]['content'])
 
     def _fouiller(self, recus: list[dict[str, Any]]) -> ChatResult:
+        if not recus and self.captcha:
+            self.fouilles += 1
+            calls = (
+                appel('h1', 'appeler_un_humain', raison='un captcha bloque'),
+            )
+            return ChatResult('', 10, 10, 'faux', 1, tool_calls=calls)
         if not recus:
             self.fouilles += 1
             calls = (
@@ -275,6 +285,44 @@ class MissionTests(unittest.TestCase):
             self.assertIn(
                 raison, missions.mission(self.conn, '', args, 'x')['detail']
             )
+
+    def test_un_captcha_dans_une_fouille_fait_attendre_la_tache(self) -> None:
+        """Le 29 novembre 2026 : la fouille d'Apollo tombe sur un captcha et
+        appelle un humain. C'est la tâche d'« Explorer le web », qui a
+        confié la fouille, qui attend ; elle ne continue pas sans elle. « Je
+        suis prêt » la fait repartir du début, et la fouille aboutit."""
+        from serge.tickets.reponses import noter_reponse
+
+        self.modeles.captcha = True
+        fire_button(self.conn, 'lancer_cycle', {'guide': 'les artisans'})
+        self.conn.commit()
+        self._faire('ouvrir_cycle')
+        tache = process_one(self.conn, 'works', caller=self.modeles)
+        self.assertEqual(
+            tuple(
+                self.conn.execute(
+                    'SELECT invocation_id, status FROM tasks WHERE id=?',
+                    (tache,),
+                ).fetchone()
+            ),
+            ('explorer_web', 'blocked'),
+        )
+        # L'explorateur n'a pas reçu la fouille comme un outil en échec.
+        self.assertEqual(self.modeles.resultats, [])
+        ticket, sorte, etat = self.conn.execute(
+            'SELECT id, type, state FROM tickets WHERE ref_id=?', (tache,)
+        ).fetchone()
+        self.assertEqual((sorte, etat), ('GUICHET_PRET', 'OPEN'))
+        # Un humain est prêt, et le captcha ne revient pas : la tâche repart
+        # du début et la fouille rend sa discussion.
+        self.modeles.captcha = False
+        noter_reponse(self.conn, str(ticket), 'pret', '', 'discord:1')
+        self.conn.commit()
+        self.assertEqual(self._faire('explorer_web'), tache)
+        self.assertEqual(
+            self.conn.execute('SELECT url FROM listen_docs').fetchone()[0],
+            f'{self.site}/autre',
+        )
 
 
 def tearDownModule() -> None:

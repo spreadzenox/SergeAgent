@@ -263,10 +263,13 @@ def _chrome(dossier: Path) -> tuple[subprocess.Popen, str]:
     )
     fichier = profil / 'DevToolsActivePort'
     fin = time.monotonic() + 20
-    while not fichier.is_file() and time.monotonic() < fin:
+    # Chromium crée le fichier, puis l'écrit : sur une machine chargée (la
+    # suite en parallèle), il peut être lu vide entre les deux.
+    lignes: list[str] = []
+    while not lignes and time.monotonic() < fin:
         time.sleep(0.1)
-    port = fichier.read_text().splitlines()[0]
-    return proc, f'http://127.0.0.1:{port}'
+        lignes = fichier.read_text().splitlines() if fichier.is_file() else []
+    return proc, f'http://127.0.0.1:{lignes[0]}'
 
 
 def appel(ident: str, nom: str, **args: Any) -> ToolCall:
