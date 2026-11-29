@@ -137,10 +137,11 @@ class McSystemTests(McBrowserCase):
         expect(page.locator('[data-ilot="resume"]')).to_have_text(
             'Pas branché sur ce serveur.'
         )
-        # L'essai total : un seul bouton, déclaré en base (décision Q99).
+        # L'essai total et l'essai de l'atelier vidéo : deux boutons, déclarés
+        # en base (décisions Q99 et Q124).
         essais = page.locator('[data-section="essais"]')
         expect(essais.locator('[data-bouton-base]')).to_have_text(
-            ["Lancer l'essai total"]
+            ["Lancer l'essai total", "Essayer l'atelier vidéo"]
         )
         expect(essais.locator('[data-essais="etat"]')).to_have_text(
             'Aucun essai pour l’instant.'

@@ -3108,7 +3108,11 @@ jour d'abord. Le monteur l'a dit dans un ticket de demande, avec la
 raison de Docker, sans dépenser la voix. Le bouton « Préparer l'atelier
 vidéo » de la première version est retiré : rattaché à une étape, il
 n'était affiché nulle part, et le premier montage construit l'image
-lui-même.
+lui-même. À sa place, Clem a demandé un bouton sur la page Système, là où
+étaient les essais : « Essayer l'atelier vidéo » fait une vidéo de bout
+en bout sur le business d'essai dont le produit est en vente (la
+Calculatrice de l'essai total). C'est un second bouton à côté de
+« Lancer l'essai total », que Q99 voulait seul.
 
 ### Q125 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
 

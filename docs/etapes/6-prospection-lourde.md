@@ -224,8 +224,10 @@ Serge monte des vidéos verticales d'une trentaine de secondes sur un
 produit, pour TikTok et Instagram (décision Q124). Un humain les publie
 lui-même : Serge ne publie rien et ne pilote pas ces sites. Aujourd'hui
 une vidéo se demande par le bouton « Faire une vidéo pour ce business »
-de la fiche d'un business (avec une consigne facultative) ; la branche
-B2C les demandera elle-même.
+de la fiche d'un business (avec une consigne facultative), ou, pour un
+essai de bout en bout, par « Essayer l'atelier vidéo » sur la page
+Système, qui prend le business d'essai dont le produit est en vente ; la
+branche B2C les demandera elle-même.
 
 1. **« Écrire une vidéo »** écrit l'angle, l'accroche, le texte que la
    voix dira (70 à 95 mots), ce qu'on voit à chaque phrase, la légende et

@@ -591,7 +591,8 @@ class EssaiTotalTests(unittest.TestCase):
         self._essai(FORMULAIRE)
         vue = project_essais(self.conn, {}, '')
         self.assertEqual(
-            [b['titre'] for b in vue['boutons']], ["Lancer l'essai total"]
+            [b['titre'] for b in vue['boutons']],
+            ["Lancer l'essai total", "Essayer l'atelier vidéo"],
         )
         essai = vue['essai']
         self.assertTrue(essai['en_cours'])
