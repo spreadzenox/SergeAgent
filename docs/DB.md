@@ -17,15 +17,15 @@ recrée jamais ensuite.
 1. **Les migrations** (`serge/db/migrate.py`). Chaque changement de
    structure est une fonction `apply_v0NN` (fichiers `serge/db/v0NN.py`).
    Serge applique celles qui manquent, dans l'ordre. Version actuelle :
-   **63**.
+   **66**.
    - Une base neuve saute directement à la version 7 (le socle,
-     `serge/db/schema.py`), puis applique 8, 9, … 63.
+     `serge/db/schema.py`), puis applique 8, 9, … 66.
    - Une base **plus récente** que le code refuse de démarrer
      (`MigrateError`). Revenir à un ancien commit ne défait pas une
      migration.
-2. **Le remplissage de départ** : les 8 étapes, les canaux, les
-   capacités déclarées par le code, puis le pipeline de départ
-   (`config/pipeline.yaml` : files, outils, invocations, règles
+2. **Le remplissage de départ** : les canaux, les capacités déclarées
+   par le code, puis le pipeline de départ (`config/pipeline.yaml` : les
+   pipelines et leurs étapes, files, outils, invocations, règles
    d'écriture, liens, déclencheurs).
 3. **Le calcul des empreintes** du code de chaque objet
    (`serge/objet_sha.py`).
@@ -105,7 +105,7 @@ catalogue et la mécanique.
 
 | Table | Contenu |
 |---|---|
-| `ventures` | Les business, de leur découverte à leur fermeture. Colonne `lifecycle` : le statut (`TEST` : le business bidon de l'ancien bouton « Lancer un essai », retiré au lot 12 ; `PRODUCT_BUILDING` : son produit fini est en construction, puis `PRODUCT_READY` : en vente sur son domaine, étape 5, lot 10). Fiche : `name`, `description`, `observations`, `sellable_offer`, `family` (sa famille de business), `choice_reason` (pourquoi il a été choisi pour un test). `trial` (version 52, décisions Q98 et Q99) : 1 pour un business d'essai, celui de l'essai total ; il suit le pipeline dans le couloir d'essai, ne prend aucune place, et les vraies invocations ne le voient pas. Les statuts du lot 12 : `SMOKE_RUNNING` (test léger en cours, jusqu'à ce qu'il soit mesuré), `SMOKE_DONE` (test fini et retenu), `PARKED` (mis de côté par le choix du principal), `FULL_RUNNING` (prospection lourde) ; `smoke_ended_at` : la fin de son test. `dedup_key` sert à écarter les doublons. `validate_drafts` = 1 : chaque brouillon de ce business attend la validation d'un humain (version 39, décision Q85). |
+| `ventures` | Les business, de leur découverte à leur fermeture. Colonne `lifecycle` : le statut (`TEST` : le business bidon de l'ancien bouton « Lancer un essai », retiré au lot 12 ; `PRODUCT_BUILDING` : son produit fini est en construction, puis `PRODUCT_READY` : en vente sur son domaine, étape 5, lot 10). Fiche : `name`, `description`, `observations`, `sellable_offer`, `family` (sa famille de business), `choice_reason` (pourquoi il a été choisi pour un test). `trial` (version 52, décisions Q98 et Q99) : 1 pour un business d'essai, celui de l'essai total ; il suit le pipeline dans le couloir d'essai, ne prend aucune place, et les vraies invocations ne le voient pas. Les statuts du lot 12 : `SMOKE_RUNNING` (test léger en cours, jusqu'à ce qu'il soit mesuré), `SMOKE_DONE` (test fini et retenu), `PARKED` (mis de côté par le choix du principal), `FULL_RUNNING` (prospection lourde) ; `smoke_ended_at` : la fin de son test. `dedup_key` sert à écarter les doublons. `validate_drafts` = 1 : chaque brouillon de ce business attend la validation d'un humain (version 39, décision Q85). `pipeline_id` (version 66, décision Q131) : son pipeline, `b2b` ou `b2c` ; une tâche d'une étape du B2C ne voit et n'écrit que des business du B2C, et inversement. Les idées du B2C ont leurs propres statuts, pour ne jamais prendre une place du B2B ni réveiller ses déclencheurs : `B2C_CANDIDATE` (candidate), `B2C_SELECTED` (choisie pour un test), `B2C_STOPPED` (arrêtée par un humain). |
 | `venture_sources` | Les pages qui prouvent le besoin derrière un business. |
 | `campaigns` | Les campagnes : un business, une phase (`phase` : `smoke`, le test léger, ou `full`, la prospection lourde) et un canal. `state` : `DRAFT`, `READY`, `RUNNING`, puis `FINISHED` ou `CANCELLED`, avec la raison (`end_reason`). `n_target` et `n_week` : ses prospects visés, au total et par semaine ; `target` et `angle` : sa cible et son angle ; `started_at`, `planned_end_at` : son début, la fin prévue d'un test ; `dry_searches`, `found_at_search` : ses recherches de prospects restées vides (version 53, lot 12). Ses prospects sont les contacts qui ont un premier message dans cette campagne (`touches.campaign_id`). |
 | `test_reports` | Le compte rendu d'un test léger (version 53) : prospects contactés, réponses, points, dépense, points par euro, le détail (`figures`), le verdict (`retenu` ou `non_retenu`, avec `verdict_reason`) et le bilan (`summary`). |
@@ -133,6 +133,8 @@ catalogue et la mécanique.
 | `listen_docs` | Les pages gardées par l'étape 1 : adresse, titre, aperçu (jamais le texte entier), source (`web` ou `rss`), flux (`feed_id`), cycle où elle a été triée (`cycle_id`), étiquette de tri (`label` : vide, `besoin_nouveau`, `bruit`, `enrichit`, `preuve`). `trial` (version 53) : 1 pour une page lue par un essai ; elle n'est pas « déjà gardée » pour la vraie écoute. |
 | `listen_feeds` | Les flux RSS que Serge a choisis : adresse, titre, invocation qui l'a ajouté, actif ou coupé, dernière lecture. |
 | `listen_cycles` | Les cycles de l'étape 1 : texte de guidage, état (`OPEN`, `CLOSED`, `ABANDONED`), dates, et ce que « Choisir » a dit du cycle (`choice_note`). `trial` (version 53) : 1 pour le cycle d'écoute d'un essai. |
+| `b2c_cycles`, `b2c_pages`, `b2c_idea_sources` | La recherche d'idées du B2C (version 66, décision Q131), sur le modèle de `listen_cycles`, `listen_docs` et `venture_sources` : un cycle avec l'idée qu'un humain suggère (`guide`), les pages qu'il garde (adresse, titre, aperçu, étiquette de tri), et les pages qui prouvent le besoin d'une idée. |
+| `b2c_ideas` | La fiche d'une idée du B2C, une par business (version 66, décision Q131) : pour qui (`audience`), le prix habituel du service (`usual_price`) et celui de Serge (`serge_price`), ce qu'une vidéo de trente secondes montrerait (`video_pitch`), l'action qui compte comme « utiliser le produit » (`usage_action`) et le cycle qui l'a formulée. Exemple : « des locataires », « 150 € chez un avocat », « 9 € », « on colle son bail, les clauses illégales s'allument », « une analyse de bail lancée ». |
 | `tickets` | Les décisions à prendre par Julien et Clem. `tickets.trial` (version 53) : 1 pour un ticket ouvert par une tâche d'essai ; `tickets.task_id` : la tâche qui l'a ouvert. La réponse à un ticket (`ticket_answers`) garde la marque `trial`. La table `ticket_items` (les lignes d'un ticket à trancher une par une) est retirée à la version 54 : aucun ticket n'en a jamais eu. |
 | `ticket_types` | Les types de tickets, remplis depuis `config/ticket-types.yaml` (seulement les types nouveaux) : leur délai avant expiration (`expiry_minutes`, vide : jamais), la décision annoncée à l'expiration et leurs boutons, réglables dans Mission Control ; le reste de la déclaration dans `spec_json` (version 38, décision Q85). Un type listé dans la section `deleted` du fichier est effacé de la base au démarrage (décision Q102). |
 | `discord_admins` | Les administrateurs Discord de Serge, par leur identifiant : chaque ticket les mentionne, et eux seuls peuvent le trancher sur Discord. Ajoutés dans Mission Control ; le premier vient une fois du fichier d'instance (version 38, décision Q86). |
@@ -171,7 +173,7 @@ est déjà en base. Chaque table est expliquée dans
 
 | Table | Contenu |
 |---|---|
-| `pipeline_steps` | Les 8 étapes : titre, texte d'explication, rang dans la chaîne, interrupteur. |
+| `pipelines`, `pipeline_steps` | Les pipelines (`b2b`, `b2c`, version 66, décision Q131) : titre, ordre, interrupteur ; un pipeline coupé coupe toutes ses étapes. Les étapes de chaque pipeline (8 pour le B2B, 6 pour le B2C) : leur pipeline, titre, textes d'explication, icône (`icon`), rang dans la chaîne de leur pipeline, interrupteur. Remplies par `config/pipeline.yaml` (sections `pipelines` et `steps`) sans écraser un texte ni un interrupteur ; le code ne connaît le nom d'aucune étape. |
 | `capabilities`, `capability_params` | Ce que le code sait faire, déclaré par le code au démarrage. `acts_outside` = 1 : la capacité agit hors de Serge (envoyer un message) et enregistre son état pendant la tâche, pour ne jamais agir deux fois (version 35). |
 | `tools` | Les outils : une capacité réglée pour un usage précis (`capability_id`). `montre_partout = 1` : appelable par toutes les invocations LLM. |
 | `tool_db_*` | Pour chaque outil de lecture de la base : tables, colonnes, filtres, jointures (toujours faites) et paramètres autorisés. Le modèle n'écrit jamais de SQL. |

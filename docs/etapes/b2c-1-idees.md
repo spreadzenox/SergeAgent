@@ -1,0 +1,75 @@
+# B2C, étape 1 — Idées pour particuliers
+
+Identifiant : `b2c_research` (pipeline `b2c`).
+
+**Rôle.** Trouver ce dont des particuliers se plaignent (un service trop
+cher, trop lent, ou réservé à ceux qui en ont les moyens), en tirer des
+idées de petits produits web, et choisir celles à tester.
+
+**Entrée.** L'idée qu'un humain suggère (facultative). Les idées B2C déjà
+connues.
+
+**Sortie.** Des idées choisies pour un test (statut `B2C_SELECTED`), avec
+leur fiche et les pages qui prouvent le besoin.
+
+---
+
+## Aujourd'hui
+
+**L'étape est en base depuis le lot 17** (30 novembre 2026, décision
+Q131). Elle reprend la chaîne de l'étape 1 du B2B
+([`1-pre-prospection.md`](1-pre-prospection.md)), avec ses propres tables
+(`b2c_cycles`, `b2c_pages`, `b2c_ideas`, `b2c_idea_sources`) et ses propres
+consignes. Elle n'est pas encore essayée sur le serveur.
+
+1. **Ouvrir un cycle de recherche B2C** (sans LLM) part du bouton
+   « Lancer un cycle B2C », sur la page Écoute. Le champ du bouton reçoit
+   l'idée qu'un humain suggère à Serge ; Serge part d'elle. Exemple :
+   « relire un bail ». Le bouton est grisé si un cycle B2C est déjà ouvert,
+   ou si les deux places de test B2C sont prises.
+2. **Explorer le web pour des particuliers** (niveau moyen) cherche des
+   besoins concrets de particuliers, en France d'abord : des plaintes, des
+   questions sur des forums, des avis négatifs sur un service, les tarifs
+   d'un professionnel. Elle préfère les besoins dont la solution se montre
+   sur un écran de téléphone. Elle ne lit qu'un aperçu des pages, en garde
+   30 au plus, et peut confier une fouille de Reddit, d'Instagram ou de X.
+3. **Trier les pages B2C** (niveau rapide, par paquets de 20) : une page
+   enrichit une idée connue, montre un besoin nouveau, ou c'est du bruit.
+4. **Formuler des idées B2C A**, puis **B** (niveau intelligent) : chacune
+   lit les pages « besoin nouveau » et écrit au plus 3 idées. Une fiche
+   d'idée dit : ce que fait le produit, pour qui, le prix habituel du
+   service et celui de Serge, ce qu'une vidéo de trente secondes
+   montrerait à l'écran, l'action qui compte comme « utiliser le
+   produit », et les pages qui prouvent le besoin. Exemple : « Mon bail en
+   clair », pour des locataires, 150 € chez un avocat contre 9 €, « on
+   colle son bail, les clauses illégales s'allument en rouge », « une
+   analyse de bail lancée ».
+5. **Choisir les idées B2C à tester** (niveau moyen) en prend au plus
+   autant qu'il reste de places, d'après la force des preuves, ce qui se
+   montre en vidéo, un petit produit gratuit faisable vite, l'écart de
+   prix et la légalité ; puis le cycle est fermé.
+
+Deux boutons de plus : « Abandonner le cycle B2C en cours » (page Écoute),
+et « Arrêter cette idée B2C », sur la fiche d'une idée : elle passe à
+`B2C_STOPPED` et libère sa place. Serge n'arrête jamais une idée lui-même.
+
+**Ce qui la sépare du B2B.** Ses tâches ne voient et n'écrivent que des
+business du B2C : « Choisir » ne voit jamais un business du B2B, et une
+idée du B2C n'est pas le doublon d'un business du B2B. Ses statuts sont à
+part : une idée n'occupe jamais une place du B2B, et ne passe jamais par
+`KILLED`, qui relancerait le cycle et le choix du principal du B2B.
+
+### Ce qui manque
+
+- Rien ne suit le choix : le petit produit gratuit (étape 2) n'est pas
+  construit. Une fois les deux places prises, il faut arrêter une idée
+  pour relancer un cycle.
+- Pas de flux RSS, ni d'oubli des vieilles pages, comme le fait le B2B.
+- Le cycle ne repart pas tout seul quand une place se libère.
+
+---
+
+## Décidé
+
+Décision Q131 (Clem, 28 et 30 novembre 2026). Un humain peut suggérer une
+idée, comme pour le B2B. Deux places de test B2C, à côté de celles du B2B.

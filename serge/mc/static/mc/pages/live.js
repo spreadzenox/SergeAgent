@@ -41,7 +41,7 @@ function renderHero(main, payload, sig, store) {
   if (running) {
     headline.textContent =
       `En cours : ${verbe(running.kind)}`
-      + ` (${nomVenture(store, running.venture_id)})`
+      + ` (${nomVenture(running)})`
       + (running.since ? ` — ${depuis(running.since)}.` : '.');
   } else if (payload.ready > 0) {
     headline.textContent = `${payload.ready} prêts, en attente de traitement.`;
@@ -174,16 +174,12 @@ function renderUrgents(main, payload, sig) {
   main.querySelector('[data-section="urgents"]').dataset.sig = sig;
 }
 
-function nomVenture(store, id) {
-  if (!id) {
-    return 'sans venture';
+// Le business d'une tâche et son pipeline : « Calculatrice · B2C ».
+function nomVenture(tache) {
+  if (tache.quoi) {
+    return tache.quoi;
   }
-  const env = store.get('business');
-  const v = env && env.payload ? env.payload.venture : null;
-  if (v && v.id === id) {
-    return v.nom;
-  }
-  return id;
+  return tache.venture_id || 'sans venture';
 }
 
 function renderFile(main, payload, sig, store) {
@@ -194,7 +190,7 @@ function renderFile(main, payload, sig, store) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'clic-ligne';
-    btn.textContent = `${verbe(item.kind)} (${nomVenture(store, item.venture_id)})`;
+    btn.textContent = `${verbe(item.kind)} (${nomVenture(item)})`;
     btn.addEventListener('click', () => allerObjet('task', item.id));
     node.append(btn);
     return node;
@@ -308,6 +304,7 @@ function renderPensee(main, io) {
   }
   titre.textContent = io.sortie ? 'Dernière réflexion' : 'En train d’écrire';
   lignePensee(fil, 'Invocation', io.jugement, 'llm', io.point);
+  lignePensee(fil, 'Pipeline', io.pipeline);
   lignePensee(fil, 'Étape', io.etape_titre, 'etape', io.etape);
   lignePensee(fil, 'Tâche', io.tache, 'task', io.tache_id);
   lignePensee(fil, 'Venture', io.venture, 'venture', io.venture_id);

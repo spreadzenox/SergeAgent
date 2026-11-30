@@ -1,4 +1,4 @@
-// Coupe-circuits En direct : Serge, étapes, files, invocations.
+// Coupe-circuits En direct : Serge, pipelines, étapes, files, invocations.
 import {confirmModal, toast} from '../components.js';
 import {patchSection} from '../patch.js';
 import {fetchState} from '../sse.js';
@@ -51,9 +51,18 @@ export function renderCoupes(main, payload, sig) {
       bouton('btn-kill-serge', texte, 'serge', '', marche),
     );
   }
+  const slotPipelines = main.querySelector('[data-coupes="pipelines"]');
+  if (slotPipelines) {
+    remplirRang(slotPipelines, payload.pipelines || [], 'pipeline');
+  }
   const slotEtapes = main.querySelector('[data-coupes="etapes"]');
   if (slotEtapes) {
-    remplirRang(slotEtapes, payload.etapes || [], 'etape');
+    // Chaque étape dit son pipeline : « Couper B2C · Idées pour particuliers ».
+    const noms = Object.fromEntries((payload.pipelines || []).map((p) => [p.id, p.titre]));
+    const etapes = (payload.etapes || []).map((e) => (
+      noms[e.pipeline] ? {...e, titre: `${noms[e.pipeline]} · ${e.titre || e.id}`} : e
+    ));
+    remplirRang(slotEtapes, etapes, 'etape');
   }
   const slotFiles = main.querySelector('[data-coupes="files"]');
   if (slotFiles) {

@@ -92,7 +92,9 @@
 </section>
 <section class="panneau rail-coupes-fin">
 <h2>Coupe-circuits du pipe</h2>
-<p class="legende-coupes">Une étape coupée laisse ses tâches en attente. Une file coupée ne prend plus de tâche. Une invocation éteinte ne tourne plus nulle part.</p>
+<p class="legende-coupes">Un pipeline coupé (le B2B, le B2C) coupe toutes ses étapes. Une étape coupée laisse ses tâches en attente. Une file coupée ne prend plus de tâche. Une invocation éteinte ne tourne plus nulle part.</p>
+<h3>Pipelines</h3>
+<div class="rang-kill rang-kill-etapes" data-coupes="pipelines"></div>
 <h3>Étapes</h3>
 <div class="rang-kill rang-kill-etapes" data-coupes="etapes"></div>
 <h3>Files</h3>
@@ -103,7 +105,7 @@
 </template>
 <template id="page-ecoute">
 <section class="panneau" data-section="ecoute" data-sig="">
-<h2>Écoute</h2>
+<h2>Écoute B2B : des idées pour des entreprises</h2>
 <p class="legende-policy">L’étape 1, telle qu’elle est décrite en base : chaque bouton lance l’invocation de son déclencheur, avec les champs remplis ici. Un bouton reste grisé tant qu’un quota dont il dépend est plein.</p>
 <div data-ecoute="boutons"></div>
 <h3>Le dernier cycle</h3>
@@ -113,6 +115,13 @@
 <p class="legende-policy">Serge choisit ses flux lui-même ; on peut en couper un qui ne ramène que du bruit.</p>
 <div data-ecoute="flux"></div>
 <h3>Invocations de l’étape</h3><ul data-ecoute="invocations"></ul>
+<h2>Écoute B2C : des idées pour des particuliers</h2>
+<p class="legende-policy">L’étape 1 du B2C : Serge cherche ce dont des particuliers se plaignent, un service trop cher ou trop lent. Pour lui suggérer une idée, écris-la dans le champ de « Lancer un cycle B2C » : il part d’elle. Le B2C a ses propres places de test, à côté de celles du B2B.</p>
+<div data-ecoute="b2c-boutons"></div>
+<h3>Le dernier cycle B2C</h3>
+<div data-ecoute="b2c-cycle"><p>Aucun cycle.</p></div>
+<h3>Idées B2C candidates et choisies</h3><ul data-ecoute="b2c-candidates"></ul>
+<h3>Invocations de l’étape</h3><ul data-ecoute="b2c-invocations"></ul>
 </section>
 </template>
 <template id="page-pipeline">
@@ -205,10 +214,7 @@
 <template id="page-carte">
 <section class="carte-page" data-section="carte" data-sig="">
 <header class="carte-barre">
-<div class="carte-onglets" role="tablist" aria-label="Quelle partie du pipeline">
-<button type="button" role="tab" data-onglet="principal" aria-selected="true">Pipeline principal</button>
-<button type="button" role="tab" data-onglet="essais" aria-selected="false">Essais et boutons</button>
-</div>
+<div class="carte-onglets" role="tablist" aria-label="Quelle partie du pipeline"></div>
 <label class="carte-recherche">Chercher <input type="search" data-carte="chercher" placeholder="une invocation, une table"></label>
 <span class="carte-trouvees" data-carte="trouvees"></span>
 <div class="carte-zoom">

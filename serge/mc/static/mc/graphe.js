@@ -2,17 +2,6 @@
 import {icone} from './icones.js';
 import {TYPES_OBJET, allerObjet} from './libelles.js';
 
-const EPINE_X = {
-  pre_prospection: 0.06,
-  conception_poc: 0.18,
-  prospection_light: 0.31,
-  choix_venture: 0.44,
-  build_venture: 0.56,
-  prospection_lourde: 0.69,
-  collect_feedback: 0.82,
-  caisse: 0.94,
-};
-
 const ORBITE_POS = {
   sqlite: [0.12, 0.18],
   scheduler: [0.30, 0.16],
@@ -24,16 +13,25 @@ const ORBITE_POS = {
   stripe: [0.88, 0.84],
 };
 
+// Où chaque orbite se rattache le long de la chaîne dessinée (0 : la
+// première étape, 1 : la dernière), quel que soit le pipeline montré.
 const ORBITE_LIEN = {
-  sqlite: 'pre_prospection',
-  scheduler: 'choix_venture',
-  mail: 'prospection_lourde',
-  discord: 'prospection_lourde',
-  voix: 'prospection_lourde',
-  memoire: 'collect_feedback',
-  policy: 'prospection_light',
-  stripe: 'caisse',
+  sqlite: 0,
+  scheduler: 0.45,
+  mail: 0.7,
+  discord: 0.7,
+  voix: 0.7,
+  memoire: 0.85,
+  policy: 0.3,
+  stripe: 1,
 };
+
+// La place d'une étape par défaut, tant que sa case n'est pas posée : les
+// étapes sont réparties de gauche à droite, dans l'ordre de la chaîne.
+function placeParDefaut(epine, id) {
+  const i = epine.findIndex((n) => n.id === id);
+  return i < 0 ? 0.5 : (i + 0.5) / epine.length;
+}
 
 function el(tag, classe, texte) {
   const node = document.createElement(tag);
@@ -149,7 +147,7 @@ function ligne(ctx, x0, y0, x1, y1, couleur, largeur, alpha) {
   ctx.globalAlpha = 1;
 }
 
-export function dessineAretes(canvas, flux, t) {
+export function dessineAretes(canvas, flux, t, epine = []) {
   const ctx = canvas.getContext('2d');
   const {width, height} = canvas;
   ctx.clearRect(0, 0, width, height);
@@ -161,8 +159,8 @@ export function dessineAretes(canvas, flux, t) {
       (r.top + r.height / 2 - box.top) / box.height * height]];
   }));
   flux.forEach((f, i) => {
-    const [x0, y0] = positions.get(f.de) || [(EPINE_X[f.de] || 0.1) * width, midY];
-    const [x1, y1] = positions.get(f.vers) || [(EPINE_X[f.vers] || 0.9) * width, midY];
+    const [x0, y0] = positions.get(f.de) || [placeParDefaut(epine, f.de) * width, midY];
+    const [x1, y1] = positions.get(f.vers) || [placeParDefaut(epine, f.vers) * width, midY];
     ligne(ctx, x0, y0, x1, y1, '#35e0ff', 1.6, 0.25 + Math.min(0.55, (f.debit || 0) / 20));
     const phase = (t / 800 + i * 0.2) % 1;
     const px = x0 + (x1 - x0) * phase;
@@ -174,9 +172,10 @@ export function dessineAretes(canvas, flux, t) {
     ctx.globalAlpha = 1;
   });
   Object.entries(ORBITE_POS).forEach(([id, xy], i) => {
-    const cible = ORBITE_LIEN[id];
+    const rang = epine.length ? Math.round((ORBITE_LIEN[id] ?? 0.5) * (epine.length - 1)) : -1;
+    const cible = rang >= 0 ? epine[rang].id : '';
     const [x0, y0] = positions.get(id) || [xy[0] * width, xy[1] * height];
-    const [x1, y1] = positions.get(cible) || [(EPINE_X[cible] || 0.5) * width, midY];
+    const [x1, y1] = positions.get(cible) || [placeParDefaut(epine, cible) * width, midY];
     ligne(ctx, x0, y0, x1, y1, '#58a6ff', 1, 0.12);
     const phase = (t / 1400 + i * 0.13) % 1;
     ctx.beginPath();
@@ -227,7 +226,7 @@ export function monterGraphe(main, getPayload, stoppers) {
       btn.type = 'button';
       btn.className = 'noeud';
       btn.dataset.id = n.id;
-      const ic = icone(n.id, 16);
+      const ic = icone(n.icone || n.id, 16);
       const span = document.createElement('span');
       span.textContent = n.titre || n.id;
       btn.append(ic, span);
@@ -279,7 +278,7 @@ export function monterGraphe(main, getPayload, stoppers) {
       host.append(btn);
     });
     if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      requestAnimationFrame(() => { syncCanvas(); dessineAretes(canvas, payload().flux || [], 0); });
+      requestAnimationFrame(() => { syncCanvas(); dessineAretes(canvas, payload().flux || [], 0, payload().epine || []); });
     }
     if (lockId) {
       const et = (p.epine || []).find((n) => n.id === lockId);
@@ -333,7 +332,7 @@ export function monterGraphe(main, getPayload, stoppers) {
     }
     syncCanvas();
     const p = payload();
-    dessineAretes(canvas, p.flux || [], t);
+    dessineAretes(canvas, p.flux || [], t, p.epine || []);
     if (tw && p.io && p.io.sortie) {
       const full = String(p.io.sortie);
       const n = Math.min(full.length, 8 + Math.floor(t / 40));
@@ -344,7 +343,7 @@ export function monterGraphe(main, getPayload, stoppers) {
     frame = requestAnimationFrame(loop);
   }
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    dessineAretes(canvas, payload().flux || [], 0);
+    dessineAretes(canvas, payload().flux || [], 0, payload().epine || []);
   } else {
     frame = requestAnimationFrame(loop);
   }

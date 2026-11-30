@@ -8,8 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from serge.coupe_circuit import heartbeat_marche
-from serge.etape_fiches import fiche_etape
-from serge.etapes import ETAPE_IDS, etats_etapes
+from serge.etapes import etats_etapes, fiche_etape
 from serge.mc.libelles import ORBITES, phrase_noyau, phrase_recit
 from serge.mc.proj_etape import invocations_chaudes, lister_invocations
 from serge.mc.proj_outils import chiffres_conversations
@@ -20,6 +19,12 @@ from serge.tickets.lifecycle import OPENISH
 def _count(conn: sqlite3.Connection, sql: str, args: tuple = ()) -> int:
     row = conn.execute(sql, args).fetchone()
     return int(row[0]) if row else 0
+
+
+def _etape_de(conn: sqlite3.Connection, sql: str, args: tuple = ()) -> str:
+    """L'étape que rend la requête, ou ``''``."""
+    row = conn.execute(sql, args).fetchone()
+    return str(row[0] or '') if row else ''
 
 
 def _nom_venture(conn: sqlite3.Connection, ident: str) -> str:
@@ -35,7 +40,13 @@ def _tache_recente(conn: sqlite3.Connection) -> Any:
     """La tâche en cours, sinon la dernière finie."""
     return conn.execute(
         'SELECT t.id, t.invocation_id, t.status, i.title, i.step_id,'
-        " i.prompt, COALESCE(p.value, '') FROM tasks t"
+        " i.prompt, COALESCE(p.value, ''),"
+        # Son pipeline : celui de l'étape, sinon celui du business.
+        " (SELECT COALESCE(MAX(pl.title), '') FROM pipelines pl WHERE"
+        ' pl.id=COALESCE((SELECT pipeline_id FROM pipeline_steps'
+        ' WHERE id=i.step_id), (SELECT pipeline_id FROM ventures'
+        ' WHERE id=p.value)))'
+        ' FROM tasks t'
         ' LEFT JOIN invocations i ON i.id=t.invocation_id'
         " LEFT JOIN task_params p ON p.task_id=t.id AND p.name='venture_id'"
         " WHERE t.status IN ('running', 'done', 'failed')"
@@ -62,6 +73,7 @@ def _pensee(conn: sqlite3.Connection) -> dict[str, Any] | None:
         'tache_id': str(row[0]),
         'venture_id': vid,
         'venture': _nom_venture(conn, vid),
+        'pipeline': str(row[7] or ''),
         'prompt': str(row[5] or '') if en_cours else '',
         'sortie': '' if en_cours else str(row[2]),
     }
@@ -93,24 +105,53 @@ def _flux(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return flux
 
 
+def _pipeline_montre(conn: sqlite3.Connection) -> dict[str, str]:
+    """Le pipeline que le schéma dessine : celui de la tâche en cours,
+    sinon le premier. Rend ``{id, titre}``."""
+    row = (
+        conn.execute(
+            'SELECT s.pipeline_id FROM tasks t'
+            ' JOIN invocations i ON i.id=t.invocation_id'
+            ' JOIN pipeline_steps s ON s.id=i.step_id'
+            " WHERE t.status='running' ORDER BY t.started_at DESC LIMIT 1"
+        ).fetchone()
+        or conn.execute(
+            'SELECT s.pipeline_id FROM pipeline_steps s'
+            ' LEFT JOIN pipelines p ON p.id=s.pipeline_id'
+            ' ORDER BY COALESCE(p.rang, 0), s.pipeline_id, s.rang LIMIT 1'
+        ).fetchone()
+    )
+    ident = str(row[0]) if row else ''
+    titre = conn.execute(
+        'SELECT title FROM pipelines WHERE id=?', (ident,)
+    ).fetchone()
+    return {'id': ident, 'titre': str(titre[0]) if titre else ident}
+
+
 def project_graphe(
     conn: sqlite3.Connection, policy: Mapping[str, Any], now: str
 ) -> dict[str, Any]:
-    """Carte live : les étapes et leurs invocations, orbites, liens, blocages."""
+    """Carte live : les étapes d'un pipeline et leurs invocations, orbites,
+    liens, blocages. Un seul pipeline est dessiné à la fois : celui où
+    Serge travaille."""
     _ = (policy, now)
     chauds = invocations_chaudes(conn)
-    etats = etats_etapes(conn)
+    montre = _pipeline_montre(conn)
+    etats = {
+        key: spec
+        for key, spec in etats_etapes(conn).items()
+        if spec['pipeline'] == montre['id']
+    }
     epine = []
     llm_nodes = []
     for key, spec in etats.items():
-        if key not in ETAPE_IDS:
-            continue
         fiche = fiche_etape(conn, key) or {}
         invs = lister_invocations(conn, key, chauds)
         epine.append(
             {
                 'id': key,
                 'titre': fiche.get('titre') or key,
+                'icone': fiche.get('icon') or '',
                 'pourquoi': fiche.get('pourquoi') or '',
                 'argent': fiche.get('argent') or '',
                 'objet': {'type': 'etape', 'id': key},
@@ -141,28 +182,50 @@ def project_graphe(
         "SELECT COUNT(*) FROM events WHERE type='guard'"
         " AND payload_json LIKE '%false%'",
     )
+    # Un blocage se pose sur l'étape de la tâche en cause : celle qui a
+    # ouvert le dernier ticket « guichet », la dernière en échec.
     blocages = []
     if urgents:
         blocages.append(
             {
-                'noeud': 'prospection_lourde',
+                'noeud': _etape_de(
+                    conn,
+                    'SELECT i.step_id FROM tickets k'
+                    ' JOIN tasks t ON t.id=k.task_id'
+                    ' JOIN invocations i ON i.id=t.invocation_id'
+                    f" WHERE k.state IN ({placeholders}) AND k.type='GUICHET'"
+                    ' ORDER BY k.created_at DESC LIMIT 1',
+                    tuple(sorted(OPENISH)),
+                ),
                 'verbe': 'attend une décision humaine',
             }
         )
     if failed:
         blocages.append(
-            {'noeud': 'prospection_light', 'verbe': 'une tâche a échoué'}
+            {
+                'noeud': _etape_de(
+                    conn,
+                    'SELECT i.step_id FROM tasks t'
+                    ' JOIN invocations i ON i.id=t.invocation_id'
+                    " WHERE t.status='failed'"
+                    ' ORDER BY t.finished_at DESC LIMIT 1',
+                ),
+                'verbe': 'une tâche a échoué',
+            }
         )
     if deny:
         blocages.append({'noeud': 'policy', 'verbe': 'un garde-fou a refusé'})
     return {
+        'pipeline': montre,
         'epine': epine,
         'orbites': [
             {'id': key, **val, 'objet': {'type': key, 'id': key}}
             for key, val in ORBITES.items()
         ],
         'llm': llm_nodes,
-        'flux': _flux(conn),
+        'flux': [
+            f for f in _flux(conn) if f['de'] in etats and f['vers'] in etats
+        ],
         'blocages': blocages,
         'io': _pensee(conn),
     }

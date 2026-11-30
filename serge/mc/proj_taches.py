@@ -23,16 +23,18 @@ from serge.mc.proj_reponse import cadres_reponse
 from serge.mc.proj_trace import cadres_journal
 from serge.policy_store import policy_en_vigueur
 
-# id, titre, business, depuis, file, état, priorité, pas avant, créée,
-# essais, nom du business, invocation allumée, invocation supprimée le,
-# étape allumée, sorte d'invocation
+# id, titre, business, depuis, file, état, priorité, pas avant, créée, essais,
+# nom du business, invocation allumée et supprimée le, étape allumée, sorte
+# d'invocation, pipeline (de l'étape, sinon du business)
 _SELECT = (
     "SELECT t.id, COALESCE(NULLIF(i.title, ''), t.invocation_id),"
     " COALESCE(p.value, ''), t.started_at, t.queue_id, t.status,"
     ' t.priority, t.not_before, t.created_at, t.attempts,'
     " COALESCE(v.name, ''), COALESCE(i.enabled, 0),"
     " COALESCE(i.deleted_at, 'absente'), COALESCE(s.enabled, 1),"
-    " COALESCE(i.type, '')"
+    " COALESCE(i.type, ''),"
+    " (SELECT COALESCE(MAX(pl.title), '') FROM pipelines pl"
+    ' WHERE pl.id=COALESCE(s.pipeline_id, v.pipeline_id))'
     ' FROM tasks t LEFT JOIN invocations i ON i.id=t.invocation_id'
     ' LEFT JOIN pipeline_steps s ON s.id=i.step_id'
     " LEFT JOIN task_params p ON p.task_id=t.id AND p.name='venture_id'"
@@ -61,6 +63,12 @@ def _bloquee(row: Any, plafond: str = '') -> str:
     return ''
 
 
+def business_de_tache(row: Any) -> str:
+    """Son business et son pipeline : « Calculatrice · B2C », ou « B2C »."""
+    nom, pipeline = str(row[10] or row[2] or ''), str(row[15] or '')
+    return ' · '.join(x for x in (nom, pipeline) if x)
+
+
 def _resume(row: Any) -> dict[str, Any]:
     return {
         'id': str(row[0]),
@@ -68,6 +76,7 @@ def _resume(row: Any) -> dict[str, Any]:
         'venture_id': str(row[2]),
         'since': str(row[3] or ''),
         'file': str(row[4]),
+        'quoi': business_de_tache(row),
     }
 
 
@@ -238,7 +247,7 @@ def project_file_detail(conn: sqlite3.Connection, now: str) -> dict[str, Any]:
                     str(row[4]),
                     etat,
                     str(row[6]),
-                    str(row[10] or row[2] or '—'),
+                    business_de_tache(row) or '—',
                     pause if pause > now else '—',
                     str(row[8] or '—'),
                     str(row[9]),
@@ -336,8 +345,7 @@ def fiche_tache(conn: sqlite3.Connection, ident: str) -> dict[str, Any] | None:
         ' WHERE ti.task_id=? ORDER BY it.position',
         (ident,),
     ).fetchall()
-    # L'essentiel d'abord : ce qu'elle est, comment elle a fini, ce qui
-    # l'a lancée, quand ; la file et la priorité viennent après.
+    # L'essentiel d'abord ; la file et la priorité viennent après.
     champs = [
         ('Invocation', titre),
         ('État', ETATS_TACHE.get(row['status'], row['status'])),

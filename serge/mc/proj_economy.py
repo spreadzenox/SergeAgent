@@ -32,7 +32,8 @@ def project_entonnoir(
     _ = (policy, now)
     # Un business d'essai n'est ni compté ni comparé avec les vrais (Q99).
     v_rows = conn.execute(
-        'SELECT id, name, lifecycle FROM ventures WHERE trial=0'
+        'SELECT id, name, lifecycle, (SELECT title FROM pipelines'
+        ' WHERE id=ventures.pipeline_id) FROM ventures WHERE trial=0'
         ' ORDER BY created_at'
     ).fetchall()
 
@@ -60,6 +61,7 @@ def project_entonnoir(
                 'id': vid,
                 'name': strip_ids(vname),
                 'lifecycle': vlife,
+                'pipeline': str(v[3] or ''),
                 'u1': u1,
                 'u2': u2,
                 'u3': u3,

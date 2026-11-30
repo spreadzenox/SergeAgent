@@ -8,15 +8,18 @@ invocations suivantes et les missions qu'elle confie. Rien n'est écrit
 ici à la main : une invocation, un lien ou un outil ajouté en base
 apparaît sur la carte au passage suivant du flux.
 
-Deux onglets, découpés par ce que disent les liens et les déclencheurs :
+Un onglet par pipeline (le B2B, le B2C : table ``pipelines``), puis celui
+des essais, découpés par ce que disent les liens et les déclencheurs :
 
-- **le pipeline principal** : les invocations des étapes, celles qu'une
-  horloge ou une écriture lance, et tout ce que leurs liens atteignent
-  (hors couloir d'essai). Une invocation qui ne sert qu'en mission y est
-  aussi, au bout de son trait ;
+- **un pipeline** : les invocations de ses étapes, et tout ce que leurs
+  liens atteignent (hors couloir d'essai). Le premier pipeline prend aussi
+  les invocations hors étape qu'une horloge ou une écriture lance, et
+  celles que rien ne lance (le code les appelle). Une invocation qui ne
+  sert qu'en mission y est aussi, au bout de son trait. Une invocation
+  hors étape que deux pipelines atteignent est sur les deux cartes ;
 - **les essais et les boutons** : les petites chaînes qu'un bouton lance
   à part (l'essai total, les essais des réseaux, les comptes web), et les
-  liens du couloir d'essai. Une invocation du pipeline principal qu'elles
+  liens du couloir d'essai. Une invocation d'un pipeline qu'elles
   rejoignent y est montrée en fantôme.
 
 Ce qu'une invocation écrit vient de ses règles d'écriture
@@ -47,13 +50,17 @@ from serge.mc.carte_plan import poser
 HORS_ETAPE = 'hors_etape'
 
 
-def _principal(
-    noeuds: Mapping[str, dict[str, Any]], liens: list[dict[str, Any]]
+def _du_pipeline(
+    noeuds: Mapping[str, dict[str, Any]],
+    liens: list[dict[str, Any]],
+    etapes: set[str],
+    premier: bool,
 ) -> set[str]:
-    """Les invocations qui tournent dans le pipeline principal : celles
-    des étapes, celles qu'une horloge ou une écriture lance, celles que
-    rien en base ne lance (le code les appelle), et tout ce que leurs
+    """Les invocations d'un pipeline : celles de ses étapes et, pour le
+    premier, celles hors étape qu'une horloge ou une écriture lance ou que
+    rien en base ne lance (le code les appelle) ; puis tout ce que leurs
     liens atteignent hors du couloir d'essai."""
+    toutes_etapes = {case['etape'] for case in noeuds.values()} - {''}
     arrivees = {lien['vers'] for lien in liens}
     en_mission = {
         outil['mission']
@@ -61,15 +68,19 @@ def _principal(
         for outil in case['outils']
         if outil['mission']
     }
+
+    def hors_etape_du_premier(ident: str, case: dict[str, Any]) -> bool:
+        if not premier or case['etape'] in toutes_etapes:
+            return False
+        return any(
+            d['sorte'] != 'bouton' and d['couloir'] != 'trial'
+            for d in case['lance']
+        ) or (not case['lance'] and ident not in arrivees | en_mission)
+
     racines = [
         ident
         for ident, case in noeuds.items()
-        if case['etape']
-        or any(
-            d['sorte'] != 'bouton' and d['couloir'] != 'trial'
-            for d in case['lance']
-        )
-        or (not case['lance'] and ident not in arrivees | en_mission)
+        if case['etape'] in etapes or hors_etape_du_premier(ident, case)
     ]
     dedans = set(racines)
     a_voir = list(racines)
@@ -93,7 +104,8 @@ def _essais(
 ) -> tuple[list[str], list[dict[str, Any]]]:
     """Les cases et les liens de l'onglet des essais : ce qu'un bouton
     lance à part, et les liens du couloir d'essai. La chaîne s'arrête où
-    elle rejoint le pipeline principal."""
+    elle rejoint un pipeline (``principal`` : les invocations de tous les
+    pipelines)."""
     dedans = [
         ident
         for ident, case in noeuds.items()
@@ -153,35 +165,24 @@ def _onglet(
     return {**plan, 'noeuds': list(cases.values()), 'liens': liens}
 
 
-def project_carte(
-    conn: sqlite3.Connection, policy: Mapping[str, Any], now: str
+def _onglet_pipeline(
+    conn: sqlite3.Connection,
+    pipeline: str,
+    noeuds: Mapping[str, dict[str, Any]],
+    liens: list[dict[str, Any]],
+    missions: list[dict[str, Any]],
+    dedans: set[str],
 ) -> dict[str, Any]:
-    """La carte du pipeline, en deux onglets.
-
-    Returns:
-        ``{principal, essais}``, chacun ``{bandes, noeuds, liens, largeur,
-        hauteur}``. Une case : son id, son titre, sa sorte, ce qui la
-        lance, ce qu'elle lit, ce qu'elle écrit, ses outils, et sa place
-        (``x, y, w, h, carte_y``). Un lien : ``de``, ``vers``, sa sorte
-        (``lien`` ou ``mission``), sa condition, son couloir.
-    """
-    _ = (policy, now)
-    tables = titres_des_tables(conn)
-    noeuds = invocations(conn)
-    declencheurs(conn, noeuds)
-    missions = outils(conn, noeuds, tables)
-    ecritures(conn, noeuds, tables)
-    liens = lire_liens(conn, noeuds)
-    principal = _principal(noeuds, liens)
-    # Le pipeline principal : ses invocations, plus celles qui n'y servent
-    # qu'en mission, au bout de leur trait.
-    en_mission = {
-        m['vers'] for m in missions if m['de'] in principal
-    } - principal
+    """La carte d'un pipeline : une bande par étape, dans l'ordre de sa
+    chaîne, puis « Hors étape »."""
+    # Ce qui ne sert au pipeline qu'en mission, au bout de son trait.
+    en_mission = {m['vers'] for m in missions if m['de'] in dedans} - dedans
     etapes = [
         (str(r[0]), str(r[1] or r[0]))
         for r in conn.execute(
-            'SELECT id, titre FROM pipeline_steps ORDER BY rang, id'
+            'SELECT id, titre FROM pipeline_steps WHERE pipeline_id=?'
+            ' ORDER BY rang, id',
+            (pipeline,),
         )
     ]
     # L'ordre de la base dans chaque bande : celui des lignes.
@@ -191,7 +192,7 @@ def project_carte(
             'id': etape,
             'titre': f'{numero}. {titre}',
             'noeuds': sorted(
-                (i for i in principal if noeuds[i]['etape'] == etape),
+                (i for i in dedans if noeuds[i]['etape'] == etape),
                 key=ordre.__getitem__,
             ),
         }
@@ -207,31 +208,42 @@ def project_carte(
             'noeuds': [
                 i
                 for i in noeuds
-                if (i in principal and noeuds[i]['etape'] not in connues)
+                if (i in dedans and noeuds[i]['etape'] not in connues)
                 or i in en_mission
             ],
         }
     )
-    dans_principal = principal | en_mission
-    liens_principaux = [
+    tout = dedans | en_mission
+    liens_du_pipeline = [
         lien
         for lien in [*liens, *missions]
         if lien.get('couloir') != 'trial'
-        and lien['de'] in dans_principal
-        and lien['vers'] in dans_principal
-        and (lien['sorte'] == 'mission' or lien['de'] in principal)
+        and lien['de'] in tout
+        and lien['vers'] in tout
+        and (lien['sorte'] == 'mission' or lien['de'] in dedans)
     ]
     cases = {
         i: {**noeuds[i], 'mission_seule': i in en_mission}
         for i in noeuds
-        if i in dans_principal
+        if i in tout
     }
-    essais, liens_essais = _essais(noeuds, liens, principal)
-    # Une case du pipeline principal qu'un essai rejoint : en fantôme,
-    # sans ses rangées (elles sont dans l'autre onglet).
+    return _onglet(bandes, cases, liens_du_pipeline)
+
+
+def _onglet_essais(
+    noeuds: Mapping[str, dict[str, Any]],
+    liens: list[dict[str, Any]],
+    pipelines: set[str],
+) -> dict[str, Any]:
+    """Les essais et les boutons : une bande par petite chaîne lancée par
+    un bouton, puis le couloir d'essai."""
+    essais, liens_essais = _essais(noeuds, liens, pipelines)
+    ordre = {ident: n for n, ident in enumerate(noeuds)}
+    # Une case d'un pipeline qu'un essai rejoint : en fantôme, sans ses
+    # rangées (elles sont dans l'onglet de son pipeline).
     cases_essais = {
         i: {**noeuds[i], 'fantome': True, 'lance': [], 'lit': [], 'ecrit': []}
-        if i in principal
+        if i in pipelines
         else {**noeuds[i], 'fantome': False}
         for i in sorted(essais, key=ordre.__getitem__)
     }
@@ -241,7 +253,7 @@ def project_carte(
         boutons = [
             d['titre']
             for i in chaine
-            if i not in principal
+            if i not in pipelines
             for d in noeuds[i]['lance']
             if d['sorte'] == 'bouton'
         ]
@@ -262,15 +274,56 @@ def project_carte(
                 'id': 'couloir',
                 'titre': 'Couloir d’essai',
                 'sous_titre': 'Les liens qui ne jouent que pendant un'
-                ' essai total, entre des invocations du pipeline'
-                ' principal.',
+                ' essai total, entre des invocations d’un pipeline.',
                 'noeuds': couloir,
             }
         )
-    return {
-        'principal': _onglet(bandes, cases, liens_principaux),
-        'essais': _onglet(bandes_essais, cases_essais, liens_essais),
-    }
+    return _onglet(bandes_essais, cases_essais, liens_essais)
+
+
+def project_carte(
+    conn: sqlite3.Connection, policy: Mapping[str, Any], now: str
+) -> dict[str, Any]:
+    """La carte : un onglet par pipeline, puis celui des essais.
+
+    Returns:
+        ``{onglets: [{id, titre}]}``, et chaque onglet sous son id :
+        ``{bandes, noeuds, liens, largeur, hauteur}``. Exemple : ``onglets`` vaut ``[{id: 'b2b',
+        titre: 'Pipeline B2B'}, {id: 'b2c', …}, {id: 'essais', …}]``. Une
+        case : son id, son titre, sa sorte, ce qui la lance, ce qu'elle
+        lit, ce qu'elle écrit, ses outils, et sa place (``x, y, w, h,
+        carte_y``). Un lien : ``de``, ``vers``, sa sorte (``lien`` ou
+        ``mission``), sa condition, son couloir.
+    """
+    _ = (policy, now)
+    tables = titres_des_tables(conn)
+    noeuds = invocations(conn)
+    declencheurs(conn, noeuds)
+    missions = outils(conn, noeuds, tables)
+    ecritures(conn, noeuds, tables)
+    liens = lire_liens(conn, noeuds)
+    carte: dict[str, Any] = {'onglets': []}
+    dans_un_pipeline: set[str] = set()
+    for rang, (ident, titre) in enumerate(
+        conn.execute('SELECT id, title FROM pipelines ORDER BY rang, id')
+    ):
+        etapes = {
+            str(r[0])
+            for r in conn.execute(
+                'SELECT id FROM pipeline_steps WHERE pipeline_id=?', (ident,)
+            )
+        }
+        dedans = _du_pipeline(noeuds, liens, etapes, premier=rang == 0)
+        dans_un_pipeline |= dedans
+        carte['onglets'].append(
+            {'id': str(ident), 'titre': f'Pipeline {titre or ident}'}
+        )
+        carte[str(ident)] = _onglet_pipeline(
+            conn, str(ident), noeuds, liens, missions, dedans
+        )
+    carte['onglets'].append({'id': 'essais', 'titre': 'Essais et boutons'})
+    carte['essais'] = _onglet_essais(noeuds, liens, dans_un_pipeline)
+    return carte
 
 
 def project_carte_etat(

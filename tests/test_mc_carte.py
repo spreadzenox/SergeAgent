@@ -4,12 +4,13 @@
 La carte est lue en base : chaque invocation avec ce qui la lance, les
 tables qu'elle lit et celles où elle écrit, ses outils, les liens vers les
 suivantes et les missions qu'elle confie ; et, à part, sa dernière
-exécution. Deux onglets : le pipeline principal, rangé par étape, et les
-essais et boutons, une bande par petite chaîne.
+exécution. Un onglet par pipeline (le B2B, le B2C), rangé par étape, puis
+les essais et boutons, une bande par petite chaîne.
 
 Scénarios :
 - le pipeline de départ : « Explorer le web » est à sa place, avec ses
   tables, ses outils et sa mission ; aucune case n'en chevauche une autre ;
+- le B2C a sa propre carte, rangée par ses étapes, sans rien du B2B ;
 - l'onglet des essais montre l'essai total et les boutons des réseaux, et
   en fantôme les invocations du pipeline principal qu'ils rejoignent ;
 - une invocation, un lien et une écriture ajoutés en base apparaissent sur
@@ -102,7 +103,7 @@ class CarteTests(unittest.TestCase):
         self.assertIs(PROJECTORS['carte'], project_carte)
 
     def test_le_pipeline_principal_range_par_etape(self) -> None:
-        principal = self._carte()['principal']
+        principal = self._carte()['b2b']
         self.assertEqual(
             [b['titre'] for b in principal['bandes']][:2],
             ['1. Pré-prospection', '2. Conception d’un PoC'],
@@ -172,6 +173,29 @@ class CarteTests(unittest.TestCase):
             self.assertIn(lien['vers'], ids)
             self.assertNotEqual(lien.get('couloir'), 'trial')
 
+    def test_le_b2c_a_sa_carte(self) -> None:
+        carte = self._carte()
+        self.assertEqual(
+            [o['id'] for o in carte['onglets']], ['b2b', 'b2c', 'essais']
+        )
+        b2c = carte['b2c']
+        self.assertEqual(
+            b2c['bandes'][0]['titre'], '1. Idées pour particuliers'
+        )
+        ids = {c['id'] for c in b2c['noeuds']}
+        self.assertIn('b2c_explorer_web', ids)
+        self.assertEqual(_chevauchements(b2c), [])
+        # Rien du B2B sur la carte du B2C, rien du B2C sur celle du B2B.
+        self.assertNotIn('explorer_web', ids)
+        self.assertEqual(
+            [
+                c['id']
+                for c in carte['b2b']['noeuds']
+                if c['id'].startswith('b2c_')
+            ],
+            [],
+        )
+
     def test_les_essais_et_les_boutons(self) -> None:
         carte = self._carte()
         essais = carte['essais']
@@ -201,15 +225,15 @@ class CarteTests(unittest.TestCase):
         )
         # Une invocation lancée seulement par un bouton d'essai n'est pas
         # dans le pipeline principal.
-        principal = {c['id'] for c in carte['principal']['noeuds']}
+        principal = {c['id'] for c in carte['b2b']['noeuds']}
         self.assertNotIn('lancer_essai_total', principal)
         self.assertNotIn('compter_rappels_contact', principal)
 
     def test_ce_qui_est_ajoute_en_base_est_sur_la_carte(self) -> None:
-        avant = self._carte()['principal']
+        avant = self._carte()['b2b']
         self.assertNotIn('noter_les_pages', [c['id'] for c in avant['noeuds']])
         seed_pipeline(self.conn, EN_PLUS)
-        apres = self._carte()['principal']
+        apres = self._carte()['b2b']
         neuve = self._case(apres, 'noter_les_pages')
         self.assertEqual(neuve['etape'], 'pre_prospection')
         self.assertEqual(
@@ -234,7 +258,7 @@ class CarteTests(unittest.TestCase):
         )
         self.assertNotIn(
             'noter_les_pages',
-            [c['id'] for c in self._carte()['principal']['noeuds']],
+            [c['id'] for c in self._carte()['b2b']['noeuds']],
         )
 
     def test_la_derniere_execution_de_chaque_invocation(self) -> None:

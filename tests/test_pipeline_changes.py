@@ -319,9 +319,12 @@ class InstanceDuLot7Tests(unittest.TestCase):
         conn.executescript(
             "UPDATE invocation_tools SET max_calls='' WHERE tool_id="
             "'lire_page_entiere' AND invocation_id LIKE 'formuler_%';"
+            # Les « Formuler » du B2B d'une instance du lot 7 ; celles du
+            # B2C n'existaient pas encore.
             "UPDATE invocation_settings SET value='300' WHERE"
-            " name='lignes_page_entiere';"
-            "DELETE FROM invocation_settings WHERE name='pages_entieres_max';"
+            " name='lignes_page_entiere' AND invocation_id LIKE 'formuler_%';"
+            "DELETE FROM invocation_settings WHERE name='pages_entieres_max'"
+            " AND invocation_id LIKE 'formuler_%';"
             'DELETE FROM pipeline_changes;'
         )
         conn.execute(
@@ -357,6 +360,7 @@ class InstanceDuLot7Tests(unittest.TestCase):
         reglages = conn.execute(
             'SELECT invocation_id, name, value FROM invocation_settings'
             " WHERE name IN ('lignes_page_entiere', 'pages_entieres_max')"
+            " AND invocation_id LIKE 'formuler_%'"
             ' ORDER BY invocation_id, name'
         ).fetchall()
         self.assertEqual(
@@ -2390,6 +2394,9 @@ class PremierLancementB2BTests(unittest.TestCase):
                     ' FROM invocation_tools it JOIN invocation_tool_params p'
                     ' ON p.invocation_tool_id=it.id WHERE it.tool_id IN'
                     " ('fouiller_x', 'chercher_sur_apollo')"
+                    # Le lancement du B2B : les invocations du B2C ont les
+                    # leurs dès leur création.
+                    " AND it.invocation_id NOT LIKE 'b2c_%'"
                     ' ORDER BY it.invocation_id, it.tool_id, p.param_name'
                 )
             ],

@@ -39,6 +39,7 @@ from serge.interpreter.tasks import (
     start_task,
     task_lane,
     task_params,
+    task_pipeline,
 )
 from serge.interpreter.tools import fixed_params, run_capability
 from serge.interpreter.triggers import fire_row_triggers
@@ -283,8 +284,10 @@ def run_task(
     # base n'est jamais bloquée pendant un appel au modèle.
     conn.commit()
     # Tout ce qu'elle lit, écrit et lance est de son couloir (le vrai
-    # pipeline, ou un essai).
-    with lane(task_lane(conn, task_id)[0], task_id):
+    # pipeline, ou un essai) et de son pipeline (le B2B, le B2C).
+    with lane(
+        task_lane(conn, task_id)[0], task_id, task_pipeline(conn, task_id)
+    ):
         _run(conn, task_id, caller=caller, root=root)
     return True
 

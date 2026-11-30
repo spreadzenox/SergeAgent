@@ -160,6 +160,17 @@ def task_lane(conn: sqlite3.Connection, task_id: str) -> tuple[str, str]:
     return (str(row[0]), str(row[1])) if row else ('', '')
 
 
+def task_pipeline(conn: sqlite3.Connection, task_id: str) -> str:
+    """Le pipeline de l'étape de son invocation, ou ``''`` (hors étape)."""
+    row = conn.execute(
+        'SELECT s.pipeline_id FROM tasks t'
+        ' JOIN invocations i ON i.id=t.invocation_id'
+        ' JOIN pipeline_steps s ON s.id=i.step_id WHERE t.id=?',
+        (task_id,),
+    ).fetchone()
+    return str(row[0]) if row else ''
+
+
 def task_params(conn: sqlite3.Connection, task_id: str) -> dict[str, str]:
     """Les paramètres d'une tâche."""
     return {
@@ -176,7 +187,8 @@ def next_task(
     """La tâche prête la plus prioritaire de cette file, ou ``None``.
 
     Une tâche est prête si sa date « pas avant » est passée, si son
-    invocation est allumée, et si l'étape de l'invocation n'est pas coupée.
+    invocation est allumée, et si l'étape de l'invocation et son pipeline
+    ne sont pas coupés.
     Avec ``llm`` faux (plafond de dépense du jour atteint), les tâches des
     invocations LLM attendent le lendemain.
     """
@@ -185,10 +197,12 @@ def next_task(
         'SELECT t.id FROM tasks t'
         ' JOIN invocations i ON i.id=t.invocation_id'
         ' LEFT JOIN pipeline_steps s ON s.id=i.step_id'
+        ' LEFT JOIN pipelines p ON p.id=s.pipeline_id'
         " WHERE t.queue_id=? AND t.status='ready'"
         " AND (t.not_before='' OR t.not_before<=?)"
         " AND i.enabled=1 AND i.deleted_at=''"
-        f' AND COALESCE(s.enabled, 1)=1{no_llm}'
+        ' AND COALESCE(s.enabled, 1)=1 AND COALESCE(p.enabled, 1)=1'
+        f'{no_llm}'
         ' ORDER BY t.priority DESC, t.created_at, t.id LIMIT 1',
         (queue_id, now),
     ).fetchone()

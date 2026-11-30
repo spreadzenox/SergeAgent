@@ -184,9 +184,7 @@ class ReglagesEtProtectionsTests(unittest.TestCase):
         self.assertEqual(lu['champs'][0]['k'], 'Les pages « besoin nouveau »')
         noms = [
             case['id']
-            for case in project_carte(self.conn, {}, NOW)['principal'][
-                'noeuds'
-            ]
+            for case in project_carte(self.conn, {}, NOW)['b2b']['noeuds']
         ]
         self.assertEqual(
             noms[:7],

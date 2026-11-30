@@ -1,7 +1,9 @@
-// Page Écoute : les boutons de l’étape 1 (déclencheurs en base), le dernier
-// cycle, les business, les flux RSS suivis.
+// Page Écoute : la première étape de chaque pipeline. Pour le B2B et pour
+// le B2C : les boutons (déclencheurs en base), le dernier cycle, les idées ;
+// et les flux RSS suivis par le B2B.
 import {afficherBoutons, brancherBoutons} from '../boutons.js';
 import {toast} from '../components.js';
+import {LIFECYCLE} from '../libelles.js';
 import {fetchState} from '../sse.js';
 
 async function poster(path, body) {
@@ -42,7 +44,7 @@ function afficherCycle(conteneur, cycle) {
     .join(' ; ');
   for (const [k, v] of [
     ['Cycle', `${cycle.id} (${cycle.status})`],
-    ['Texte de guidage', cycle.guide || '—'],
+    ['Idée suggérée ou texte de guidage', cycle.guide || '—'],
     ['Pages triées', pages || 'aucune'],
     ['Idées écrites', (cycle.fiches || []).map((f) => `${f.titre} (${f.statut})`).join(' ; ') || 'aucune'],
     ['Note du choix', cycle.note || '—'],
@@ -89,26 +91,34 @@ function afficherFlux(conteneur, flux) {
   conteneur.replaceChildren(wrap);
 }
 
-function afficher(main, payload, sig) {
-  const zone = (nom) => main.querySelector(`[data-ecoute="${nom}"]`);
+// Le bloc d'un pipeline : ses boutons, son dernier cycle, ses idées, les
+// invocations de son étape. « prefixe » : '' pour le B2B, 'b2c-' pour le B2C.
+function afficherPipeline(main, bloc, prefixe) {
+  const zone = (nom) => main.querySelector(`[data-ecoute="${prefixe}${nom}"]`);
   afficherBoutons(
     zone('boutons'),
-    payload.boutons || [],
+    bloc.boutons || [],
     'Aucun bouton en base pour cette étape : il sera ajouté au pipeline de départ.',
   );
-  afficherCycle(zone('cycle'), payload.cycle);
-  zone('candidates').replaceChildren(...(payload.candidates || []).map((c) => {
+  afficherCycle(zone('cycle'), bloc.cycle);
+  zone('candidates').replaceChildren(...(bloc.candidates || []).map((c) => {
     const raison = c.raison ? ` — ${c.raison}` : '';
     const item = el('li');
-    const link = el('a', 'clic-ligne', `${c.title} (${c.status})${raison}`);
+    const statut = LIFECYCLE[c.status] || c.status;
+    const link = el('a', 'clic-ligne', `${c.title} (${statut})${raison}`);
     link.href = `#/objet/venture/${encodeURIComponent(c.id)}`;
     item.append(link);
     return item;
   }));
-  afficherFlux(zone('flux'), payload.flux || []);
   zone('invocations').replaceChildren(
-    ...(payload.invocations || []).map((inv) => el('li', '', inv.titre)),
+    ...(bloc.invocations || []).map((inv) => el('li', '', inv.titre)),
   );
+}
+
+function afficher(main, payload, sig) {
+  afficherPipeline(main, payload, '');
+  afficherPipeline(main, payload.b2c || {}, 'b2c-');
+  afficherFlux(main.querySelector('[data-ecoute="flux"]'), payload.flux || []);
   main.querySelector('[data-section="ecoute"]').dataset.sig = sig;
 }
 
@@ -116,6 +126,7 @@ export function mount(main, store) {
   const tpl = document.getElementById('page-ecoute');
   main.replaceChildren(tpl.content.cloneNode(true));
   brancherBoutons(main.querySelector('[data-ecoute="boutons"]'), () => rafraichir(store));
+  brancherBoutons(main.querySelector('[data-ecoute="b2c-boutons"]'), () => rafraichir(store));
   main.querySelector('[data-ecoute="flux"]').addEventListener('click', async (ev) => {
     const btn = ev.target.closest('[data-ecoute-flux]');
     if (!btn) {

@@ -13,8 +13,7 @@ from __future__ import annotations
 import sqlite3
 from typing import Any
 
-from serge.etape_fiches import fiche_etape, precedente
-from serge.etapes import ETAPE_IDS
+from serge.etapes import fiche_etape, precedente
 
 
 def _court(role: str) -> str:
@@ -132,8 +131,6 @@ def project_etape(
     Returns:
         Contenu de la fiche, ou None si l'étape est inconnue.
     """
-    if ident not in ETAPE_IDS:
-        return None
     spec = fiche_etape(conn, ident)
     if spec is None:
         return None
@@ -187,7 +184,8 @@ def project_etape(
                 'liens': liens_reste,
             }
         )
-    if ident == 'pre_prospection':
+    # Les pages lues par l'écoute du B2B, depuis sa première étape.
+    if not prec and spec['pipeline'] == 'b2b':
         cadres.append(
             {
                 'titre': 'Voir aussi',

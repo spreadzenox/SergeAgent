@@ -174,14 +174,14 @@ class PipelineSeedTests(unittest.TestCase):
             ('08:30',),
         )
         # Celles du pipeline de départ (les 11 des lots 6 à 11, les 7 du
-        # test léger, du choix du principal et de la prospection lourde, et
-        # les 3 départs « du milieu » de l'essai total), le fichier de test
-        # n'en ajoute pas de nouvelle.
+        # test léger, du choix du principal et de la prospection lourde,
+        # les 3 départs « du milieu » de l'essai total, et les 4 des idées
+        # du B2C), le fichier de test n'en ajoute pas de nouvelle.
         self.assertEqual(
             self._one(
                 "SELECT COUNT(*) FROM status_transitions WHERE table_name='ventures'"
             ),
-            (21,),
+            (25,),
         )
 
     def test_rien_n_est_ecrase(self) -> None:

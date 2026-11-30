@@ -164,6 +164,24 @@ class McCoupeFrontTests(McBrowserCase):
         expect(page.locator('#live-headline')).to_contain_text('arrêté')
         etapes = page.locator('[data-coupes="etapes"] .btn-kill')
         self.assertGreaterEqual(etapes.count(), 8)
+        expect(etapes.first).to_have_text('Couper B2B · Pré-prospection')
+        # Un interrupteur par pipeline : couper le B2C coupe ses étapes.
+        pipelines = page.locator('[data-coupes="pipelines"] .btn-kill')
+        expect(pipelines).to_have_text(['Couper B2B', 'Couper B2C'])
+        pipelines.nth(1).click()
+        expect(pipelines.nth(1)).to_have_text('Remettre B2C', timeout=10000)
+        conn = open_db(self.db_path)
+        try:
+            self.assertEqual(
+                tuple(
+                    conn.execute(
+                        "SELECT enabled FROM pipelines WHERE id='b2c'"
+                    ).fetchone()
+                ),
+                (0,),
+            )
+        finally:
+            conn.close()
         # Conversations, travaux, et les appels (l'agent vocal).
         expect(page.locator('[data-coupes="files"] .btn-kill')).to_have_count(
             3

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Les coupe-circuits : démarrer Serge, couper une étape, une file ou une invocation.
+"""Les coupe-circuits : démarrer Serge, couper un pipeline, une étape, une file
+ou une invocation.
 
 - **Serge** est **arrêté par défaut**. Il ne tourne que si quelqu'un l'a
   démarré dans Mission Control (drapeau ``scheduler.heartbeat`` à ``on``
   dans ``runtime_flags``). Arrêté, les files ne créent ni ne prennent de
   tâche, et la voix ne décroche pas et n'appelle pas. Une instance neuve,
   ou un déploiement, ne démarre donc jamais Serge tout seul.
+- **Un pipeline** (le B2B, le B2C) : aucune de ses étapes ne tourne plus
+  (``pipelines.enabled``).
 - **Une étape** : ses invocations ne tournent plus
   (``pipeline_steps.enabled``).
 - **Une file** : ``conversations`` ou ``works`` ne prend plus de tâche
@@ -24,13 +27,14 @@ from typing import Any
 
 from serge.db.store import utcnow
 from serge.etapes import (
-    ETAPE_IDS,
+    ORDRE,
     EtapeError,
-    ensure_pipeline_steps,
+    pipelines,
     set_etape_marche,
+    set_pipeline_marche,
 )
 
-CIBLES = frozenset({'serge', 'etape', 'file', 'invocation'})
+CIBLES = frozenset({'serge', 'pipeline', 'etape', 'file', 'invocation'})
 FLAG_HEARTBEAT = 'scheduler.heartbeat'
 
 
@@ -129,7 +133,8 @@ def appliquer_coupe(
 
     Args:
         conn: Connexion à la base (commit par l'appelant).
-        cible: ``serge``, ``etape``, ``file`` ou ``invocation``.
+        cible: ``serge``, ``pipeline``, ``etape``, ``file`` ou
+            ``invocation``.
         ident: Id visé (ignoré pour Serge).
         marche: True = en marche.
 
@@ -143,12 +148,13 @@ def appliquer_coupe(
         raise CoupeError(f'cible inconnue : {cible}')
     if cible == 'serge':
         return set_heartbeat(conn, marche)
-    if cible == 'etape':
+    if cible in ('etape', 'pipeline'):
+        poser = set_etape_marche if cible == 'etape' else set_pipeline_marche
         try:
-            etat = set_etape_marche(conn, ident, marche)
+            etat = poser(conn, ident, marche)
         except EtapeError as exc:
             raise CoupeError(str(exc)) from exc
-        return {'cible': 'etape', **etat}
+        return {'cible': cible, **etat}
     table = 'queues' if cible == 'file' else 'invocations'
     if not _set_enabled(conn, table, ident, marche):
         raise CoupeError(f'{cible} inconnue : {ident}')
@@ -165,16 +171,20 @@ def etat_coupes(
         now: ISO UTC (défaut : horloge).
 
     Returns:
-        ``{serge, etapes, files, invocations}`` ; chaque élément a ``id``,
-        ``titre`` et ``marche`` (et ``etape_id`` pour une invocation).
+        ``{serge, pipelines, etapes, files, invocations}`` ; chaque élément
+        a ``id``, ``titre`` et ``marche`` (une étape a aussi son
+        ``pipeline``, une invocation son ``etape_id``).
     """
-    ensure_pipeline_steps(conn)
     etapes = [
-        {'id': str(r[0]), 'titre': str(r[1] or r[0]), 'marche': bool(r[2])}
+        {
+            'id': str(r[0]),
+            'titre': str(r[1] or r[0]),
+            'marche': bool(r[2]),
+            'pipeline': str(r[3]),
+        }
         for r in conn.execute(
-            'SELECT id, titre, enabled FROM pipeline_steps ORDER BY rang, id'
+            'SELECT s.id, s.titre, s.enabled, s.pipeline_id' + ORDRE
         ).fetchall()
-        if str(r[0]) in ETAPE_IDS
     ]
     files = [
         {'id': str(r[0]), 'titre': str(r[1] or r[0]), 'marche': bool(r[2])}
@@ -192,11 +202,14 @@ def etat_coupes(
         for r in conn.execute(
             'SELECT i.id, i.title, i.enabled, i.step_id FROM invocations i'
             ' LEFT JOIN pipeline_steps s ON s.id=i.step_id'
-            " WHERE i.deleted_at='' ORDER BY COALESCE(s.rang, 99), i.id"
+            ' LEFT JOIN pipelines p ON p.id=s.pipeline_id'
+            " WHERE i.deleted_at=''"
+            ' ORDER BY COALESCE(p.rang, 99), COALESCE(s.rang, 99), i.id'
         ).fetchall()
     ]
     return {
         'serge': heartbeat_marche(conn, now),
+        'pipelines': pipelines(conn),
         'etapes': etapes,
         'files': files,
         'invocations': invocations,

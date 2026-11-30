@@ -322,12 +322,17 @@ def seed_pipeline(conn: sqlite3.Connection, data: Mapping[str, Any]) -> None:
         PipelineSeedError: Fichier mal formé.
     """
     from serge.canaux import seed_web_channels
+    from serge.etapes import EtapeError, seed_steps
     from serge.interpreter.seen import seed_table_views
     from serge.interpreter.settings import seed_settings
     from serge.pipeline_changes import apply_changes
 
     if data.get('schema_version') != SCHEMA_VERSION:
         raise PipelineSeedError('schema_version doit valoir 1')
+    try:
+        seed_steps(conn, data)
+    except EtapeError as exc:
+        raise PipelineSeedError(str(exc)) from exc
     _seed_simple(conn, data)
     try:
         seed_web_channels(conn, list_of(data, 'web_channels'))

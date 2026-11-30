@@ -15,7 +15,9 @@ assume d'être un agent IA.
 
 ---
 
-## La chaîne en 8 étapes
+## Deux pipelines
+
+Le B2B, en 8 étapes, vend à des entreprises par la prospection :
 
 ```text
 1. Pré-prospection     trouver des besoins, choisir des business à tester
@@ -35,7 +37,25 @@ assume d'être un agent IA.
 8. Caisse              encaisser, relancer les impayés
 ```
 
-Tout le reste du projet s'organise autour de cette chaîne.
+Le B2C, en 6 étapes, vend à des particuliers par des vidéos sur TikTok et
+Instagram, publiées par un humain (seule la première étape est
+construite) :
+
+```text
+1. Idées pour particuliers   trouver un service trop cher, choisir des idées
+        ↓
+2. Petit produit gratuit     les fonctions principales, sur téléphone
+        ↓
+3. Test par les vidéos       trois vidéos en trois jours, puis un humain décide
+        ↓
+4. Choix de l'idée           garder la meilleure
+        ↓
+5. Produit fini              la version payante
+        ↓
+6. Vie du produit            des vidéos régulières, des évolutions
+```
+
+Tout le reste du projet s'organise autour de ces deux chaînes.
 
 ## Où lire la suite
 

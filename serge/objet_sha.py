@@ -23,7 +23,7 @@ TABLES = {
 }
 
 _FICHIERS_FIXES = {
-    'etape': ('serge/etapes.py', 'serge/etape_fiches.py'),
+    'etape': ('serge/etapes.py',),
     'canal': ('serge/canaux.py',),
 }
 
