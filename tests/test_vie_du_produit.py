@@ -238,7 +238,7 @@ class VieDuProduitTests(test_etape5.Etape5Tests):
         # Éteints de nouveau : la file lit la vraie heure, et les
         # relancerait un vrai lundi après 8 h 30 (vu le 30 novembre 2026).
         self.conn.execute(
-            "UPDATE triggers SET enabled=0 WHERE id IN"
+            'UPDATE triggers SET enabled=0 WHERE id IN'
             " ('point_de_la_semaine', 'point_de_la_semaine_sans_campagne')"
         )
         self.conn.commit()
