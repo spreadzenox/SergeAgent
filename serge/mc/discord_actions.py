@@ -98,7 +98,7 @@ class DiscordActionsMixin(_Base):
                 400,
                 'Type de ticket requis.',
                 'id',
-                'Envoie {"id": "PLAN_POC", "expiry_minutes": 4320,'
+                'Envoie {"id": "<un type de ticket>", "expiry_minutes": 4320,'
                 ' "default_detail": "…", "buttons": ["valider"]}.',
             )
             return

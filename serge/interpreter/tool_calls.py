@@ -108,7 +108,7 @@ def limited_call(
     n'a droit qu'à une création de prix ; son premier essai, illisible, ne
     lui enlève pas ce droit (16 novembre 2026).
 
-    Exemple d'événement ``tool.call`` : l'outil ``navigateur_agir``, ses
+    Exemple d'événement ``tool.call`` : l'outil qui agit dans une page, ses
     paramètres ``{"action": "cliquer", "ref": "e7"}``, et ``ok`` vrai. Un
     appel refusé garde sa raison (``detail``) ; un appel pendant lequel la
     page a signalé des erreurs les garde (``erreurs``).
