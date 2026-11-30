@@ -36,6 +36,7 @@ steps:
   - id: pre_prospection
     pipeline: b2b
     titre: Pré-prospection
+    icon: radar
     pourquoi: >-
       Serge lit ce que des inconnus ont déjà écrit (forums, flux…). But :
       sentir une demande réelle, pas inventer une idée.
@@ -49,6 +50,7 @@ steps:
   - id: conception_poc
     pipeline: b2b
     titre: "Conception d’un PoC"
+    icon: etoile
     pourquoi: >-
       On écrit la pré-venture : produit, specs, prérequis, puis on appelle
       le builder si un livrable est nécessaire.
@@ -62,6 +64,7 @@ steps:
   - id: prospection_light
     pipeline: b2b
     titre: Prospection light
+    icon: liste
     pourquoi: >-
       Smoke test multicanal (N configurable dans Mission Control), avec le
       PoC s’il existe.
@@ -75,6 +78,7 @@ steps:
   - id: choix_venture
     pipeline: b2b
     titre: Choix de venture
+    icon: coche
     pourquoi: >-
       Parmi les N pré-ventures et leurs smokes, garder la plus
       prometteuse.
@@ -87,6 +91,7 @@ steps:
   - id: build_venture
     pipeline: b2b
     titre: Build / rebuild
+    icon: fleche
     pourquoi: >-
       Créer ou améliorer la venture active : livrable, delivery,
       onboarding client.
@@ -99,6 +104,7 @@ steps:
   - id: prospection_lourde
     pipeline: b2b
     titre: Prospection lourde
+    icon: bulle
     pourquoi: >-
       Échanges, démo, jusqu’à la signature d’un devis et un client actif.
     argent: >-
@@ -110,6 +116,7 @@ steps:
   - id: collect_feedback
     pipeline: b2b
     titre: Collect feedback
+    icon: fiche
     pourquoi: >-
       Mails, transcripts, réseaux, leçons — améliorer le livrable ou
       Serge.
@@ -123,6 +130,7 @@ steps:
   - id: caisse
     pipeline: b2b
     titre: Caisse
+    icon: tiroir
     pourquoi: >-
       L’euro entre (Stripe, devis payé). Dunning et relances
       d’encaissement.
@@ -135,9 +143,10 @@ steps:
       règles autorisent ou refusent.
   # Le B2C : des idées pour des particuliers, vendues par des vidéos
   # verticales à la place de la prospection (décision Q131).
-  - id: b2c_ideas
+  - id: b2c_research
     pipeline: b2c
     titre: Idées pour particuliers
+    icon: radar
     pourquoi: >-
       Serge cherche ce dont des particuliers se plaignent : un service
       trop cher, trop lent, réservé à ceux qui ont les moyens. Un humain
@@ -153,6 +162,7 @@ steps:
   - id: b2c_free_product
     pipeline: b2c
     titre: Petit produit gratuit
+    icon: etoile
     pourquoi: >-
       Un produit petit et gratuit, avec les fonctions principales, qui
       s'utilise sur un téléphone sans créer de compte.
@@ -167,6 +177,7 @@ steps:
   - id: b2c_video_test
     pipeline: b2c
     titre: Test par les vidéos
+    icon: video
     pourquoi: >-
       Trois vidéos verticales en trois jours, publiées par un humain sur
       TikTok et Instagram, à la place de la prospection.
@@ -181,6 +192,7 @@ steps:
   - id: b2c_choice
     pipeline: b2c
     titre: "Choix de l'idée"
+    icon: coche
     pourquoi: >-
       Parmi les idées testées et gardées, choisir celle qui devient le
       produit principal du B2C.
@@ -195,6 +207,7 @@ steps:
   - id: b2c_product
     pipeline: b2c
     titre: Produit fini
+    icon: fleche
     pourquoi: >-
       La version payante du produit choisi : par abonnement ou à l'unité,
       avec les pages qu'exige la vente à des particuliers.
@@ -208,6 +221,7 @@ steps:
   - id: b2c_product_life
     pipeline: b2c
     titre: Vie du produit
+    icon: video
     pourquoi: >-
       Faire vivre le produit en vente : des vidéos régulières sur l'offre
       payante et les nouveautés, des corrections et des évolutions.
@@ -10472,7 +10486,7 @@ invocations:
       Enregistre un cycle de recherche d'idées pour des particuliers, avec
       l'idée qu'un humain a suggérée dans Mission Control, s'il en a écrit
       une. Sans LLM. Un seul cycle B2C est ouvert à la fois (quota).
-    step: b2c_ideas
+    step: b2c_research
     type: capability
     capability: echo
     queue: works
@@ -10496,7 +10510,7 @@ invocations:
       particuliers, à partir de l'idée suggérée (sinon librement) et des
       idées B2C déjà connues. Ne lit qu'un aperçu des pages, et garde
       celles qu'elle retient.
-    step: b2c_ideas
+    step: b2c_research
     type: llm
     model_tier: mid
     queue: works
@@ -10622,7 +10636,7 @@ invocations:
       une idée B2C existante (elle lui est rattachée comme preuve), elle
       montre un besoin nouveau de particuliers, ou c'est du bruit. Par
       paquets de pages.
-    step: b2c_ideas
+    step: b2c_research
     type: llm
     model_tier: fast
     queue: works
@@ -10698,7 +10712,7 @@ invocations:
       Lit les pages B2C « besoin nouveau » pas encore utilisées, en entier
       quand il le faut, et écrit des idées de produits pour particuliers,
       chacune avec sa fiche et ses preuves. Tourne juste avant B.
-    step: b2c_ideas
+    step: b2c_research
     type: llm
     model_tier: smart
     queue: works
@@ -10839,7 +10853,7 @@ invocations:
       Lit les pages B2C « besoin nouveau » pas encore utilisées, en entier
       quand il le faut, et écrit des idées de produits pour particuliers.
       Tourne juste après A et voit les idées qu'elle a écrites.
-    step: b2c_ideas
+    step: b2c_research
     type: llm
     model_tier: smart
     queue: works
@@ -10865,7 +10879,7 @@ invocations:
       Choisit parmi les idées B2C candidates au plus autant d'idées qu'il
       reste de places de test B2C, garde la raison de chaque choix, puis
       ferme le cycle.
-    step: b2c_ideas
+    step: b2c_research
     type: llm
     model_tier: mid
     queue: works
@@ -10940,7 +10954,7 @@ invocations:
       Ferme le cycle B2C resté ouvert (une invocation qui a échoué, par
       exemple), et annule ses tâches en attente, pour pouvoir en lancer un
       autre. Sans LLM.
-    step: b2c_ideas
+    step: b2c_research
     type: capability
     capability: echo
     queue: works
@@ -10959,7 +10973,7 @@ invocations:
       Un humain arrête une idée B2C, candidate ou choisie pour un test :
       elle libère sa place de test. Sans LLM. Serge n'arrête jamais une
       idée lui-même.
-    step: b2c_ideas
+    step: b2c_research
     type: capability
     capability: echo
     queue: works

@@ -13,6 +13,8 @@ Ce qui est commun aux deux pipelines :
   viennent de ``config/pipeline.yaml`` ;
 - ``pipeline_steps.pipeline_id`` : le pipeline d'une étape. Les huit
   étapes d'avant sont du B2B ;
+- ``pipeline_steps.icon`` : le nom de son icône dans Mission Control
+  (``radar``, ``video``…) ;
 - ``ventures.pipeline_id`` : le pipeline d'un business. Le registre des
   business reste commun (le chantier, les tickets, les mises en ligne
   portent le numéro d'un business) ; une tâche d'une étape du B2C n'y voit
@@ -109,3 +111,7 @@ def apply_v066(connection: sqlite3.Connection) -> None:
                 f'ALTER TABLE "{table}" ADD COLUMN pipeline_id'
                 " TEXT NOT NULL DEFAULT 'b2b'"
             )
+    if 'icon' not in _columns(connection, 'pipeline_steps'):
+        connection.execute(
+            "ALTER TABLE pipeline_steps ADD COLUMN icon TEXT NOT NULL DEFAULT ''"
+        )

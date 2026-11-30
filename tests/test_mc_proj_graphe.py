@@ -175,7 +175,7 @@ class ProjGrapheTests(unittest.TestCase):
         self.conn.execute(
             'INSERT INTO invocations(id, title, role, step_id, type,'
             ' enabled, queue_id, priority, origin, updated_at)'
-            " VALUES('chercher_b2c', 'Chercher', '', 'b2c_ideas',"
+            " VALUES('chercher_b2c', 'Chercher', '', 'b2c_research',"
             " 'capability', 1, 'works', 10, 'code', ?)",
             (NOW,),
         )
@@ -190,7 +190,7 @@ class ProjGrapheTests(unittest.TestCase):
         self.assertEqual(data['pipeline'], {'id': 'b2c', 'titre': 'B2C'})
         self.assertEqual(
             [n['id'] for n in data['epine']][:2],
-            ['b2c_ideas', 'b2c_free_product'],
+            ['b2c_research', 'b2c_free_product'],
         )
         self.assertEqual(len(data['epine']), 6)
 

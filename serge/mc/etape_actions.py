@@ -37,7 +37,7 @@ class EtapeActionsMixin(_Base):
                 400,
                 'Corps JSON requis.',
                 'json',
-                'Envoie {"id": "pre_prospection", "marche": false}.',
+                'Envoie {"id": "<une étape>", "marche": false}.',
             )
             return
         ident = str(body.get('id') or '').strip()
@@ -46,7 +46,7 @@ class EtapeActionsMixin(_Base):
                 400,
                 'Étape requise.',
                 'etape',
-                'id : pre_prospection, prospection_light, …',
+                'id : une étape (la liste est sur la page En direct).',
             )
             return
         if 'marche' not in body or not isinstance(body.get('marche'), bool):
@@ -77,7 +77,7 @@ class EtapeActionsMixin(_Base):
                 404,
                 f'Étape inconnue : {ident}.',
                 'etape',
-                'Ids : pre_prospection … caisse (8 sacs).',
+                'Les étapes sont sur la page En direct, avec leur pipeline.',
             )
             return
         self._send_json(200, {'ok': True, **etat})

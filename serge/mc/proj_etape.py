@@ -184,7 +184,8 @@ def project_etape(
                 'liens': liens_reste,
             }
         )
-    if ident == 'pre_prospection':
+    # Les pages lues par l'écoute du B2B, depuis sa première étape.
+    if not prec and spec['pipeline'] == 'b2b':
         cadres.append(
             {
                 'titre': 'Voir aussi',

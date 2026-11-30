@@ -107,11 +107,11 @@ PIPELINE = {
             }
             for pipeline, etape in (
                 ('b2b', 'pre_prospection'),
-                ('b2c', 'b2c_ideas'),
+                ('b2c', 'b2c_research'),
             )
         ),
         _creer('t_creer_b2b', 'pre_prospection', 'CANDIDATE'),
-        _creer('t_creer_b2c', 'b2c_ideas', 'T_IDEE_B2C'),
+        _creer('t_creer_b2c', 'b2c_research', 'T_IDEE_B2C'),
         # Une tâche du B2B qui voudrait toucher au business qu'on lui passe.
         {
             'id': 't_choisir_b2b',

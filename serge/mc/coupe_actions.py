@@ -55,8 +55,8 @@ class CoupeActionsMixin(_Base):
                 400,
                 'Identifiant requis.',
                 'id',
-                'id : pipeline (b2c), étape (pre_prospection), file (works)'
-                ' ou invocation.',
+                'id : un pipeline (b2c), une étape, une file (works) ou une'
+                ' invocation.',
             )
             return
         if 'marche' not in body or not isinstance(body.get('marche'), bool):

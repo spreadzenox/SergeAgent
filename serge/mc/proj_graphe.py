@@ -21,6 +21,12 @@ def _count(conn: sqlite3.Connection, sql: str, args: tuple = ()) -> int:
     return int(row[0]) if row else 0
 
 
+def _etape_de(conn: sqlite3.Connection, sql: str, args: tuple = ()) -> str:
+    """L'étape que rend la requête, ou ``''``."""
+    row = conn.execute(sql, args).fetchone()
+    return str(row[0] or '') if row else ''
+
+
 def _nom_venture(conn: sqlite3.Connection, ident: str) -> str:
     if not ident:
         return ''
@@ -145,6 +151,7 @@ def project_graphe(
             {
                 'id': key,
                 'titre': fiche.get('titre') or key,
+                'icone': fiche.get('icon') or '',
                 'pourquoi': fiche.get('pourquoi') or '',
                 'argent': fiche.get('argent') or '',
                 'objet': {'type': 'etape', 'id': key},
@@ -175,17 +182,36 @@ def project_graphe(
         "SELECT COUNT(*) FROM events WHERE type='guard'"
         " AND payload_json LIKE '%false%'",
     )
+    # Un blocage se pose sur l'étape de la tâche en cause : celle qui a
+    # ouvert le dernier ticket « guichet », la dernière en échec.
     blocages = []
     if urgents:
         blocages.append(
             {
-                'noeud': 'prospection_lourde',
+                'noeud': _etape_de(
+                    conn,
+                    'SELECT i.step_id FROM tickets k'
+                    ' JOIN tasks t ON t.id=k.task_id'
+                    ' JOIN invocations i ON i.id=t.invocation_id'
+                    f" WHERE k.state IN ({placeholders}) AND k.type='GUICHET'"
+                    ' ORDER BY k.created_at DESC LIMIT 1',
+                    tuple(sorted(OPENISH)),
+                ),
                 'verbe': 'attend une décision humaine',
             }
         )
     if failed:
         blocages.append(
-            {'noeud': 'prospection_light', 'verbe': 'une tâche a échoué'}
+            {
+                'noeud': _etape_de(
+                    conn,
+                    'SELECT i.step_id FROM tasks t'
+                    ' JOIN invocations i ON i.id=t.invocation_id'
+                    " WHERE t.status='failed'"
+                    ' ORDER BY t.finished_at DESC LIMIT 1',
+                ),
+                'verbe': 'une tâche a échoué',
+            }
         )
     if deny:
         blocages.append({'noeud': 'policy', 'verbe': 'un garde-fou a refusé'})

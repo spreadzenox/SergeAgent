@@ -34,7 +34,7 @@ B2B = [
     'caisse',
 ]
 B2C = [
-    'b2c_ideas',
+    'b2c_research',
     'b2c_free_product',
     'b2c_video_test',
     'b2c_choice',
@@ -85,10 +85,10 @@ class EtapesTests(unittest.TestCase):
             precedente(self.conn, 'conception_poc'), 'pre_prospection'
         )
         self.assertEqual(
-            precedente(self.conn, 'b2c_free_product'), 'b2c_ideas'
+            precedente(self.conn, 'b2c_free_product'), 'b2c_research'
         )
         # La première étape du B2C ne suit pas la dernière du B2B.
-        self.assertEqual(precedente(self.conn, 'b2c_ideas'), '')
+        self.assertEqual(precedente(self.conn, 'b2c_research'), '')
 
     def test_couper_un_pipeline_coupe_ses_etapes(self) -> None:
         set_pipeline_marche(self.conn, 'b2c', False)

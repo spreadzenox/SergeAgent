@@ -17,8 +17,8 @@ import sqlite3
 from collections.abc import Mapping
 from typing import Any
 
-# Les textes d'une étape, montrés dans Mission Control.
-TEXTES = ('titre', 'pourquoi', 'argent', 'dependance', 'comment')
+# Les textes d'une étape, montrés dans Mission Control, et son icône.
+TEXTES = ('titre', 'pourquoi', 'argent', 'dependance', 'comment', 'icon')
 # Les étapes dans l'ordre : pipeline par pipeline, puis par rang.
 ORDRE = (
     ' FROM pipeline_steps s LEFT JOIN pipelines p ON p.id=s.pipeline_id'
