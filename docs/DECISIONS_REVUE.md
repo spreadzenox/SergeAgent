@@ -3114,6 +3114,18 @@ en bout sur le business d'essai dont le produit est en vente (la
 Calculatrice de l'essai total). C'est un second bouton à côté de
 « Lancer l'essai total », que Q99 voulait seul.
 
+Corrigé le 30 novembre 2026, au premier essai réel qui a rendu une vidéo
+(45 minutes, 2,82 $, trois passages) : pendant une commande du chantier,
+la base restait prise par la tâche, parce que le chantier y écrivait
+« allumé » juste avant de lancer la commande, sans l'enregistrer. Une
+commande courte ne le montrait pas ; le contrôle et le rendu d'une vidéo
+durent cinq minutes. Mission Control, qui écrit à chaque demande,
+restait figé sur son dernier état (« Rien en cours »), et l'autre file
+échouait à créer ses tâches (« database is locked », 49 fois dans
+Mission Control et 25 dans la file ce jour-là). Le chantier enregistre
+maintenant ce qu'il écrit avant toute opération longue de Docker, comme
+l'interpréteur le fait avant un appel au modèle.
+
 ### Q125 — La voix en direct passe par Phonic (demandé par Julien, 28 novembre 2026)
 
 La voix en direct de Serge passait par xAI, puis OpenAI en secours. Julien

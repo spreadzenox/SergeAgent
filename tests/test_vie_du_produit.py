@@ -235,6 +235,12 @@ class VieDuProduitTests(test_etape5.Etape5Tests):
             2026, 11, 23, 9, 0, tzinfo=ZoneInfo('Europe/Paris')
         ) + timedelta(days=7 * (self.semaine - 1))
         fire_due_triggers(self.conn, lundi.isoformat())
+        # Éteints de nouveau : la file lit la vraie heure, et les
+        # relancerait un vrai lundi après 8 h 30 (vu le 30 novembre 2026).
+        self.conn.execute(
+            "UPDATE triggers SET enabled=0 WHERE id IN"
+            " ('point_de_la_semaine', 'point_de_la_semaine_sans_campagne')"
+        )
         self.conn.commit()
         self._vider(modeles)
 

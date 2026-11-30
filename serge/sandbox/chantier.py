@@ -129,6 +129,10 @@ def ensure_chantier(
     chantier = chantier_id(venture_id, deliverable)
     name = container_name(chantier)
     _stop_others(conn, chantier)
+    # Créer le conteneur peut durer (son image se télécharge, ou se
+    # construit) : ce qui est écrit est enregistré avant, pour ne pas
+    # bloquer la base pendant ce temps.
+    conn.commit()
     # « running », « exited », « created »… ; rien si le conteneur n'existe
     # pas encore.
     state = docker(
@@ -190,6 +194,12 @@ def ensure_chantier(
         " status='running', last_error='', updated_at=excluded.updated_at",
         (chantier, venture_id, deliverable, profile_name, name, now, now),
     )
+    # Le chantier allumé est enregistré tout de suite : la base n'est
+    # jamais bloquée pendant ce qui suit (une commande de vingt minutes,
+    # le rendu d'une vidéo, une voix demandée au-dehors). Sinon Mission
+    # Control et l'autre file, qui écrivent aussi, attendent puis échouent
+    # (« database is locked », vu le 30 novembre 2026).
+    conn.commit()
     return chantier, name, profile
 
 
