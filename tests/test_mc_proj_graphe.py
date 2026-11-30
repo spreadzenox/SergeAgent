@@ -155,14 +155,44 @@ class ProjGrapheTests(unittest.TestCase):
         flux = project_graphe(self.conn, {}, NOW)['flux']
         self.assertEqual(flux[0]['debit'], 1)
 
-    def test_epine_refuse_un_id_hors_enum(self) -> None:
+    def test_une_etape_ajoutee_en_base_est_sur_le_schema(self) -> None:
+        """Les étapes viennent de la base : aucune liste dans le code."""
         self.conn.execute(
             'INSERT INTO pipeline_steps(id, enabled, rang)'
             " VALUES('extra',1,99)"
         )
         ids = [n['id'] for n in project_graphe(self.conn, {}, NOW)['epine']]
-        self.assertNotIn('extra', ids)
-        self.assertIn('pre_prospection', ids)
+        self.assertEqual(ids[0], 'pre_prospection')
+        self.assertEqual(ids[-1], 'extra')
+
+    def test_le_schema_suit_le_pipeline_de_la_tache_en_cours(self) -> None:
+        """Au repos, le premier pipeline ; quand Serge travaille dans le
+        B2C, les étapes du B2C."""
+        self.assertEqual(
+            project_graphe(self.conn, {}, NOW)['pipeline'],
+            {'id': 'b2b', 'titre': 'B2B'},
+        )
+        self.conn.execute(
+            'INSERT INTO invocations(id, title, role, step_id, type,'
+            ' enabled, queue_id, priority, origin, updated_at)'
+            " VALUES('chercher_b2c', 'Chercher', '', 'b2c_ideas',"
+            " 'capability', 1, 'works', 10, 'code', ?)",
+            (NOW,),
+        )
+        self.conn.execute(
+            'INSERT INTO tasks(id, invocation_id, queue_id, priority, status,'
+            ' origin, origin_ref, idempotency_key, created_at, started_at)'
+            " VALUES('t_b2c', 'chercher_b2c', 'works', 10, 'running',"
+            " 'button', '', 't_b2c', ?, ?)",
+            (NOW, NOW),
+        )
+        data = project_graphe(self.conn, {}, NOW)
+        self.assertEqual(data['pipeline'], {'id': 'b2c', 'titre': 'B2C'})
+        self.assertEqual(
+            [n['id'] for n in data['epine']][:2],
+            ['b2c_ideas', 'b2c_free_product'],
+        )
+        self.assertEqual(len(data['epine']), 6)
 
     def test_business_venture_et_voix(self) -> None:
         self.assertIn('arrêté', project_business(self.conn, {}, NOW)['voix'])

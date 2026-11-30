@@ -8,8 +8,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from serge.coupe_circuit import heartbeat_marche
-from serge.etape_fiches import fiche_etape
-from serge.etapes import ETAPE_IDS, etats_etapes
+from serge.etapes import etats_etapes, fiche_etape
 from serge.mc.libelles import ORBITES, phrase_noyau, phrase_recit
 from serge.mc.proj_etape import invocations_chaudes, lister_invocations
 from serge.mc.proj_outils import chiffres_conversations
@@ -93,18 +92,46 @@ def _flux(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return flux
 
 
+def _pipeline_montre(conn: sqlite3.Connection) -> dict[str, str]:
+    """Le pipeline que le schéma dessine : celui de la tâche en cours,
+    sinon le premier. Rend ``{id, titre}``."""
+    row = (
+        conn.execute(
+            'SELECT s.pipeline_id FROM tasks t'
+            ' JOIN invocations i ON i.id=t.invocation_id'
+            ' JOIN pipeline_steps s ON s.id=i.step_id'
+            " WHERE t.status='running' ORDER BY t.started_at DESC LIMIT 1"
+        ).fetchone()
+        or conn.execute(
+            'SELECT s.pipeline_id FROM pipeline_steps s'
+            ' LEFT JOIN pipelines p ON p.id=s.pipeline_id'
+            ' ORDER BY COALESCE(p.rang, 0), s.pipeline_id, s.rang LIMIT 1'
+        ).fetchone()
+    )
+    ident = str(row[0]) if row else ''
+    titre = conn.execute(
+        'SELECT title FROM pipelines WHERE id=?', (ident,)
+    ).fetchone()
+    return {'id': ident, 'titre': str(titre[0]) if titre else ident}
+
+
 def project_graphe(
     conn: sqlite3.Connection, policy: Mapping[str, Any], now: str
 ) -> dict[str, Any]:
-    """Carte live : les étapes et leurs invocations, orbites, liens, blocages."""
+    """Carte live : les étapes d'un pipeline et leurs invocations, orbites,
+    liens, blocages. Un seul pipeline est dessiné à la fois : celui où
+    Serge travaille."""
     _ = (policy, now)
     chauds = invocations_chaudes(conn)
-    etats = etats_etapes(conn)
+    montre = _pipeline_montre(conn)
+    etats = {
+        key: spec
+        for key, spec in etats_etapes(conn).items()
+        if spec['pipeline'] == montre['id']
+    }
     epine = []
     llm_nodes = []
     for key, spec in etats.items():
-        if key not in ETAPE_IDS:
-            continue
         fiche = fiche_etape(conn, key) or {}
         invs = lister_invocations(conn, key, chauds)
         epine.append(
@@ -156,13 +183,16 @@ def project_graphe(
     if deny:
         blocages.append({'noeud': 'policy', 'verbe': 'un garde-fou a refusé'})
     return {
+        'pipeline': montre,
         'epine': epine,
         'orbites': [
             {'id': key, **val, 'objet': {'type': key, 'id': key}}
             for key, val in ORBITES.items()
         ],
         'llm': llm_nodes,
-        'flux': _flux(conn),
+        'flux': [
+            f for f in _flux(conn) if f['de'] in etats and f['vers'] in etats
+        ],
         'blocages': blocages,
         'io': _pensee(conn),
     }

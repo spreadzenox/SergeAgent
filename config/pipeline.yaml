@@ -22,6 +22,204 @@ queues:
   - id: voice
     title: 'Appels (menés en direct par l’agent vocal, pas par une file)'
 
+# Les pipelines, dans l'ordre où Mission Control les montre, et les étapes
+# de chacun, dans l'ordre de sa chaîne (décision Q131). Un pipeline coupé
+# coupe toutes ses étapes. Les textes d'une étape sont ceux de sa fiche
+# dans Mission Control.
+pipelines:
+  - id: b2b
+    title: B2B
+  - id: b2c
+    title: B2C
+
+steps:
+  - id: pre_prospection
+    pipeline: b2b
+    titre: Pré-prospection
+    pourquoi: >-
+      Serge lit ce que des inconnus ont déjà écrit (forums, flux…). But :
+      sentir une demande réelle, pas inventer une idée.
+    argent: >-
+      Sans demande observée, pas de pré-venture à concevoir.
+    dependance: >-
+      Rien avant. C’est le début du pipe.
+    comment: >-
+      Ramasser des pages, les ranger, puis une invocation LLM les met en
+      paquets. Le navigateur n’est pas encore un bouton.
+  - id: conception_poc
+    pipeline: b2b
+    titre: "Conception d’un PoC"
+    pourquoi: >-
+      On écrit la pré-venture : produit, specs, prérequis, puis on appelle
+      le builder si un livrable est nécessaire.
+    argent: >-
+      Le PoC sert à faire valoir que le produit existe.
+    dependance: >-
+      Sans paquets de demandes (pré-prospection), on n’a qu’une intuition.
+    comment: >-
+      Le PoC (landing, SaaS, livrable) sert ensuite au smoke test : on ne
+      vend plus seulement un concept.
+  - id: prospection_light
+    pipeline: b2b
+    titre: Prospection light
+    pourquoi: >-
+      Smoke test multicanal (N configurable dans Mission Control), avec le
+      PoC s’il existe.
+    argent: >-
+      On mesure le message, pas encore l’encaissement.
+    dependance: >-
+      Sans pré-venture écrite, on ne saurait pas ce qu’on mesure.
+    comment: >-
+      Mêmes canaux que la prospection lourde (e-mail, appel). Couper cette
+      étape laisse la prospection lourde continuer.
+  - id: choix_venture
+    pipeline: b2b
+    titre: Choix de venture
+    pourquoi: >-
+      Parmi les N pré-ventures et leurs smokes, garder la plus
+      prometteuse.
+    argent: >-
+      Un seul actif aujourd’hui ; MC pourra en ouvrir d’autres.
+    dependance: >-
+      Sans résultats de smoke, le choix n’est qu’une préférence.
+    comment: >-
+      Aujourd’hui N=1 actif max. Mission Control pourra ouvrir la porte.
+  - id: build_venture
+    pipeline: b2b
+    titre: Build / rebuild
+    pourquoi: >-
+      Créer ou améliorer la venture active : livrable, delivery,
+      onboarding client.
+    argent: >-
+      Sans livrable, la prospection lourde vend du vent.
+    dependance: >-
+      On build à partir de la pré-venture choisie et des retours.
+    comment: >-
+      Toute la partie building / delivery est ici, y compris après vente.
+  - id: prospection_lourde
+    pipeline: b2b
+    titre: Prospection lourde
+    pourquoi: >-
+      Échanges, démo, jusqu’à la signature d’un devis et un client actif.
+    argent: >-
+      C’est ici qu’une touche devient un contrat.
+    dependance: >-
+      Sans venture active et livrable, on vend du vent.
+    comment: >-
+      Qualification, conversation, prix.
+  - id: collect_feedback
+    pipeline: b2b
+    titre: Collect feedback
+    pourquoi: >-
+      Mails, transcripts, réseaux, leçons — améliorer le livrable ou
+      Serge.
+    argent: >-
+      Les leçons évitent de payer deux fois la même erreur.
+    dependance: >-
+      Sans échanges, rien à consolider.
+    comment: >-
+      Chaque leçon proposée ouvre un ticket « Leçon » : un humain la garde
+      ou la jette. La consolidation des leçons n’est pas encore branchée.
+  - id: caisse
+    pipeline: b2b
+    titre: Caisse
+    pourquoi: >-
+      L’euro entre (Stripe, devis payé). Dunning et relances
+      d’encaissement.
+    argent: >-
+      L’euro entre ici. Tout le reste sert ce nœud.
+    dependance: >-
+      Sans client / devis, encaisser ce serait vendre du vent.
+    comment: >-
+      Pas une invocation LLM qui « crée l’argent ». Le rail encaisse ; les
+      règles autorisent ou refusent.
+  # Le B2C : des idées pour des particuliers, vendues par des vidéos
+  # verticales à la place de la prospection (décision Q131).
+  - id: b2c_ideas
+    pipeline: b2c
+    titre: Idées pour particuliers
+    pourquoi: >-
+      Serge cherche ce dont des particuliers se plaignent : un service
+      trop cher, trop lent, réservé à ceux qui ont les moyens. Un humain
+      peut suggérer une idée dans le texte de guidage.
+    argent: >-
+      Sans besoin observé chez de vraies personnes, pas de petit produit à
+      construire.
+    dependance: >-
+      Rien avant. C’est le début du pipeline B2C.
+    comment: >-
+      Explorer le web, trier les pages, écrire des fiches d'idées, puis
+      choisir autant d'idées qu'il reste de places de test B2C.
+  - id: b2c_free_product
+    pipeline: b2c
+    titre: Petit produit gratuit
+    pourquoi: >-
+      Un produit petit et gratuit, avec les fonctions principales, qui
+      s'utilise sur un téléphone sans créer de compte.
+    argent: >-
+      Il sert à voir si des gens viennent et s'en servent, avant de
+      construire la version payante.
+    dependance: >-
+      Sans idée choisie, il n'y a rien à construire.
+    comment: >-
+      Un plan, sa critique, l'accord d'un humain, la construction, la
+      relecture, l'essai d'un humain. Pas encore construite.
+  - id: b2c_video_test
+    pipeline: b2c
+    titre: Test par les vidéos
+    pourquoi: >-
+      Trois vidéos verticales en trois jours, publiées par un humain sur
+      TikTok et Instagram, à la place de la prospection.
+    argent: >-
+      On mesure qui vient et qui se sert du produit, pas encore qui paie.
+    dependance: >-
+      Sans petit produit en ligne, une vidéo n'a rien à montrer.
+    comment: >-
+      Serge monte les vidéos, relève les vues, compte les visites et les
+      usages, puis demande à un humain de garder ou d'arrêter l'idée. Pas
+      encore construite.
+  - id: b2c_choice
+    pipeline: b2c
+    titre: "Choix de l'idée"
+    pourquoi: >-
+      Parmi les idées testées et gardées, choisir celle qui devient le
+      produit principal du B2C.
+    argent: >-
+      Une seule place de produit : on y met l'idée qui a le plus de
+      chances de se vendre.
+    dependance: >-
+      Sans test fini, il n'y a rien à comparer.
+    comment: >-
+      Serge propose, un humain décide dans un ticket. Pas encore
+      construite.
+  - id: b2c_product
+    pipeline: b2c
+    titre: Produit fini
+    pourquoi: >-
+      La version payante du produit choisi : par abonnement ou à l'unité,
+      avec les pages qu'exige la vente à des particuliers.
+    argent: >-
+      C'est là que le produit commence à encaisser.
+    dependance: >-
+      Sans idée choisie, on ne sait pas quoi construire.
+    comment: >-
+      Un plan, sa critique, la construction, la relecture jusqu'au
+      paiement, la mise en vente. Pas encore construite.
+  - id: b2c_product_life
+    pipeline: b2c
+    titre: Vie du produit
+    pourquoi: >-
+      Faire vivre le produit en vente : des vidéos régulières sur l'offre
+      payante et les nouveautés, des corrections et des évolutions.
+    argent: >-
+      Les vidéos amènent les clients ; leurs demandes font évoluer le
+      produit.
+    dependance: >-
+      Sans produit en vente, il n'y a rien à faire vivre.
+    comment: >-
+      Chaque lundi, Serge fait le point et décide du produit et des
+      vidéos, trois par semaine au plus. Pas encore construite.
+
 # Le modèle derrière chaque niveau. Un modèle vide veut dire : prendre
 # celui choisi à l'installation de l'instance. La page Pipeline recommande,
 # pour chaque niveau, le modèle au meilleur rapport note / prix : le prix

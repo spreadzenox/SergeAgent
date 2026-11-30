@@ -132,7 +132,14 @@ class CoupeCircuitTests(unittest.TestCase):
     def test_etat_coupes_defaut_tout_marche(self) -> None:
         data = etat_coupes(self.conn)
         self.assertFalse(data['serge'])
-        self.assertEqual(len(data['etapes']), 8)
+        # Les huit étapes du B2B, puis les six du B2C.
+        self.assertEqual(
+            [e['pipeline'] for e in data['etapes']], ['b2b'] * 8 + ['b2c'] * 6
+        )
+        self.assertEqual(
+            [(p['id'], p['marche']) for p in data['pipelines']],
+            [('b2b', True), ('b2c', True)],
+        )
         self.assertEqual(
             [f['id'] for f in data['files']],
             ['conversations', 'voice', 'works'],

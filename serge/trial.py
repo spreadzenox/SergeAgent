@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Le couloir d'essai : ce qu'un essai lit, écrit et lance est à part.
+"""Le couloir d'une tâche : son essai, et son pipeline.
+
+Ce qu'un essai lit, écrit et lance est à part.
 
 Une tâche est soit du vrai pipeline, soit d'un essai (``tasks.trial_run``
 porte le numéro de son essai). Pendant qu'elle tourne, ce fichier dit dans
@@ -16,10 +18,20 @@ invocation :
 Exemple : « Choisir les business » ne voit jamais la calculatrice d'un
 essai, et une page lue par l'essai n'est pas « déjà gardée » pour la
 vraie écoute. Démarrer et arrêter un essai : ``serge/trial_run.py``.
+
+Le pipeline suit la même mécanique (décision Q131). Une tâche dont
+l'invocation est d'une étape du B2C ne lit que les business du B2C, dans
+les tables qui portent ``pipeline_id`` (le registre des business), et un
+business qu'elle écrit est marqué B2C ; de même pour le B2B. Une
+invocation hors étape (un ticket, un compte web) n'est d'aucun pipeline :
+elle voit tout. Exemple : « Choisir les business » du B2B ne voit jamais
+une idée du B2C, et une idée du B2C n'est pas un doublon d'un business du
+B2B.
 """
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -37,6 +49,8 @@ NO_RUN = 'sans'
 # plusieurs appels, chacun dans son propre contexte.
 _RUN: ContextVar[str] = ContextVar('trial_run', default='')
 _TASK: ContextVar[str] = ContextVar('trial_task', default='')
+# Le pipeline de l'étape de son invocation (vide : hors étape).
+_PIPELINE: ContextVar[str] = ContextVar('task_pipeline', default='')
 
 
 def current_run() -> str:
@@ -53,15 +67,26 @@ def in_trial() -> bool:
     return bool(_RUN.get())
 
 
+def current_pipeline() -> str:
+    """Le pipeline de la tâche en cours, ou ``''`` (hors étape)."""
+    return _PIPELINE.get()
+
+
 @contextmanager
-def lane(trial_run: str, task_id: str = '') -> Iterator[None]:
+def lane(
+    trial_run: str, task_id: str = '', pipeline: str = ''
+) -> Iterator[None]:
     """Le temps d'une tâche (ou d'un appel), on est dans son couloir."""
+    if not re.fullmatch(r'[a-z0-9_]*', pipeline):
+        raise ValueError(f'pipeline mal nommé : {pipeline}')
     run, task = _RUN.set(trial_run), _TASK.set(task_id)
+    chaine = _PIPELINE.set(pipeline)
     try:
         yield
     finally:
         _RUN.reset(run)
         _TASK.reset(task)
+        _PIPELINE.reset(chaine)
 
 
 def active_run(conn: sqlite3.Connection) -> str:
@@ -86,21 +111,27 @@ def lane_clause(
 
     Une table qui a la colonne ``trial`` est filtrée dessus ; une table
     qui a ``venture_id`` suit son business ; les autres n'ont pas de
-    couloir (les canaux, les réglages…). Exemple, dans le vrai pipeline :
-    ``"ventures"."trial"=0``.
+    couloir (les canaux, les réglages…). Une table qui a ``pipeline_id``
+    est en plus filtrée sur le pipeline de la tâche, si elle en a un.
+    Exemple, dans le vrai pipeline, pour une tâche du B2C :
+    ``"ventures"."trial"=0 AND "ventures"."pipeline_id"='b2c'``.
     """
     name = f'"{alias or table}"'
     columns = _columns(conn, table)
     essai = in_trial() if trial is None else trial
+    clauses = []
     if 'trial' in columns:
-        return f'{name}."trial"={int(essai)}'
-    if 'venture_id' in columns:
+        clauses.append(f'{name}."trial"={int(essai)}')
+    elif 'venture_id' in columns:
         word = 'IN' if essai else 'NOT IN'
-        return (
+        clauses.append(
             f'{name}."venture_id" {word}'
             ' (SELECT id FROM ventures WHERE trial=1)'
         )
-    return ''
+    pipeline = _PIPELINE.get()
+    if pipeline and 'pipeline_id' in columns:
+        clauses.append(f'{name}."pipeline_id"=\'{pipeline}\'')
+    return ' AND '.join(clauses)
 
 
 def row_in_trial(
@@ -138,7 +169,13 @@ def run_for_row(
 def mark(
     conn: sqlite3.Connection, table: str, values: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Les valeurs d'une ligne nouvelle, marquée si on est dans un essai."""
-    if in_trial() and 'trial' in _columns(conn, table):
-        return {**values, 'trial': 1}
-    return dict(values)
+    """Les valeurs d'une ligne nouvelle, marquée si on est dans un essai,
+    et du pipeline de la tâche si la table le porte."""
+    columns = _columns(conn, table)
+    out = dict(values)
+    if in_trial() and 'trial' in columns:
+        out['trial'] = 1
+    pipeline = _PIPELINE.get()
+    if pipeline and 'pipeline_id' in columns:
+        out['pipeline_id'] = pipeline
+    return out

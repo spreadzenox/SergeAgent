@@ -178,10 +178,16 @@ def project_carte(
     en_mission = {
         m['vers'] for m in missions if m['de'] in principal
     } - principal
+    # Les bandes sont les étapes du premier pipeline, dans l'ordre de sa
+    # chaîne. À faire (décision Q131) : un onglet par pipeline, pour que
+    # le B2C ait sa carte ; tant que ce n'est pas fait, une invocation
+    # d'une étape d'un autre pipeline tomberait dans « Hors étape ».
     etapes = [
         (str(r[0]), str(r[1] or r[0]))
         for r in conn.execute(
-            'SELECT id, titre FROM pipeline_steps ORDER BY rang, id'
+            'SELECT id, titre FROM pipeline_steps WHERE pipeline_id=COALESCE('
+            '(SELECT id FROM pipelines ORDER BY rang, id LIMIT 1),'
+            ' pipeline_id) ORDER BY rang, id'
         )
     ]
     # L'ordre de la base dans chaque bande : celui des lignes.

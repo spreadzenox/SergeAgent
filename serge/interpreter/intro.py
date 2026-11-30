@@ -2,8 +2,8 @@
 """Ce qu'une invocation apprend sur elle-même : sa place, et ses leçons.
 
 Le bloc « Qui est Serge » est fabriqué à chaque appel, à partir de la
-base : la présentation de Serge (``serge_texts``), la chaîne des 8 étapes
-(``pipeline_steps``), l'étape de l'invocation, et ce qui vient juste avant
+base : la présentation de Serge (``serge_texts``), la chaîne des étapes de son
+pipeline (``pipeline_steps``), l'étape de l'invocation, et ce qui vient juste avant
 et juste après elle, lu dans les liens et les déclencheurs. Il est donc
 toujours à jour, sans rien d'écrit pour une invocation en particulier.
 
@@ -51,8 +51,14 @@ def serge_intro(
     """Le bloc « Qui est Serge » et « Ta place » d'une invocation."""
     parts: list[str] = []
     intro = serge_text(conn, 'presentation')
+    # La chaîne est celle du pipeline de l'invocation ; hors étape, celle
+    # du premier pipeline.
     steps = conn.execute(
-        'SELECT id, titre FROM pipeline_steps ORDER BY rang'
+        'SELECT id, titre FROM pipeline_steps WHERE pipeline_id=COALESCE('
+        '(SELECT pipeline_id FROM pipeline_steps WHERE id=?),'
+        ' (SELECT id FROM pipelines ORDER BY rang, id LIMIT 1), pipeline_id)'
+        ' ORDER BY rang',
+        (step_id,),
     ).fetchall()
     chain = ' → '.join(
         f'{n}. {titre or ident}' for n, (ident, titre) in enumerate(steps, 1)
