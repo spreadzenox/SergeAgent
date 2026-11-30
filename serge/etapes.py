@@ -113,6 +113,21 @@ def pipelines(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     ]
 
 
+def marque_de_ticket(conn: sqlite3.Connection, pipeline: str) -> str:
+    """Ce qui précède le titre d'un ticket ouvert par une tâche de ce
+    pipeline : « B2C — ». Rien pour le premier pipeline (le B2B), dont les
+    titres restent ceux d'avant, ni hors étape."""
+    if not pipeline:
+        return ''
+    rows = conn.execute(
+        'SELECT id, title FROM pipelines ORDER BY rang, id'
+    ).fetchall()
+    if not rows or str(rows[0][0]) == pipeline:
+        return ''
+    titre = next((str(t or i) for i, t in rows if str(i) == pipeline), '')
+    return f'{titre} — ' if titre else ''
+
+
 def pipeline_of_step(conn: sqlite3.Connection, step_id: str) -> str:
     """Le pipeline d'une étape, ou ``''`` (pas d'étape, étape inconnue)."""
     row = conn.execute(

@@ -10,13 +10,14 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from serge.db.store import utcnow
+from serge.etapes import marque_de_ticket
 from serge.tickets.shared import (
     TicketError,
     fetch_ticket,
     new_id,
     record_event,
 )
-from serge.trial import current_task, in_trial
+from serge.trial import current_pipeline, current_task, in_trial
 
 DECIDED = frozenset({'APPROVED', 'REJECTED', 'EDITED'})
 # Le début du titre d'un ticket ouvert par l'essai total (décision Q99).
@@ -87,9 +88,12 @@ def create_ticket(
     moment = now or utcnow()
     current = datetime.fromisoformat(moment)
     ticket_id = new_id('t')
-    # Un ticket ouvert par une tâche d'essai est marqué « essai », et le
-    # dit dans son titre, partout où on le lit ; tout ticket garde la
-    # tâche qui l'a ouvert (pour « Repartir d'ici »).
+    # Un ticket ouvert par une tâche du B2C le dit dans son titre
+    # (« B2C — Une vidéo attend ton avis », décision Q131). Un ticket
+    # ouvert par une tâche d'essai est marqué « essai », et le dit aussi,
+    # partout où on le lit ; tout ticket garde la tâche qui l'a ouvert
+    # (pour « Repartir d'ici »).
+    title = f'{marque_de_ticket(connection, current_pipeline())}{title}'
     if in_trial():
         title = f'{TRIAL_PREFIX}{title}'
     connection.execute(

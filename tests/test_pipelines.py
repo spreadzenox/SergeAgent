@@ -14,7 +14,9 @@ Scénarios :
 - une idée du B2C n'est pas le doublon d'un business du B2B, mais elle
   l'est d'une autre idée du B2C ;
 - une tâche du B2B ne modifie pas un business du B2C ;
-- couper le pipeline B2C arrête ses tâches, pas celles du B2B.
+- couper le pipeline B2C arrête ses tâches, pas celles du B2B ;
+- un ticket ouvert par une tâche du B2C le dit dans son titre ; celui
+  d'une tâche du B2B garde son titre d'avant.
 """
 
 from __future__ import annotations
@@ -92,6 +94,22 @@ PIPELINE = {
         }
     ],
     'invocations': [
+        *(
+            {
+                'id': f't_prevenir_{pipeline}',
+                'step': etape,
+                'type': 'capability',
+                'capability': 'inform_owners',
+                'params': {
+                    'title': _v('fixed', 'Une idée attend'),
+                    'text': _v('fixed', 'Regarde-la.'),
+                },
+            }
+            for pipeline, etape in (
+                ('b2b', 'pre_prospection'),
+                ('b2c', 'b2c_ideas'),
+            )
+        ),
         _creer('t_creer_b2b', 'pre_prospection', 'CANDIDATE'),
         _creer('t_creer_b2c', 'b2c_ideas', 'T_IDEE_B2C'),
         # Une tâche du B2B qui voudrait toucher au business qu'on lui passe.
@@ -202,6 +220,19 @@ class PipelinesTests(unittest.TestCase):
         appliquer_coupe(self.conn, 'pipeline', 'b2c', True)
         self._vider()
         self.assertEqual(len(self._business()), 2)
+
+    def test_le_titre_d_un_ticket_dit_son_pipeline(self) -> None:
+        enqueue_task(self.conn, 't_prevenir_b2b', {})
+        enqueue_task(self.conn, 't_prevenir_b2c', {})
+        for file in ('works', 'conversations'):
+            while process_one(self.conn, file, now=MAINTENANT):
+                pass
+        self.assertEqual(
+            sorted(
+                r[0] for r in self.conn.execute('SELECT title FROM tickets')
+            ),
+            ['B2C — Une idée attend', 'Une idée attend'],
+        )
 
 
 if __name__ == '__main__':
