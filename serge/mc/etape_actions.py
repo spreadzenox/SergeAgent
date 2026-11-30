@@ -37,7 +37,7 @@ class EtapeActionsMixin(_Base):
                 400,
                 'Corps JSON requis.',
                 'json',
-                'Envoie {"id": "<une étape>", "marche": false}.',
+                'Envoie {"id": "ETAPE", "marche": false}.',
             )
             return
         ident = str(body.get('id') or '').strip()

@@ -23,10 +23,9 @@ from serge.mc.proj_reponse import cadres_reponse
 from serge.mc.proj_trace import cadres_journal
 from serge.policy_store import policy_en_vigueur
 
-# id, titre, business, depuis, file, état, priorité, pas avant, créée,
-# essais, nom du business, invocation allumée, invocation supprimée le,
-# étape allumée, sorte d'invocation, pipeline (celui de l'étape, sinon
-# celui du business : « B2C »)
+# id, titre, business, depuis, file, état, priorité, pas avant, créée, essais,
+# nom du business, invocation allumée et supprimée le, étape allumée, sorte
+# d'invocation, pipeline (de l'étape, sinon du business)
 _SELECT = (
     "SELECT t.id, COALESCE(NULLIF(i.title, ''), t.invocation_id),"
     " COALESCE(p.value, ''), t.started_at, t.queue_id, t.status,"
@@ -65,10 +64,9 @@ def _bloquee(row: Any, plafond: str = '') -> str:
 
 
 def business_de_tache(row: Any) -> str:
-    """Le business d'une tâche et son pipeline, pour un humain :
-    « Calculatrice · B2C », « B2C » sans business, ou ``''``."""
-    nom = str(row[10] or row[2] or '')
-    return ' · '.join(x for x in (nom, str(row[15] or '')) if x)
+    """Son business et son pipeline : « Calculatrice · B2C », ou « B2C »."""
+    nom, pipeline = str(row[10] or row[2] or ''), str(row[15] or '')
+    return ' · '.join(x for x in (nom, pipeline) if x)
 
 
 def _resume(row: Any) -> dict[str, Any]:
@@ -78,7 +76,6 @@ def _resume(row: Any) -> dict[str, Any]:
         'venture_id': str(row[2]),
         'since': str(row[3] or ''),
         'file': str(row[4]),
-        # « Calculatrice · B2C » : son business et son pipeline.
         'quoi': business_de_tache(row),
     }
 
@@ -348,8 +345,7 @@ def fiche_tache(conn: sqlite3.Connection, ident: str) -> dict[str, Any] | None:
         ' WHERE ti.task_id=? ORDER BY it.position',
         (ident,),
     ).fetchall()
-    # L'essentiel d'abord : ce qu'elle est, comment elle a fini, ce qui
-    # l'a lancée, quand ; la file et la priorité viennent après.
+    # L'essentiel d'abord ; la file et la priorité viennent après.
     champs = [
         ('Invocation', titre),
         ('État', ETATS_TACHE.get(row['status'], row['status'])),

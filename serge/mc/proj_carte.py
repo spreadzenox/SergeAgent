@@ -287,8 +287,8 @@ def project_carte(
     """La carte : un onglet par pipeline, puis celui des essais.
 
     Returns:
-        ``{onglets: [{id, titre}], <id d'onglet>: {bandes, noeuds, liens,
-        largeur, hauteur}}``. Exemple : ``onglets`` vaut ``[{id: 'b2b',
+        ``{onglets: [{id, titre}]}``, et chaque onglet sous son id :
+        ``{bandes, noeuds, liens, largeur, hauteur}``. Exemple : ``onglets`` vaut ``[{id: 'b2b',
         titre: 'Pipeline B2B'}, {id: 'b2c', …}, {id: 'essais', …}]``. Une
         case : son id, son titre, sa sorte, ce qui la lance, ce qu'elle
         lit, ce qu'elle écrit, ses outils, et sa place (``x, y, w, h,
