@@ -15,7 +15,9 @@ Scénarios :
 - Docker qui refuse : l'outil le dit au modèle, et la raison de Docker est
   au journal du service ;
 - une modification dont le passage manque, ou revient deux fois, ne
-  change rien.
+  change rien ;
+- pendant une commande, qui peut durer vingt minutes, la base reste libre
+  pour les autres (Mission Control, l'autre file).
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -290,6 +293,33 @@ class ChantierTests(unittest.TestCase):
         self.assertIn(
             ['start', 'serge-chantier-essai-chantier'], self._appels_docker()
         )
+
+    def test_la_base_reste_libre_pendant_une_commande(self) -> None:
+        """Le 30 novembre 2026, un rendu de vidéo de cinq minutes a gardé
+        la base pour lui : Mission Control restait figé et l'autre file
+        échouait (« database is locked »)."""
+        from serge.sandbox import chantier
+
+        vrai_exec = chantier._exec
+        libre: list[bool] = []
+
+        def exec_surveille(name: str, argv: list[str], **options: Any) -> Any:
+            if argv[:1] == ['timeout']:
+                # Un autre programme veut écrire pendant la commande.
+                autre = sqlite3.connect(default_canon_path(), timeout=0.2)
+                try:
+                    autre.execute('BEGIN IMMEDIATE')
+                    autre.rollback()
+                    libre.append(True)
+                except sqlite3.OperationalError:
+                    libre.append(False)
+                finally:
+                    autre.close()
+            return vrai_exec(name, argv, **options)
+
+        with mock.patch.object(chantier, '_exec', exec_surveille):
+            self._outil('sandbox_command', command='true')
+        self.assertEqual(libre, [True])
 
     def test_un_ancien_chantier_rejoint_le_reseau(self) -> None:
         """Un chantier créé sans le réseau des chantiers (avant la PR 2) y
