@@ -3295,3 +3295,118 @@ sortant ait encore été entendu avec Phonic. Décidé :
 Limite connue : un appel décroché dont le pont s'arrête avant la fin
 (un déploiement, par exemple) tient la ligne jusqu'à une heure ; le
 bouton « Débloquer les appels » (page Voix) la libère.
+
+### Q131 — La branche B2C : un second pipeline, pour des particuliers (demandé par Clem, 28 et 30 novembre 2026)
+
+Clem veut une branche B2C : des idées pour des particuliers, vendues par
+des vidéos verticales sur TikTok et Instagram à la place de la
+prospection. L'atelier qui fabrique ces vidéos a sa décision (Q124) ;
+celle-ci dit comment est fait le pipeline B2C lui-même. La proposition
+complète, avec les étapes et ce que chacun fait, est la page « Le
+pipeline B2C de Serge » (privée, version du 30 novembre).
+
+**Ce que Clem a décidé le 28 novembre :**
+
+1. **Une chaîne complète, sur le modèle du B2B** : chercher des idées
+   pour des particuliers, un petit produit gratuit avec les fonctions
+   principales, deux ou trois vidéos sur trois jours pour voir si des
+   gens viennent et s'en servent, le choix de l'idée, le produit fini (on
+   cherchera à le monétiser), puis des vidéos régulières sur ses
+   nouveautés, dans la boucle de vie du produit.
+2. **Les mêmes outils et la même façon de décrire les invocations** que
+   le B2B, tout en base, mais dans des endroits distincts de la base.
+3. **Le test** : il est mesuré par les visites pour 1 000 vues et la part
+   des visiteurs qui utilisent le produit, et prolongé tant qu'on n'a pas
+   environ 2 000 vues.
+4. **Vendre par abonnement et à l'unité** ; mesurer l'usage du produit.
+5. **Les garde-fous du personnage** : aucun concurrent nommé, aucun
+   chiffre inventé ; les humains cochent l'étiquette « contenu généré par
+   IA » en publiant.
+6. **Suggérer une idée** à Serge, comme pour le B2B.
+7. **Deux places de test et une place de produit** pour le B2C, à côté de
+   celles du B2B.
+
+**Ce que Clem a décidé le 30 novembre :**
+
+8. **Les vues : Serge les lit lui-même**, sur ses deux comptes, dans son
+   navigateur, en lecture seule (« Il peut accéder à son compte via le
+   web, il peut donc aller lire les stats lui même »). Claude avait
+   recommandé, pour TikTok, sa lecture officielle plutôt que le
+   navigateur : les conditions de TikTok interdisent la navigation
+   automatisée, et le compte LinkedIn de Serge a été bloqué le
+   28 novembre. Clem a choisi le navigateur. La publication reste à la
+   main, et rien n'est contourné : devant un captcha, Serge s'arrête et
+   appelle un humain (Q48) ; si une appli bloque le compte, un ticket
+   demande les vues aux humains.
+9. **Un produit en vente** : le point du lundi décide des vidéos, trois
+   par semaine au plus (réglable).
+10. **Une liste d'attente dans le petit produit** : l'e-mail, donné avec
+    l'accord de la personne ; à la mise en vente, Serge écrit aux
+    inscrits.
+11. **Serge n'arrête jamais une idée testée lui-même.** Il donne les
+    résultats et sa recommandation dans un ticket sur Discord, et un
+    humain décide ; il peut garder une idée à laquelle il croit, même si
+    ses chiffres sont mauvais. Les chiffres du test (2 visites pour 1 000
+    vues, 1 visiteur sur 3 qui utilise le produit, au départ) ne sont que
+    des repères pour Serge. Le ticket du bilan et celui du choix de
+    l'idée attendent la réponse d'un humain : rien ne s'applique tout
+    seul.
+12. **Le relecteur des vidéos reste sévère** : les vidéos du premier
+    essai avaient encore des défauts après trois corrections ; mieux vaut
+    peu de vidéos, chères et bonnes.
+13. **Séparer aussi les tables du produit.** Le B2C a ses étapes, ses
+    invocations, ses liens, ses déclencheurs, ses réglages, ses types de
+    tickets et ses tables, y compris celles du produit (plans, critiques,
+    constructions, fiches produit, offres). Restent communs : le registre
+    des business (`ventures`, une ligne par business, marquée B2B ou B2C),
+    les tickets, le chantier, les mises en ligne, les ventes, l'atelier
+    vidéo. Les contacts, les campagnes, les e-mails et les appels restent
+    au B2B. Claude avait recommandé de ne séparer que le pipeline, et a dit
+    le prix de ce choix : deux fois plus de tables et de réglages, et une
+    correction de la chaîne de construction à faire deux fois. Il a
+    déconseillé une table des business à part : le moteur entier
+    (chantier, tickets, couloir d'essai) s'accroche au numéro d'un
+    business.
+14. **Mission Control montre les deux pipelines à part** : une carte par
+    pipeline, et l'étiquette B2B ou B2C partout où un business est nommé,
+    pour savoir sur quoi Serge travaille.
+15. **Une fiche par étape du B2C**, dans `docs/etapes/b2c-*.md` : six
+    nouveaux fichiers, une exception accordée à la règle « pas de nouveau
+    fichier Markdown ».
+16. **Vérifier que le code est sain avant de construire le B2C.** Le
+    relevé de Claude : la règle « le code n'est qu'un interpréteur » tient
+    (aucun nom d'invocation, de lien ou de déclencheur dans le code) ;
+    Mission Control et quelques capacités à usage unique du B2B s'en
+    écartent. Clem a validé trois nettoyages dans la première partie : les
+    étapes et les pipelines en base, le test de la charte étendu aux
+    étapes, aux outils et aux types de tickets, et aucune capacité à usage
+    unique pour le B2C.
+
+**Ce qui est fait le 30 novembre (première partie, lot 17)** :
+
+- les pipelines `b2b` et `b2c` et leurs étapes sont en base (version 66) ;
+  le code ne nomme plus aucune étape, et chaque étape dit son icône ;
+- une tâche d'une étape du B2C ne lit et n'écrit que des business du
+  B2C, et inversement (`serge/trial.py`) ; un pipeline se coupe d'un
+  coup ;
+- la première étape du B2C : un cycle de recherche d'idées pour
+  particuliers, lancé par « Lancer un cycle B2C » (page Écoute) avec
+  l'idée qu'un humain suggère ; ses tables (`b2c_cycles`, `b2c_pages`,
+  `b2c_ideas`, `b2c_idea_sources`) ; ses idées ont leurs propres statuts
+  (`B2C_CANDIDATE`, `B2C_SELECTED`, `B2C_STOPPED`), pour ne jamais prendre
+  une place du B2B ni réveiller ses déclencheurs (un business qui passe à
+  `KILLED` relance le cycle et le choix du principal du B2B) ; un humain
+  arrête une idée par « Arrêter cette idée B2C », sur sa fiche ;
+- Mission Control : une carte par pipeline, un bloc par pipeline sur la
+  page Écoute, un interrupteur par pipeline, l'étiquette B2B ou B2C sur la
+  page En direct, la file, les fiches et la page Économie ; une idée du
+  B2C a sa fiche à elle ; un ticket ouvert par une tâche du B2C le dit
+  dans son titre (« B2C — ») ;
+- `tests/test_regle_interpreteur.py` refuse aussi un nom d'étape, d'outil
+  ou de type de ticket du pipeline dans le code, sauf ses exceptions
+  listées.
+
+Reste, dans l'ordre : les compteurs de visites et d'usages, le petit
+produit gratuit, le test par les vidéos, le choix de l'idée, le produit
+fini, la vie du produit. Chaque partie s'essaiera depuis la page Système
+avant de servir pour de vrai.

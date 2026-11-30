@@ -31,12 +31,31 @@ qu'on montre aux prospects pendant le test.
 
 ---
 
-## La chaîne des 8 étapes
+## Deux pipelines, chacun sa chaîne d'étapes
 
-Tout Serge est organisé autour d'une chaîne de huit étapes. Un business
-avance d'étape en étape. Chaque étape a sa page dans
+Serge a deux pipelines (décision Q131) : le **B2B**, des produits pour des
+entreprises, vendus par la prospection, et le **B2C**, des produits pour
+des particuliers, vendus par des vidéos sur TikTok et Instagram. Chacun
+est une chaîne d'étapes ; un business avance d'étape en étape dans son
+pipeline, et n'en change jamais. Les pipelines et leurs étapes sont en
+base (`pipelines`, `pipeline_steps`), remplis par `config/pipeline.yaml` ;
+le code ne connaît le nom d'aucune étape. Chaque étape a sa page dans
 [`docs/etapes/`](etapes/), et un interrupteur dans Mission Control (page
-En direct) : une étape coupée ne lance plus rien.
+En direct) : une étape coupée ne lance plus rien, un pipeline coupé coupe
+toutes ses étapes.
+
+**Les deux pipelines ne se voient pas.** Une tâche d'une étape du B2C ne
+lit que les business du B2C, et un business qu'elle écrit est du B2C ; de
+même pour le B2B (`serge/trial.py`, comme le couloir d'essai). Une
+invocation hors étape (un ticket, un compte web, l'atelier vidéo) n'est
+d'aucun pipeline : elle voit tous les business. Chaque pipeline a ses
+places, ses tables et ses statuts ; le registre des business
+(`ventures`), les tickets, le chantier, les mises en ligne et les ventes
+sont communs. Exemple : « Choisir les business à tester » du B2B ne voit
+jamais une idée du B2C, et une idée du B2C n'est pas le doublon d'un
+business du B2B.
+
+### Le B2B, huit étapes
 
 1. **La pré-prospection.** Serge lit le web et des flux RSS, repère des
    besoins réels, en tire des idées de business et choisit celles à
@@ -60,6 +79,27 @@ En direct) : une étape coupée ne lance plus rien.
    reçoit.
 8. **La caisse.** Serge encaisse par Stripe, relance les impayés et
    rembourse.
+
+### Le B2C, six étapes
+
+Le détail est dans les pages `docs/etapes/b2c-*.md`. Seule la première
+étape est construite ; un humain décide toujours de garder ou d'arrêter
+une idée testée, les chiffres ne sont que des repères pour Serge.
+
+1. **Les idées pour particuliers.** Serge cherche ce dont des
+   particuliers se plaignent (un service trop cher, trop lent), en tire
+   des idées avec leur fiche, et choisit celles à tester. Un humain peut
+   lui suggérer une idée.
+2. **Le petit produit gratuit.** Un produit petit, gratuit, utilisable sur
+   un téléphone sans compte, avec une liste d'attente.
+3. **Le test par les vidéos.** Trois vidéos en trois jours, publiées par
+   un humain ; Serge relève les vues et compte les visites et les usages,
+   puis un humain décide.
+4. **Le choix de l'idée.** Serge propose l'idée qui devient le produit
+   principal du B2C ; un humain décide.
+5. **Le produit fini.** La version payante, par abonnement ou à l'unité.
+6. **La vie du produit.** Le point du lundi décide du produit et des
+   vidéos, trois par semaine au plus.
 
 ---
 
@@ -138,7 +178,7 @@ répondu), ou parce qu'une heure est arrivée (relever la boîte mail toutes
 les 5 minutes). Une tâche peut aussi porter une date « pas avant », ce qui
 permet d'attendre quelques minutes avant de répondre à un prospect.
 
-C'est ce qui permet à une chaîne fixe (les huit étapes) de réagir à ce qui
+C'est ce qui permet à une chaîne fixe (les étapes d'un pipeline) de réagir à ce qui
 arrive : quand un prospect répond, une tâche « Traiter une réponse »
 s'ajoute à la file, avec la priorité la plus haute.
 
@@ -393,7 +433,10 @@ la vente, par e-mail et par appel :
   invocations (lots 10 et 11, voir
   [`etapes/5-construction.md`](etapes/5-construction.md)) : essayée de
   bout en bout sur le serveur le 16 novembre 2026 ;
-- l'étape 6, la prospection lourde et les ventes enregistrées (lot 12).
+- l'étape 6, la prospection lourde et les ventes enregistrées (lot 12) ;
+- la première étape du B2C, la recherche d'idées pour particuliers, 8
+  invocations (lot 17, décision Q131, voir
+  [`etapes/b2c-1-idees.md`](etapes/b2c-1-idees.md)).
 
 Les étapes 3, 4 et 6 ne sont pas encore essayées sur le serveur : c'est
 le rôle de **l'essai total**, le seul essai de la page Système. Il fait

@@ -235,11 +235,18 @@ Ce que chaque lot a vraiment livré :
   à la place de la prospection. **Une première partie est faite**
   (28 novembre 2026, décision Q124) : l'atelier vidéo. Serge écrit, monte
   et relit une vidéo sur un produit, avec des captures de son site, et la
-  rend dans un ticket « Vidéo » ; un humain la publie lui-même.
-  **Restent** : la branche B2C elle-même (ses étapes, le petit produit
-  gratuit, le test de trois jours jugé sur les visites pour 1 000 vues,
-  les vidéos régulières d'un produit en vente), une critique du script
-  avant le montage, les chiffres d'une vidéo publiée, une vraie mascotte.
+  rend dans un ticket « Vidéo » ; un humain la publie lui-même. **La
+  branche B2C est un second pipeline** (30 novembre 2026, décision Q131) :
+  ses six étapes sont en base, la première est faite (chercher des idées
+  pour des particuliers, avec l'idée qu'un humain suggère ; pages
+  `docs/etapes/b2c-*.md`), et Mission Control montre les deux pipelines à
+  part. **Restent**, dans l'ordre : les compteurs de visites et d'usages,
+  le petit produit gratuit et sa liste d'attente, le test par les vidéos
+  (trois vidéos, les vues relevées par Serge, le bilan tranché par un
+  humain), le choix de l'idée, le produit fini (abonnement et vente à
+  l'unité, pages de vente aux particuliers), la vie du produit (vidéos du
+  point du lundi, trois par semaine au plus) ; puis une critique du script
+  avant le montage et une vraie mascotte.
 
 ---
 
