@@ -34,7 +34,13 @@ def _tache_recente(conn: sqlite3.Connection) -> Any:
     """La tâche en cours, sinon la dernière finie."""
     return conn.execute(
         'SELECT t.id, t.invocation_id, t.status, i.title, i.step_id,'
-        " i.prompt, COALESCE(p.value, '') FROM tasks t"
+        " i.prompt, COALESCE(p.value, ''),"
+        # Son pipeline : celui de l'étape, sinon celui du business.
+        " (SELECT COALESCE(MAX(pl.title), '') FROM pipelines pl WHERE"
+        ' pl.id=COALESCE((SELECT pipeline_id FROM pipeline_steps'
+        ' WHERE id=i.step_id), (SELECT pipeline_id FROM ventures'
+        ' WHERE id=p.value)))'
+        ' FROM tasks t'
         ' LEFT JOIN invocations i ON i.id=t.invocation_id'
         " LEFT JOIN task_params p ON p.task_id=t.id AND p.name='venture_id'"
         " WHERE t.status IN ('running', 'done', 'failed')"
@@ -61,6 +67,7 @@ def _pensee(conn: sqlite3.Connection) -> dict[str, Any] | None:
         'tache_id': str(row[0]),
         'venture_id': vid,
         'venture': _nom_venture(conn, vid),
+        'pipeline': str(row[7] or ''),
         'prompt': str(row[5] or '') if en_cours else '',
         'sortie': '' if en_cours else str(row[2]),
     }

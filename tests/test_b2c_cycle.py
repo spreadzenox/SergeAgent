@@ -294,6 +294,38 @@ class CycleB2CTests(unittest.TestCase):
             ('SMOKE_RUNNING',),
         )
 
+    def test_la_fiche_d_une_idee_b2c(self) -> None:
+        """Mission Control : une fiche à elle, avec le pipeline, la fiche
+        d'idée et les preuves, et le bouton du B2C. Un bouton qui n'est
+        d'aucune étape (« Supprimer de Stripe ») sert aux deux pipelines."""
+        from serge.mc.proj_objet import project_objet
+
+        self._cycle()
+        ident = self.conn.execute(
+            "SELECT id FROM ventures WHERE name='Mon bail en clair'"
+        ).fetchone()[0]
+        fiche = project_objet(self.conn, 'venture', ident)
+        champs = {c['k']: c['v'] for c in fiche['champs']}
+        self.assertEqual(champs['Pipeline'], 'B2C')
+        self.assertEqual(
+            champs['Où on en est'], 'Idée B2C choisie pour un test'
+        )
+        self.assertEqual(champs['Prix de Serge'], '9 €')
+        self.assertEqual(
+            fiche['cadres'][0]['champs'], [{'k': 'Bail', 'v': PAGE_BAIL}]
+        )
+        self.assertIn(
+            'Arrêter cette idée B2C', [a['libelle'] for a in fiche['actions']]
+        )
+        # La fiche d'un business du B2B dit son pipeline, et n'a pas ce bouton.
+        b2b = project_objet(self.conn, 'venture', 'v_b2b')
+        self.assertEqual(
+            {c['k']: c['v'] for c in b2b['champs']}['Pipeline'], 'B2B'
+        )
+        self.assertNotIn(
+            'Arrêter cette idée B2C', [a['libelle'] for a in b2b['actions']]
+        )
+
     def test_ce_que_recoit_chaque_invocation(self) -> None:
         self._cycle()
         recu = self.modele.recu

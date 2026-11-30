@@ -226,7 +226,14 @@ def boutons_du_business(
     rempli. Exemple : « Supprimer de Stripe (mode test) ». Les autres
     champs du formulaire (``champs``, leurs libellés) sont demandés au
     clic : la consigne de « Faire le point sur ce produit maintenant ».
+    Un bouton dont l'invocation est dans une étape ne s'affiche que sur
+    les business du pipeline de cette étape : « Arrêter cette idée B2C »
+    n'est pas sur la fiche d'un business du B2B.
     """
+    row = conn.execute(
+        'SELECT pipeline_id FROM ventures WHERE id=?', (venture_id,)
+    ).fetchone()
+    pipeline = str(row[0]) if row else ''
 
     def champs(trigger: str) -> list[str]:
         return [
@@ -256,7 +263,10 @@ def boutons_du_business(
             " WHERE t.event='button' AND t.enabled=1 AND t.deleted_at=''"
             " AND i.enabled=1 AND i.deleted_at=''"
             ' AND t.id IN (SELECT trigger_id FROM trigger_params'
-            " WHERE source='form' AND value='venture_id') ORDER BY t.id"
+            " WHERE source='form' AND value='venture_id')"
+            ' AND COALESCE((SELECT pipeline_id FROM pipeline_steps'
+            ' WHERE id=i.step_id), ?)=? ORDER BY t.id',
+            (pipeline, pipeline),
         ).fetchall()
     ]
 

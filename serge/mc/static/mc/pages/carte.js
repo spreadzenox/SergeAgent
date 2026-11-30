@@ -1,4 +1,6 @@
-// Page Carte : tout le pipeline à plat, tel qu’il est en base.
+// Page Carte : tout le pipeline à plat, tel qu’il est en base. Un onglet
+// par pipeline (le B2B, le B2C), puis celui des essais : la liste des
+// onglets vient du serveur (carte.onglets).
 // Le serveur pose les cases (serge/mc/carte_plan.py) ; ici on les dessine,
 // on se déplace dessus, et on ouvre le détail d’une case, d’une table ou
 // d’un lien. La carte se redessine quand le pipeline change en base ;
@@ -8,7 +10,6 @@ import {ficheCase, ficheLien, ficheTable} from './carte_fiche.js';
 import {STATUTS, dessinerCase, icone, majEtat} from './carte_case.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
-const ONGLETS = {principal: 'Pipeline principal', essais: 'Essais et boutons'};
 const ZOOM_MIN = 0.12;
 const ZOOM_MAX = 1.6;
 
@@ -61,7 +62,7 @@ export function mount(main, store) {
   const fiche = q('fiche');
   let carte = null;
   let etat = {};
-  let onglet = 'principal';
+  let onglet = '';
   let choix = null;
   // La vue de chaque onglet : où on est, et à quelle échelle.
   const vues = {};
@@ -174,15 +175,29 @@ export function mount(main, store) {
     }
   }
 
+  // Les onglets : un par pipeline, puis les essais, dans l’ordre du serveur.
+  function dessinerOnglets() {
+    const liste = (carte && carte.onglets) || [];
+    if (!liste.some((o) => o.id === onglet)) onglet = liste.length ? liste[0].id : '';
+    const barre = main.querySelector('.carte-onglets');
+    barre.replaceChildren();
+    for (const o of liste) {
+      const b = el('button', '');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.dataset.onglet = o.id;
+      b.setAttribute('aria-selected', o.id === onglet ? 'true' : 'false');
+      const n = carte[o.id] ? carte[o.id].noeuds.length : 0;
+      b.textContent = `${o.titre} · ${n}`;
+      b.addEventListener('click', () => changerOnglet(o.id));
+      barre.append(b);
+    }
+  }
+
   function dessiner() {
+    dessinerOnglets();
     const data = carte && carte[onglet];
     plan.replaceChildren();
-    main.querySelectorAll('[data-onglet]').forEach((b) => {
-      const actif = b.dataset.onglet === onglet;
-      b.setAttribute('aria-selected', actif ? 'true' : 'false');
-      const n = carte && carte[b.dataset.onglet] ? carte[b.dataset.onglet].noeuds.length : 0;
-      b.textContent = `${ONGLETS[b.dataset.onglet]} · ${n}`;
-    });
     q('vide').hidden = Boolean(data && data.noeuds.length);
     if (!data) return;
     plan.style.width = `${data.largeur}px`;
@@ -313,9 +328,6 @@ export function mount(main, store) {
   q('plus').addEventListener('click', () => zoomer(1.25, ...milieu()));
   q('moins').addEventListener('click', () => zoomer(1 / 1.25, ...milieu()));
   q('tout').addEventListener('click', toutVoir);
-  main.querySelectorAll('[data-onglet]').forEach((b) => {
-    b.addEventListener('click', () => changerOnglet(b.dataset.onglet));
-  });
 
   // Chercher : une invocation par son titre, ou une table par son nom.
   const chercher = q('chercher');

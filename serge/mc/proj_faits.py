@@ -24,6 +24,7 @@ from serge.mc.libelles import (
     LIFECYCLE,
     REGIMES,
 )
+from serge.mc.proj_b2c import fiche_b2c, titre_pipeline
 from serge.mc.proj_objet_base import _champs, _liens, _row
 from serge.mc.proj_produit import boutons_du_business, cadres_produit
 
@@ -32,6 +33,9 @@ def _venture(conn: sqlite3.Connection, ident: str) -> dict | None:
     row = _row(conn, 'SELECT * FROM ventures WHERE id=?', (ident,))
     if row is None:
         return None
+    # Une idée du B2C a sa fiche à elle : ni contacts, ni campagnes.
+    if row['pipeline_id'] == 'b2c':
+        return fiche_b2c(conn, row, boutons_du_business(conn, ident))
     camps = conn.execute(
         'SELECT id, channel, state FROM campaigns WHERE venture_id=?',
         (ident,),
@@ -121,6 +125,7 @@ def _venture(conn: sqlite3.Connection, ident: str) -> dict | None:
         'cadres': [*_test_leger(conn, ident), *cadres_produit(conn, ident)],
         'champs': _champs(
             [
+                ('Pipeline', titre_pipeline(conn, str(row['pipeline_id']))),
                 (
                     'Où on en est',
                     LIFECYCLE.get(row['lifecycle'], row['lifecycle']),

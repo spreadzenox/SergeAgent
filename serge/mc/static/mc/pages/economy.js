@@ -53,8 +53,9 @@ function renderEntonnoir(main, payload, sig) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'clic-ligne';
+    const nom = v.pipeline ? `${v.name || v.id} · ${v.pipeline}` : v.name || v.id;
     btn.textContent =
-      `${v.name || v.id} [${LIFECYCLE[v.lifecycle] || v.lifecycle}] : ${v.u1} partis → ${v.u2} réponses → ${v.u3} intéressés | ${points(v.points)} points, ${parEuro(v)} | ${v.paid_eur} €`;
+      `${nom} [${LIFECYCLE[v.lifecycle] || v.lifecycle}] : ${v.u1} partis → ${v.u2} réponses → ${v.u3} intéressés | ${points(v.points)} points, ${parEuro(v)} | ${v.paid_eur} €`;
     btn.addEventListener('click', () => allerObjet('venture', v.id));
     node.append(btn);
     return node;

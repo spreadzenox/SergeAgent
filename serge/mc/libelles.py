@@ -70,6 +70,10 @@ LIFECYCLE = {
     'FULL_RUNNING': 'Prospection lourde en cours',
     'KILLED': 'Arrêté',
     'TEST': 'Business d’essai',
+    # Le B2C (décision Q131).
+    'B2C_CANDIDATE': 'Idée B2C candidate',
+    'B2C_SELECTED': 'Idée B2C choisie pour un test',
+    'B2C_STOPPED': 'Idée B2C arrêtée',
 }
 
 FUNNEL = {
