@@ -15,11 +15,50 @@ prolonger le test, ou l'arrêter.
 
 ## Aujourd'hui
 
-Pas encore construite. L'étape existe en base, sans invocation.
-L'atelier vidéo, lui, existe : il monte une vidéo sur un produit, avec des
-captures de son site (décision Q124, voir
-[`6-prospection-lourde.md`](6-prospection-lourde.md), « L'atelier
-vidéo »).
+**L'étape est en base depuis le lot 17** (30 novembre 2026, décision
+Q132), sans aucune invocation propre au B2B. Elle n'est pas encore
+essayée sur le serveur.
+
+1. **Lire l'angle d'une vidéo du test** (sans LLM) lit l'angle du rang
+   demandé dans le plan, et le donne à l'atelier vidéo, commun aux deux
+   pipelines (hors étape, décision Q124, voir
+   [`6-prospection-lourde.md`](6-prospection-lourde.md), « L'atelier
+   vidéo »). La vidéo garde son rang (`videos.number`) et son but
+   (`test`).
+2. Le ticket « Vidéo » a un bouton de plus, **« Publiée »** : l'humain qui
+   l'a publiée sur TikTok et Instagram colle ses deux adresses. **Une
+   vidéo du test est publiée** (sans LLM) lit son rang : la vidéo
+   suivante part un jour après (réglage `b2c.attente_video_suivante_minutes`,
+   1 440 minutes), trois au plus ; la première lance le premier relevé
+   trois jours après (`b2c.attente_premier_releve_minutes`, 4 320).
+3. Une vidéo pas publiée deux jours après sa demande
+   (`b2c.attente_rappel_video_minutes`, 2 880) : si l'idée est encore en
+   test, un ticket d'information le rappelle aux humains. Le test n'est
+   jamais jugé sans vidéo publiée.
+4. **Le relevé** : si l'idée est encore en test, **Relever les vues sur
+   TikTok**, puis **sur Instagram** (niveau web), dans le vrai Chrome,
+   connecté aux comptes de Serge (les mêmes pour le B2B et le B2C), en
+   lecture seule. Devant une connexion, un captcha ou une vérification,
+   la tâche s'arrête et un ticket prévient les humains, qui lisent les
+   vues eux-mêmes. Puis **Relever les compteurs du produit** (sans LLM) :
+   `cat /data/serge/compteurs.json` dans le conteneur de prod, rangé dans
+   `b2c_metrics`.
+5. **Faire le bilan du test B2C** (niveau intelligent) : les vues, les
+   visites pour 1 000 vues, la part des visiteurs qui utilisent le
+   produit, les inscrits, face aux repères (réglages de l'invocation :
+   2 000 vues, 2 visites pour 1 000 vues, 1 visiteur sur 3) ; sous
+   2 000 vues, il attend deux jours de plus
+   (`b2c.attente_releve_suivant_minutes`, 2 880) et relève à nouveau,
+   4 relevés au plus. Puis un ticket **« Bilan du test »** (`B2C_BILAN`),
+   avec les chiffres et sa recommandation : **garder**, **prolonger le
+   test** (un relevé de plus) ou **arrêter le business**. Il n'expire
+   pas : rien ne s'applique sans un humain.
+6. Gardée, l'idée passe à `B2C_KEPT` et attend le choix
+   ([`b2c-4-choix.md`](b2c-4-choix.md)) ; arrêtée, `B2C_STOPPED`, et sa
+   place relance un cycle de recherche.
+
+La fiche de l'idée, dans Mission Control, montre ses vidéos et leurs
+vues, les compteurs de son produit et le bilan.
 
 ---
 

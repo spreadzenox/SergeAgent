@@ -240,13 +240,16 @@ Ce que chaque lot a vraiment livré :
   ses six étapes sont en base, la première est faite (chercher des idées
   pour des particuliers, avec l'idée qu'un humain suggère ; pages
   `docs/etapes/b2c-*.md`), et Mission Control montre les deux pipelines à
-  part. **Restent**, dans l'ordre : les compteurs de visites et d'usages,
-  le petit produit gratuit et sa liste d'attente, le test par les vidéos
-  (trois vidéos, les vues relevées par Serge, le bilan tranché par un
-  humain), le choix de l'idée, le produit fini (abonnement et vente à
-  l'unité, pages de vente aux particuliers), la vie du produit (vidéos du
-  point du lundi, trois par semaine au plus) ; puis une critique du script
-  avant le montage et une vraie mascotte.
+  part. **Les étapes 2 à 6 sont faites** (30 novembre 2026, décision
+  Q132) : le petit produit gratuit et sa liste d'attente, le test par les
+  vidéos (une par jour, « Publiée », les vues relevées par Serge, le bilan
+  tranché par un humain), le choix de l'idée, le produit payant
+  (abonnement et vente à l'unité, pages de vente aux particuliers), la vie
+  du produit (l'annonce à la liste d'attente, le point du lundi, trois
+  vidéos par semaine au plus). **Restent** : le médiateur de la
+  consommation (Julien et Clem le choisissent), un essai du B2C depuis la
+  page Système avant de servir pour de vrai, une critique du script avant
+  le montage et une vraie mascotte.
 
 ---
 

@@ -3410,3 +3410,84 @@ Reste, dans l'ordre : les compteurs de visites et d'usages, le petit
 produit gratuit, le test par les vidéos, le choix de l'idée, le produit
 fini, la vie du produit. Chaque partie s'essaiera depuis la page Système
 avant de servir pour de vrai.
+
+### Q132 — Le pipeline B2C complet, jusqu'à la vie du produit (demandé par Clem, 30 novembre 2026)
+
+Clem veut tout le pipeline B2C d'un coup, y compris la vie des produits
+en vente : « on a tous les outils normalement : l'accès web, les comptes
+etc. D'ailleurs les comptes web doivent être communs aux deux
+pipelines. » Cette décision suit Q131 et en construit le reste.
+
+**Ce que Clem a décidé le 30 novembre au soir :**
+
+1. **L'adresse d'un produit B2C : un sous-domaine de Serge**, gratuit, au
+   nom de l'idée (`<nom-de-l-idee>.<domaine de Serge>`). C'est la même du
+   petit produit gratuit au produit payant : un seul livrable, `produit`,
+   un seul chantier, et la version payante remplace la gratuite à la même
+   adresse. Pas d'achat de domaine dans le B2C.
+2. **Les vidéos du test : une par jour.** La suivante part un jour après
+   la publication de la précédente ; trois jours après la première, Serge
+   relève les vues.
+3. **Un service client commun** : les e-mails des clients d'un produit
+   B2C arrivent à la même boîte et sont traités par la même conversation
+   que ceux du B2B (« Traiter une réponse », hors étape). La prospection
+   reste au B2B.
+4. **Les comptes web sont communs** aux deux pipelines (c'était déjà le
+   cas : les comptes TikTok et Instagram de Serge servent au B2B comme au
+   B2C). Serge n'a pas de compte Reddit : la recherche B2C fouille X à la
+   place.
+
+**Ce qui est fait le 30 novembre (deuxième partie, lot 17)** :
+
+- **les étapes 2 à 6 du B2C sont en base** : 69 invocations, 104 liens,
+  16 déclencheurs, 28 outils de plus, et la version 67 de la base (les
+  tables du produit B2C, celles du test par les vidéos, et le rang et les
+  vues d'une vidéo). Les étapes 2 (petit produit gratuit) et 5 (produit
+  payant) reprennent la chaîne du B2B avec leurs propres tables et des
+  consignes réécrites pour des particuliers (sur téléphone, sans compte,
+  prix toutes taxes comprises, conditions de vente et droit de
+  rétractation de 14 jours) ; les étapes 3 (test par les vidéos), 4 (choix
+  de l'idée) et 6 (vie du produit) sont propres au B2C. Les fiches
+  `docs/etapes/b2c-*.md` disent chaque étape ;
+- **les statuts du B2C** : `B2C_CANDIDATE`, `B2C_SELECTED`,
+  `B2C_TESTING`, `B2C_KEPT`, `B2C_PARKED`, `B2C_BUILDING`, `B2C_SELLING`,
+  `B2C_STOPPED`. Deux places de test (choisie, en test, gardée) et une
+  place de produit (en construction, en vente) ;
+- **un humain décide à chaque étape où une idée peut s'arrêter** : le
+  bilan du test (ticket « Bilan du test » : garder, prolonger, arrêter) et
+  le choix de l'idée (ticket « Choix de l'idée » : valider, une autre,
+  aucune) attendent sa réponse, sans échéance ;
+- **le bouton « Publiée »** sur le ticket d'une vidéo : l'humain qui l'a
+  publiée colle ses deux adresses, TikTok et Instagram ; Serge s'en sert
+  pour relever les vues. Une vidéo du test pas publiée deux jours après
+  sa demande est rappelée par un ticket ;
+- **le contrat d'un produit B2C** : il tient ses compteurs
+  (`/data/serge/compteurs.json` : visiteurs, usages, inscrits, jour par
+  jour), sa liste d'attente avec l'accord de chaque inscrit, et, dans sa
+  version payante, une commande qui écrit une fois aux inscrits à la mise
+  en vente (`serge-annoncer`). Serge les lit par une capacité générale,
+  « Lancer une commande dans un produit en ligne » ;
+- **les changements** (`changes`) : une modification qui porte deux
+  sortes d'opération (retirer un outil et en ajouter un) est refusée au
+  chargement ; elle n'en appliquait qu'une, en silence ;
+- **le moteur** : une ligne d'un pipeline ne lance jamais une invocation
+  d'une étape de l'autre (une vente d'un produit B2C ne réveille que
+  l'enregistrement de vente du B2C), et une table liée à un business ne
+  montre à une tâche que les lignes des business de son pipeline
+  (`serge/trial.py`) ; la carte d'un pipeline n'entre plus dans les
+  étapes de l'autre ;
+- Mission Control : la fiche d'une idée B2C montre son plan, ses passages
+  de construction, ses vidéos et leurs vues, les compteurs de son
+  produit, le bilan de son test et ce qui est en ligne.
+
+**Reste ouvert** :
+
+- **le médiateur de la consommation** : un vendeur à des particuliers
+  doit en nommer un dans ses conditions de vente. Julien et Clem le
+  choisissent ; les conditions des produits B2C ne le nomment pas tant
+  qu'il n'est pas choisi ;
+- **essayer le B2C depuis la page Système** avant qu'il serve pour de
+  vrai, comme l'essai total du B2B : ce qu'un essai doit simuler (la
+  publication des vidéos, leurs vues) est à décider avec Clem ;
+- les idées mises de côté par un choix restent proposables sans limite
+  de temps (le B2B oublie les siennes après 60 jours).

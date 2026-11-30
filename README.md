@@ -38,8 +38,8 @@ Le B2B, en 8 étapes, vend à des entreprises par la prospection :
 ```
 
 Le B2C, en 6 étapes, vend à des particuliers par des vidéos sur TikTok et
-Instagram, publiées par un humain (seule la première étape est
-construite) :
+Instagram, publiées par un humain (les six étapes sont construites, pas
+encore essayées sur le serveur) :
 
 ```text
 1. Idées pour particuliers   trouver un service trop cher, choisir des idées

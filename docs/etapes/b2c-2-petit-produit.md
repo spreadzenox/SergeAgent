@@ -15,7 +15,43 @@ usages et les inscrits à sa liste d'attente.
 
 ## Aujourd'hui
 
-Pas encore construite. L'étape existe en base, sans invocation.
+**L'étape est en base depuis le lot 17** (30 novembre 2026, décision
+Q132). Elle reprend la chaîne de la conception du POC du B2B, invocation
+par invocation, avec ses tables (`b2c_plans`, `b2c_critiques`,
+`b2c_builds`, `b2c_sheets`, `b2c_faq`) et des consignes réécrites pour des
+particuliers. Elle n'est pas encore essayée sur le serveur.
+
+1. Une idée qui passe à `B2C_SELECTED` lance **Concevoir le petit produit
+   B2C** (niveau intelligent) : les fonctions principales, sur téléphone,
+   sans compte ; le prix de la future version payante, toutes taxes
+   comprises ; les **trois angles des vidéos du test** (table
+   `b2c_video_angles` : ce que chacune montre et promet) ; un nom court
+   pour l'adresse.
+2. **Challenger le petit produit B2C** se met à la place d'un particulier
+   qui arrive d'une vidéo ; les tours de critique sont comptés, puis un
+   ticket « Plan » (type `B2C_PLAN`) attend un humain, 48 heures.
+3. **Construire le petit produit B2C** (niveau code), dans le chantier du
+   business, livrable `produit` ; **Relire** l'essaie en ligne sur un
+   écran de téléphone puis d'ordinateur, sans voir son code, et vérifie la
+   liste d'attente. Les reprises et les passages sont comptés, comme au
+   B2B.
+4. Un ticket « Tester le produit » (`B2C_TEST`) : un humain l'essaie en
+   staging, puis il passe en prod, à **l'adresse que gardera la version
+   payante** : un sous-domaine de Serge au nom de l'idée
+   (`mon-bail-en-clair.<domaine de Serge>`). Rien n'est acheté.
+5. **Petit produit B2C prêt pour les vidéos** : l'idée passe à
+   `B2C_TESTING`, et la première vidéo du test part
+   ([`b2c-3-test-videos.md`](b2c-3-test-videos.md)). Une mise en prod
+   ratée prévient Julien et Clem.
+
+**Le contrat du produit** (écrit dans les consignes du constructeur) :
+le produit tient ses compteurs dans `/data/serge/compteurs.json` (les
+visiteurs, un par jour et par appareil, mélangés par un hachage, sans
+cookie, sans les robots ni le relecteur de Serge ; les usages : l'action
+de la fiche de l'idée ; les inscrits à la liste d'attente ; les totaux
+puis jour par jour), et sa liste d'attente dans
+`/data/serge/liste-attente.json`, avec l'accord de chaque inscrit. Serge
+lit les compteurs par « Lancer une commande dans un produit en ligne ».
 
 ---
 
