@@ -46,7 +46,7 @@ class CoupeActionsMixin(_Base):
                 400,
                 'Cible inconnue.',
                 'cible',
-                'cible : serge, etape, file ou invocation.',
+                'cible : serge, pipeline, etape, file ou invocation.',
             )
             return
         ident = str(body.get('id') or '').strip()
@@ -55,7 +55,8 @@ class CoupeActionsMixin(_Base):
                 400,
                 'Identifiant requis.',
                 'id',
-                'id : étape (pre_prospection), file (works) ou invocation.',
+                'id : pipeline (b2c), étape (pre_prospection), file (works)'
+                ' ou invocation.',
             )
             return
         if 'marche' not in body or not isinstance(body.get('marche'), bool):
