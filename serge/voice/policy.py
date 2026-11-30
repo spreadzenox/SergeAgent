@@ -249,3 +249,17 @@ def call_limits(canon_path: Path) -> tuple[int, int, CallHours, int]:
         call_hours(pol),
         int(pol['channels']['voice']['max_concurrent']),
     )
+
+
+def consent_required(canon_path: Path) -> bool:
+    """Faut-il l'accord de la personne avant de l'appeler ? Oui si la voix
+    est dans « Canaux où il faut un oui explicite » (page Policy). Sinon,
+    Serge démarche au téléphone sans accord préalable (décision Q126) ; la
+    liste d'opposition et les heures d'appel tiennent toujours. Un réglage
+    illisible demande l'accord."""
+    with closing(open_db(canon_path)) as canon:
+        pol = policy_en_vigueur(canon)
+    try:
+        return 'voice' in list(pol['consent']['opt_in_channels'] or [])
+    except (KeyError, TypeError):
+        return True
