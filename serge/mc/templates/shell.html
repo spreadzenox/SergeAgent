@@ -103,7 +103,7 @@
 </template>
 <template id="page-ecoute">
 <section class="panneau" data-section="ecoute" data-sig="">
-<h2>Écoute</h2>
+<h2>Écoute B2B : des idées pour des entreprises</h2>
 <p class="legende-policy">L’étape 1, telle qu’elle est décrite en base : chaque bouton lance l’invocation de son déclencheur, avec les champs remplis ici. Un bouton reste grisé tant qu’un quota dont il dépend est plein.</p>
 <div data-ecoute="boutons"></div>
 <h3>Le dernier cycle</h3>
@@ -113,6 +113,13 @@
 <p class="legende-policy">Serge choisit ses flux lui-même ; on peut en couper un qui ne ramène que du bruit.</p>
 <div data-ecoute="flux"></div>
 <h3>Invocations de l’étape</h3><ul data-ecoute="invocations"></ul>
+<h2>Écoute B2C : des idées pour des particuliers</h2>
+<p class="legende-policy">L’étape 1 du B2C : Serge cherche ce dont des particuliers se plaignent, un service trop cher ou trop lent. Pour lui suggérer une idée, écris-la dans le champ de « Lancer un cycle B2C » : il part d’elle. Le B2C a ses propres places de test, à côté de celles du B2B.</p>
+<div data-ecoute="b2c-boutons"></div>
+<h3>Le dernier cycle B2C</h3>
+<div data-ecoute="b2c-cycle"><p>Aucun cycle.</p></div>
+<h3>Idées B2C candidates et choisies</h3><ul data-ecoute="b2c-candidates"></ul>
+<h3>Invocations de l’étape</h3><ul data-ecoute="b2c-invocations"></ul>
 </section>
 </template>
 <template id="page-pipeline">

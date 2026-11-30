@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Projection de l'onglet Écoute (étape 1), lue en base."""
+"""Projection de la page Écoute : la première étape de chaque pipeline.
+
+Le B2B cherche des idées pour des entreprises (``listen_*``), le B2C pour
+des particuliers (``b2c_*``, décision Q131). Pour chacun : ses boutons
+(dont celui qui lance un cycle, avec l'idée qu'un humain suggère), son
+dernier cycle et ses idées candidates ou choisies.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +17,32 @@ from serge.interpreter.rules import quota_usage
 from serge.interpreter.triggers import trigger_refusal
 from serge.mc.proj_etape import lister_invocations
 
-ETAPE = 'pre_prospection'
+# Les tables du cycle de chaque pipeline (les cycles, les pages, les
+# preuves), et les statuts d'une idée candidate ou choisie.
+CYCLES = {
+    'b2b': (
+        'listen_cycles',
+        'listen_docs',
+        'venture_sources',
+        ('CANDIDATE', 'POC_SELECTED'),
+    ),
+    'b2c': (
+        'b2c_cycles',
+        'b2c_pages',
+        'b2c_idea_sources',
+        ('B2C_CANDIDATE', 'B2C_SELECTED'),
+    ),
+}
+
+
+def premiere_etape(conn: sqlite3.Connection, pipeline: str) -> str:
+    """La première étape d'un pipeline, ou ``''``."""
+    row = conn.execute(
+        'SELECT id FROM pipeline_steps WHERE pipeline_id=?'
+        ' ORDER BY rang, id LIMIT 1',
+        (pipeline,),
+    ).fetchone()
+    return str(row[0]) if row else ''
 
 
 def boutons_de_etape(
@@ -81,23 +112,27 @@ def boutons_de_etape(
     return boutons
 
 
-def _dernier_cycle(conn: sqlite3.Connection) -> dict[str, Any] | None:
-    """Le dernier cycle : ses pages par étiquette, ses fiches, sa note.
+def _dernier_cycle(
+    conn: sqlite3.Connection, pipeline: str
+) -> dict[str, Any] | None:
+    """Le dernier cycle d'un pipeline : ses pages par étiquette, ses
+    idées, sa note.
 
-    Le cycle d'écoute d'un essai n'est pas ici : il se suit sur la page
-    Système (« L'essai total »)."""
+    Le cycle d'un essai n'est pas ici : il se suit sur la page Système
+    (« L'essai total »)."""
+    cycles, pages, sources, statuts = CYCLES[pipeline]
     row = conn.execute(
         'SELECT id, guide, status, created_at, finished_at, choice_note'
-        ' FROM listen_cycles WHERE trial=0'
+        f' FROM {cycles} WHERE trial=0'
         ' ORDER BY created_at DESC, rowid DESC LIMIT 1'
     ).fetchone()
     if row is None:
         return None
     ident = str(row[0])
-    pages = {
+    par_label = {
         str(label or 'pas encore triée'): int(n)
         for label, n in conn.execute(
-            'SELECT label, COUNT(*) FROM listen_docs WHERE cycle_id=?'
+            f'SELECT label, COUNT(*) FROM {pages} WHERE cycle_id=?'
             ' GROUP BY label ORDER BY label',
             (ident,),
         ).fetchall()
@@ -105,11 +140,11 @@ def _dernier_cycle(conn: sqlite3.Connection) -> dict[str, Any] | None:
     fiches = [
         {'id': str(v), 'titre': str(n), 'statut': str(s)}
         for v, n, s in conn.execute(
-            'SELECT DISTINCT v.id, v.name, v.lifecycle FROM venture_sources s'
+            f'SELECT DISTINCT v.id, v.name, v.lifecycle FROM {sources} s'
             ' JOIN ventures v ON v.id=s.venture_id'
-            " WHERE s.cycle_id=? AND v.lifecycle IN ('CANDIDATE',"
-            " 'POC_SELECTED') ORDER BY v.created_at",
-            (ident,),
+            f' WHERE s.cycle_id=? AND v.lifecycle IN (?, ?)'
+            ' ORDER BY v.created_at',
+            (ident, *statuts),
         ).fetchall()
     ]
     return {
@@ -119,9 +154,31 @@ def _dernier_cycle(conn: sqlite3.Connection) -> dict[str, Any] | None:
         'debut': str(row[3]),
         'fin': str(row[4]),
         'note': str(row[5]),
-        'pages': pages,
+        'pages': par_label,
         'fiches': fiches,
     }
+
+
+def _candidates(
+    conn: sqlite3.Connection, pipeline: str
+) -> list[dict[str, str]]:
+    """Les idées candidates ou choisies d'un pipeline, les plus récentes
+    d'abord."""
+    statuts = CYCLES[pipeline][3]
+    return [
+        {
+            'id': str(r[0]),
+            'title': str(r[1]),
+            'status': str(r[2]),
+            'raison': str(r[3] or ''),
+        }
+        for r in conn.execute(
+            'SELECT id, name, lifecycle, choice_reason FROM ventures'
+            ' WHERE lifecycle IN (?, ?) AND trial=0'
+            ' ORDER BY updated_at DESC LIMIT 100',
+            statuts,
+        ).fetchall()
+    ]
 
 
 def _flux(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -150,28 +207,24 @@ def _flux(conn: sqlite3.Connection) -> list[dict[str, Any]]:
 def project_ecoute(
     conn: sqlite3.Connection, policy: Mapping[str, Any], now_iso: str
 ) -> dict[str, Any]:
-    """Boutons, dernier cycle, flux, business de l'étape 1."""
+    """La première étape de chaque pipeline : boutons, dernier cycle,
+    idées, invocations ; et les flux RSS du B2B.
+
+    Returns:
+        ``{cycle, candidates, flux, boutons, invocations, b2c}`` : le B2B
+        à la racine, le B2C dans ``b2c`` (sans flux).
+    """
     del policy, now_iso
-    candidates = conn.execute(
-        'SELECT id, name, lifecycle, choice_reason FROM ventures'
-        " WHERE lifecycle IN ('CANDIDATE', 'POC_SELECTED') AND trial=0"
-        ' ORDER BY updated_at DESC LIMIT 100'
-    ).fetchall()
-    return {
-        'cycle': _dernier_cycle(conn),
-        'candidates': [
-            {
-                'id': str(r[0]),
-                'title': str(r[1]),
-                'status': str(r[2]),
-                'raison': str(r[3] or ''),
-            }
-            for r in candidates
-        ],
-        'flux': _flux(conn),
-        'boutons': boutons_de_etape(conn, ETAPE),
-        'invocations': [
-            {'id': j['id'], 'titre': j['titre']}
-            for j in lister_invocations(conn, ETAPE)
-        ],
-    }
+    blocs = {}
+    for pipeline in CYCLES:
+        etape = premiere_etape(conn, pipeline)
+        blocs[pipeline] = {
+            'cycle': _dernier_cycle(conn, pipeline),
+            'candidates': _candidates(conn, pipeline),
+            'boutons': boutons_de_etape(conn, etape),
+            'invocations': [
+                {'id': j['id'], 'titre': j['titre']}
+                for j in lister_invocations(conn, etape)
+            ],
+        }
+    return {**blocs['b2b'], 'flux': _flux(conn), 'b2c': blocs['b2c']}

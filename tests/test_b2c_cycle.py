@@ -14,7 +14,9 @@ pas. « Choisir les idées B2C » prend l'idée de A et ferme le cycle.
 
 Ce qui est vérifié en plus : le B2B n'est ni lu ni touché (ses pages, son
 cycle, son business en test), les places B2C se comptent à part, et
-arrêter une idée B2C ne réveille aucun déclencheur du B2B.
+arrêter une idée B2C ne réveille aucun déclencheur du B2B. Dans Mission
+Control : la fiche d'une idée B2C, et la page Écoute, où Clem suggère son
+idée dans le champ de « Lancer un cycle B2C » (dans un vrai navigateur).
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+import time
 import unittest
 from pathlib import Path
 from typing import Any
@@ -38,6 +41,7 @@ from serge.interpreter.triggers import (  # noqa: E402
     trigger_refusal,
 )
 from serge.llm.client import ChatResult, ToolCall  # noqa: E402
+from tests.mc_server_case import McBrowserCase  # noqa: E402
 
 NOW = '2026-11-30T10:00:00+00:00'
 PAGE_BAIL = 'https://forum.test/bail-clauses'
@@ -326,6 +330,44 @@ class CycleB2CTests(unittest.TestCase):
             'Arrêter cette idée B2C', [a['libelle'] for a in b2b['actions']]
         )
 
+    def test_la_page_ecoute_a_son_bloc_b2c(self) -> None:
+        from serge.mc.proj_ecoute import project_ecoute
+
+        self._cycle()
+        ecoute = project_ecoute(self.conn, {}, NOW)
+        b2c = ecoute['b2c']
+        lancer = next(
+            b for b in b2c['boutons'] if b['id'] == 'b2c_lancer_cycle'
+        )
+        self.assertEqual(
+            lancer['champs'],
+            [
+                'ton idée, facultative : un service que des particuliers'
+                ' paient trop cher'
+            ],
+        )
+        self.assertEqual(
+            [
+                (c['texte'], c['occupe'], c['max'])
+                for c in lancer['conditions']
+            ],
+            [
+                ('Cycle de recherche B2C en cours', 0, 1),
+                ('Places de test B2C occupées', 1, 2),
+            ],
+        )
+        self.assertEqual(b2c['cycle']['guide'], 'relire un bail')
+        self.assertEqual(
+            sorted((c['title'], c['status']) for c in b2c['candidates']),
+            [
+                ('Lettres de réclamation', 'B2C_CANDIDATE'),
+                ('Mon bail en clair', 'B2C_SELECTED'),
+            ],
+        )
+        # Le bloc du B2B ne montre rien du B2C.
+        self.assertIsNone(ecoute['cycle'])
+        self.assertEqual(ecoute['candidates'], [])
+
     def test_ce_que_recoit_chaque_invocation(self) -> None:
         self._cycle()
         recu = self.modele.recu
@@ -397,6 +439,45 @@ class CycleB2CTests(unittest.TestCase):
                 )
             ],
             ['b2c_arreter_idee'],
+        )
+
+
+class EcouteB2CDansLeNavigateurTests(McBrowserCase):
+    """Clem suggère une idée au B2C depuis la page Écoute."""
+
+    def _base(self, sql: str) -> list[tuple]:
+        conn = sqlite3.connect(self.db_path)
+        try:
+            return conn.execute(sql).fetchall()
+        finally:
+            conn.close()
+
+    def test_suggerer_une_idee_b2c(self) -> None:
+        from playwright.sync_api import expect
+
+        page = self._auth_context().new_page()
+        self._watch_errors(page)
+        page.goto(f'{self.base}/owner#/ecoute')
+        bloc = page.locator('[data-ecoute="b2c-boutons"]')
+        expect(bloc).to_contain_text(
+            'Places de test B2C occupées : 0 sur 2.', timeout=10000
+        )
+        bloc.locator('textarea').first.fill('relire un bail')
+        bloc.locator('[data-trigger="b2c_lancer_cycle"]').click()
+        sql = (
+            'SELECT p.value FROM tasks t JOIN task_params p ON p.task_id=t.id'
+            " WHERE t.invocation_id='b2c_ouvrir_cycle' AND p.name='guide'"
+        )
+        fin = time.monotonic() + 10
+        while not self._base(sql) and time.monotonic() < fin:
+            time.sleep(0.2)
+        self.assertEqual(self._base(sql), [('relire un bail',)])
+        # Le bouton du B2B, lui, n'a rien lancé.
+        self.assertEqual(
+            self._base(
+                "SELECT COUNT(*) FROM tasks WHERE invocation_id='ouvrir_cycle'"
+            ),
+            [(0,)],
         )
 
 
