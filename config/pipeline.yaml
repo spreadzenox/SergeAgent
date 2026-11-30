@@ -2249,6 +2249,100 @@ tools:
         - {id: video, table: videos, column: id, param: video_id}
       params:
         - {name: video_id, required: true, description: Le numéro de la vidéo.}
+  # --- Le B2C : chercher des idées pour des particuliers (décision Q131) ---
+  - id: b2c_cycle_en_cours
+    title: Lire le cycle de recherche B2C
+    doc: >-
+      Le texte de guidage d'un cycle de recherche d'idées B2C (souvent
+      l'idée qu'un humain suggère à Serge) et son état.
+    capability: db_read
+    read:
+      tables: [b2c_cycles]
+      columns:
+        - {table: b2c_cycles, name: id}
+        - {table: b2c_cycles, name: guide}
+        - {table: b2c_cycles, name: status}
+        - {table: b2c_cycles, name: created_at}
+      filters:
+        - {id: cycle, table: b2c_cycles, column: id, param: cycle_id}
+      params:
+        - {name: cycle_id, required: true, description: Identifiant du cycle.}
+  - id: b2c_pages_a_trier
+    title: Les pages B2C du cycle à trier
+    doc: Les pages gardées par un cycle de recherche B2C et pas encore triées, avec leur aperçu.
+    capability: db_read
+    read:
+      tables: [b2c_pages]
+      columns:
+        - {table: b2c_pages, name: id}
+        - {table: b2c_pages, name: title}
+        - {table: b2c_pages, name: excerpt, as: apercu}
+        - {table: b2c_pages, name: url}
+      filters:
+        - {id: cycle, table: b2c_pages, column: cycle_id, param: cycle_id}
+        - {id: pas_triee, table: b2c_pages, column: label, fixed: ''}
+      params:
+        - {name: cycle_id, required: true, description: Identifiant du cycle.}
+  - id: b2c_pages_besoin_nouveau
+    title: Les pages B2C « besoin nouveau »
+    doc: Les pages B2C qui montrent un besoin nouveau de particuliers et n'ont pas encore servi de preuve.
+    capability: db_read
+    read:
+      tables: [b2c_pages]
+      columns:
+        - {table: b2c_pages, name: id}
+        - {table: b2c_pages, name: title}
+        - {table: b2c_pages, name: excerpt, as: apercu}
+        - {table: b2c_pages, name: url}
+      filters:
+        - {id: besoin, table: b2c_pages, column: label, fixed: besoin_nouveau}
+  - id: b2c_idees_en_test
+    title: Les idées B2C en test
+    doc: Les idées B2C qui occupent une place de test.
+    capability: db_read
+    read:
+      tables: [ventures]
+      columns:
+        - {table: ventures, name: id}
+        - {table: ventures, name: name}
+        - {table: ventures, name: lifecycle}
+      filters:
+        - {id: en_test, table: ventures, column: lifecycle, fixed: [B2C_SELECTED]}
+  - id: b2c_idees_candidates
+    title: Les idées B2C candidates
+    doc: Les idées B2C encore candidates, avec leur fiche, qu'on peut choisir de tester.
+    capability: db_read
+    read:
+      tables: [ventures, b2c_ideas]
+      columns:
+        - {table: ventures, name: id}
+        - {table: ventures, name: name}
+        - {table: ventures, name: description}
+        - {table: ventures, name: observations}
+        - {table: b2c_ideas, name: audience, as: pour_qui}
+        - {table: b2c_ideas, name: usual_price, as: prix_habituel}
+        - {table: b2c_ideas, name: serge_price, as: prix_serge}
+        - {table: b2c_ideas, name: video_pitch, as: video}
+        - {table: b2c_ideas, name: usage_action, as: usage}
+      joins:
+        - {id: fiche, left: ventures.id, right: b2c_ideas.venture_id}
+      filters:
+        - {id: candidates, table: ventures, column: lifecycle, fixed: B2C_CANDIDATE}
+  - id: b2c_preuves_des_candidates
+    title: Les preuves des idées B2C candidates
+    doc: Pour chaque idée B2C candidate, les pages qui prouvent le besoin.
+    capability: db_read
+    read:
+      tables: [b2c_idea_sources, ventures, b2c_pages]
+      columns:
+        - {table: b2c_idea_sources, name: venture_id}
+        - {table: b2c_pages, name: title}
+        - {table: b2c_pages, name: excerpt, as: apercu}
+      joins:
+        - {id: idee, left: b2c_idea_sources.venture_id, right: ventures.id}
+        - {id: page, left: b2c_idea_sources.page_id, right: b2c_pages.id}
+      filters:
+        - {id: candidates, table: ventures, column: lifecycle, fixed: B2C_CANDIDATE}
 writable_tables:
   - table: listen_cycles
     insert: true
@@ -2571,6 +2665,50 @@ writable_tables:
       - {name: review, description: Le compte rendu du relecteur.}
       - {name: owner_notes, description: Ce qu'un humain demande de retoucher.}
       - {name: artifact, description: La fiche du fichier rendu.}
+  # --- Le B2C (décision Q131) ---
+  - table: b2c_cycles
+    insert: true
+    update: true
+    description: Les cycles de recherche d'idées B2C.
+    columns:
+      - {name: guide, description: "L'idée suggérée par un humain, ou le texte de guidage."}
+      - {name: status, description: L'état du cycle.}
+      - {name: started_at, description: Son début.}
+      - {name: finished_at, description: Sa fin.}
+      - {name: choice_note, description: Ce que « Choisir les idées B2C » dit du cycle.}
+  - table: b2c_pages
+    insert: true
+    update: true
+    description: Les pages gardées par la recherche d'idées B2C (adresse et aperçu).
+    columns:
+      - {name: url, description: L'adresse de la page.}
+      - {name: title, description: Son titre.}
+      - {name: excerpt, description: Son aperçu.}
+      - {name: source, description: D'où elle vient (web).}
+      - {name: cycle_id, description: Le cycle qui l'a gardée.}
+      - {name: label, description: Son étiquette de tri.}
+      - {name: labelled_at, description: Quand elle a été triée.}
+      - {name: fetched_at, description: Quand elle a été gardée.}
+  - table: b2c_ideas
+    insert: true
+    update: true
+    description: La fiche d'une idée B2C, une par business.
+    columns:
+      - {name: venture_id, description: Le business de l'idée.}
+      - {name: cycle_id, description: Le cycle qui l'a formulée.}
+      - {name: audience, description: Pour quels particuliers.}
+      - {name: usual_price, description: Le prix habituel du service.}
+      - {name: serge_price, description: Le prix de Serge.}
+      - {name: video_pitch, description: Ce qu'une vidéo de trente secondes montrerait.}
+      - {name: usage_action, description: L'action qui compte comme « utiliser le produit ».}
+  - table: b2c_idea_sources
+    insert: true
+    delete: true
+    description: Les pages qui prouvent le besoin d'une idée B2C.
+    columns:
+      - {name: venture_id, description: Le business de l'idée.}
+      - {name: page_id, description: La page.}
+      - {name: cycle_id, description: Le cycle.}
 
 status_transitions:
   - {table: ventures, column: lifecycle, from: '', to: CANDIDATE}
@@ -2731,6 +2869,23 @@ status_transitions:
   - {table: videos, column: status, from: to_validate, to: unfinished}
   - {table: videos, column: status, from: to_validate, to: published}
   - {table: videos, column: status, from: to_validate, to: dropped}
+  # Le B2C (décision Q131) : une idée naît candidate, peut être choisie
+  # pour un test, et un humain peut l'arrêter. Ses statuts sont à part :
+  # une idée B2C n'occupe jamais une place du B2B, et ne réveille aucun
+  # déclencheur du B2B (« arrêté », KILLED, relance le cycle du B2B).
+  - {table: ventures, column: lifecycle, from: '', to: B2C_CANDIDATE}
+  - {table: ventures, column: lifecycle, from: B2C_CANDIDATE, to: B2C_SELECTED}
+  - {table: ventures, column: lifecycle, from: B2C_CANDIDATE, to: B2C_STOPPED}
+  - {table: ventures, column: lifecycle, from: B2C_SELECTED, to: B2C_STOPPED}
+  - {table: b2c_cycles, column: status, from: '', to: OPEN}
+  - {table: b2c_cycles, column: status, from: OPEN, to: CLOSED}
+  - {table: b2c_cycles, column: status, from: OPEN, to: ABANDONED}
+  - {table: b2c_pages, column: label, from: '', to: besoin_nouveau}
+  - {table: b2c_pages, column: label, from: '', to: bruit}
+  - {table: b2c_pages, column: label, from: '', to: enrichit}
+  - {table: b2c_pages, column: label, from: '', to: preuve}
+  - {table: b2c_pages, column: label, from: besoin_nouveau, to: preuve}
+  - {table: b2c_pages, column: label, from: bruit, to: preuve}
 
 # Les quotas : le code d'écriture refuse une ligne de trop, quelle que soit
 # l'invocation, et un bouton ne lance rien si son quota est plein. Les
@@ -2771,11 +2926,28 @@ table_quotas:
     max: 1
     policy: false
     description: Proposition de principal qui attend Julien
+  # Les places du B2C (décision Q131), à côté de celles du B2B.
+  - id: places_de_test_b2c
+    table: ventures
+    column: lifecycle
+    values: [B2C_SELECTED]
+    where: {column: trial, value: '0'}
+    max: 2
+    description: Places de test B2C occupées
+  - id: cycles_b2c_ouverts
+    table: b2c_cycles
+    column: status
+    values: [OPEN]
+    where: {column: trial, value: '0'}
+    max: 1
+    policy: false
+    description: Cycle de recherche B2C en cours
 
 # Quand une ligne passe dans tel état, les tâches en attente qui portent
 # son numéro sont annulées : abandonner un cycle arrête sa chaîne.
 task_cancel_rules:
   - {table: listen_cycles, column: status, value: ABANDONED, param: cycle_id}
+  - {table: b2c_cycles, column: status, value: ABANDONED, param: cycle_id}
 
 # Les doublons : une fiche trop proche d'un business existant (72 % de
 # mots en commun sur le nom et la description) est écartée ; une page ou un
@@ -2806,6 +2978,11 @@ dedup_rules:
     method: exact
     on_duplicate: skip
     columns: [venture_id, version_status]
+  - id: page_b2c_deja_gardee
+    table: b2c_pages
+    method: exact
+    on_duplicate: skip
+    columns: [url]
 
 # Ce qu'une invocation peut voir de chaque table, réglé une fois par
 # table. La version courte (short) est donnée d'office, pour comparer, à
@@ -3017,6 +3194,42 @@ table_views:
       - {name: product_notes, description: Les consignes de la nouvelle version.}
       - {name: prospecting_notes, description: Les consignes de la relance.}
       - {name: summary, description: Le compte rendu.}
+      - {name: created_at, description: Sa date.}
+  # --- Le B2C (décision Q131) ---
+  - table: b2c_cycles
+    title: Les cycles de recherche B2C
+    description: Chaque cycle de recherche d'idées pour particuliers, avec l'idée suggérée par un humain.
+    order: created_at
+    columns:
+      - {name: id, short: true, description: Le numéro du cycle.}
+      - {name: guide, short: true, description: "L'idée suggérée, ou le texte de guidage."}
+      - {name: status, short: true, description: L'état du cycle.}
+      - {name: choice_note, description: Ce que le choix a dit du cycle.}
+      - {name: created_at, description: Sa date de création.}
+      - {name: finished_at, description: Sa fin.}
+  - table: b2c_pages
+    title: Les pages gardées par le B2C
+    description: Les pages que la recherche d'idées B2C a gardées, avec leur aperçu et leur étiquette.
+    order: fetched_at
+    columns:
+      - {name: id, short: true, description: Le numéro de la page.}
+      - {name: title, short: true, description: Son titre.}
+      - {name: url, description: Son adresse.}
+      - {name: excerpt, description: Son aperçu.}
+      - {name: label, description: Son étiquette de tri.}
+      - {name: fetched_at, description: Quand elle a été gardée.}
+      - {name: cycle_id, description: Le cycle qui l'a gardée.}
+  - table: b2c_ideas
+    title: Les fiches d'idées B2C
+    description: Pour chaque idée B2C, pour qui, le prix habituel et celui de Serge, ce que montrerait une vidéo et l'usage qui compte.
+    order: created_at
+    columns:
+      - {name: venture_id, short: true, description: Le numéro du business.}
+      - {name: audience, short: true, description: Pour quels particuliers.}
+      - {name: usual_price, description: Le prix habituel du service.}
+      - {name: serge_price, description: Le prix de Serge.}
+      - {name: video_pitch, description: Ce qu'une vidéo de trente secondes montrerait.}
+      - {name: usage_action, description: L'action qui compte comme « utiliser le produit ».}
       - {name: created_at, description: Sa date.}
 
 invocations:
@@ -10249,6 +10462,514 @@ invocations:
     params:
       title: {source: task, value: titre}
       text: {source: task, value: raison}
+
+  # --- Le B2C, étape 1 : chercher des idées pour des particuliers ---
+  # Le cycle du B2B, rejoué pour des particuliers (décision Q131) : ses
+  # tables sont à part (b2c_*), et ses idées ont leurs propres statuts.
+  - id: b2c_ouvrir_cycle
+    title: Ouvrir un cycle de recherche B2C
+    role: >-
+      Enregistre un cycle de recherche d'idées pour des particuliers, avec
+      l'idée qu'un humain a suggérée dans Mission Control, s'il en a écrit
+      une. Sans LLM. Un seul cycle B2C est ouvert à la fois (quota).
+    step: b2c_ideas
+    type: capability
+    capability: echo
+    queue: works
+    priority: 10
+    params:
+      guide: {source: task, value: guide}
+    output:
+      - {path: guide, type: text, required: false, description: "L'idée suggérée, ou le texte de guidage."}
+    writes:
+      - table: b2c_cycles
+        operation: insert
+        values:
+          guide: {source: field, value: guide}
+          status: {source: fixed, value: OPEN}
+          started_at: {source: now}
+
+  - id: b2c_explorer_web
+    title: Explorer le web pour des particuliers
+    role: >-
+      Cherche sur le web des pages qui montrent des besoins réels de
+      particuliers, à partir de l'idée suggérée (sinon librement) et des
+      idées B2C déjà connues. Ne lit qu'un aperçu des pages, et garde
+      celles qu'elle retient.
+    step: b2c_ideas
+    type: llm
+    model_tier: mid
+    queue: works
+    priority: 10
+    gets_serge_intro: true
+    default_max_rows: 50
+    max_tool_turns: 10
+    settings:
+      recherches_max: {value: 10, min: 1, max: 30, policy: true, trial: 2, description: Le nombre maximum de recherches par cycle B2C.}
+      lignes_apercu: {value: 5, min: 1, max: 30, policy: true, description: Les lignes lues dans l'aperçu d'une page.}
+      pages_max: {value: 30, min: 1, max: 100, policy: true, trial: 5, description: Le nombre maximum de pages retenues par cycle B2C.}
+      fouilles_par_reseau: {value: 1, min: 0, max: 5, policy: true, description: 'Le nombre maximum de fouilles de chaque réseau social par cycle B2C (0 : aucune).'}
+    compare:
+      ventures: true
+    prompt: |
+      Tu cherches sur le web des besoins réels de particuliers, exprimés
+      par de vraies personnes, qui pourraient donner à Serge des idées de
+      petits produits web à leur vendre.
+
+      Ce que Serge cherche : un service dont des particuliers ont besoin,
+      et qui est aujourd'hui cher, lent, compliqué, ou réservé à ceux qui
+      en ont les moyens. Un petit outil en ligne pourrait le rendre pour
+      bien moins cher. Exemples : faire relire un bail, monter un dossier
+      de location, écrire une lettre de réclamation, comprendre un devis,
+      préparer un entretien d'embauche.
+
+      Serge vendra ces produits par de courtes vidéos sur TikTok et
+      Instagram : préfère les besoins dont la solution se montre bien sur
+      un écran de téléphone.
+
+      Ton point de départ est le texte de guidage du cycle, s'il y en a
+      un. C'est souvent une idée qu'un humain suggère à Serge : pars
+      d'elle, cherche si de vraies personnes ont ce besoin, ce qu'elles
+      paient aujourd'hui et ce qui les gêne. Sans texte de guidage,
+      cherche librement.
+
+      Cherche d'abord en France : fais tes recherches en français. Une
+      page en anglais est acceptée si elle montre un besoin utile.
+
+      Méthode :
+      - Fais au plus {recherches_max} recherches, sous des angles variés,
+        plusieurs d'un coup plutôt qu'une à la fois : plaintes, questions
+        sur des forums, demandes d'aide, avis négatifs sur un service,
+        tarifs d'un professionnel.
+      - Avant de retenir une page, lis son aperçu (ses {lignes_apercu}
+        premières lignes) avec l'outil d'aperçu. Ne lis jamais une page
+        en entier.
+      - Ne retiens que les pages qui montrent un besoin concret d'un
+        particulier : quelqu'un qui cherche une solution, se plaint d'un
+        service, ou paie déjà pour quelque chose. Écarte les publicités,
+        les pages vides, les besoins d'entreprises, et les pages que
+        Serge a déjà gardées (tu en vois la liste).
+      - Tu vois les idées B2C que Serge connaît déjà : cherche d'autres
+        besoins.
+      - Retiens au plus {pages_max} pages. Pour chacune, recopie son
+        adresse, son titre et un aperçu de quelques lignes.
+      - Tu peux aussi fouiller un réseau social (Reddit, Instagram, X), au
+        plus {fouilles_par_reseau} fois par réseau : une autre invocation
+        y navigue avec le compte de Serge et te rend des discussions.
+        C'est plus lent et plus cher qu'une recherche : fais-le seulement
+        quand tes recherches ne montrent pas ce que disent les gens
+        eux-mêmes, et écris une demande précise. Une discussion rendue se
+        retient comme une page : son adresse, son titre, et son extrait
+        pour aperçu.
+    tools:
+      - tool: b2c_cycle_en_cours
+        mode: given
+        label: Le cycle en cours
+        params:
+          cycle_id: {source: task, value: cycle_id}
+      - tool: web_search
+        mode: callable
+        max_calls: recherches_max
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: setting, value: lignes_apercu}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
+      - tool: fouiller_reddit
+        mode: callable
+        max_calls: fouilles_par_reseau
+        params:
+          invocation: {source: fixed, value: fouiller_reseau}
+          account: {source: fixed, value: reddit}
+          task_id: {source: task, value: task_id}
+      - tool: fouiller_instagram
+        mode: callable
+        max_calls: fouilles_par_reseau
+        params:
+          invocation: {source: fixed, value: fouiller_reseau}
+          account: {source: fixed, value: instagram}
+          task_id: {source: task, value: task_id}
+      - tool: fouiller_x
+        mode: callable
+        max_calls: fouilles_par_reseau
+        params:
+          invocation: {source: fixed, value: fouiller_reseau}
+          account: {source: fixed, value: x}
+          task_id: {source: task, value: task_id}
+    output:
+      - {path: pages, type: list, max_items: pages_max, description: Les pages retenues.}
+      - {path: pages.url, type: text, description: L'adresse de la page.}
+      - {path: pages.titre, type: text, description: Son titre.}
+      - {path: pages.apercu, type: text, description: Un aperçu de quelques lignes.}
+    writes:
+      - table: b2c_pages
+        operation: insert
+        for_each: pages
+        max_rows: pages_max
+        values:
+          url: {source: field, value: pages.url}
+          title: {source: field, value: pages.titre}
+          excerpt: {source: field, value: pages.apercu}
+          source: {source: fixed, value: web}
+          cycle_id: {source: task, value: cycle_id}
+          fetched_at: {source: now}
+
+  - id: b2c_trier_pages
+    title: Trier les pages B2C
+    role: >-
+      Range chaque page du cycle B2C d'après son aperçu : elle enrichit
+      une idée B2C existante (elle lui est rattachée comme preuve), elle
+      montre un besoin nouveau de particuliers, ou c'est du bruit. Par
+      paquets de pages.
+    step: b2c_ideas
+    type: llm
+    model_tier: fast
+    queue: works
+    priority: 10
+    default_max_rows: 100
+    max_tool_turns: 2
+    settings:
+      taille_paquet: {value: 20, min: 1, max: 100, policy: true, description: Le nombre de pages B2C triées par appel au modèle.}
+    compare:
+      ventures: true
+      b2c_pages: false
+    prompt: |
+      Tu tries des pages web gardées par Serge pour trouver des idées de
+      produits vendus à des particuliers. Pour chaque page du paquet, lis
+      son titre et son aperçu, puis range-la dans une seule catégorie :
+      - « enrichit » : la page parle d'un besoin déjà couvert par une idée
+        B2C que Serge connaît (tu en vois la liste). Donne alors le numéro
+        de cette idée.
+      - « besoin_nouveau » : la page montre un besoin concret de
+        particuliers que ne couvre aucune idée connue.
+      - « bruit » : la page ne montre aucun besoin utile (publicité,
+        actualité sans besoin, besoin d'une entreprise, page vide, hors
+        sujet).
+      Range chaque page du paquet une seule fois. N'invente jamais un
+      numéro de page ou d'idée.
+    tools:
+      - tool: b2c_pages_a_trier
+        mode: given
+        label: Les pages à trier
+        batch_size: taille_paquet
+        params:
+          cycle_id: {source: task, value: cycle_id}
+    output:
+      - {path: enrichit, type: list, required: false, description: Les pages qui enrichissent une idée connue.}
+      - {path: enrichit.page, type: text, description: Le numéro de la page.}
+      - {path: enrichit.business, type: text, description: Le numéro de l'idée qu'elle enrichit.}
+      - {path: besoin_nouveau, type: list, required: false, description: Les numéros des pages qui montrent un besoin nouveau.}
+      - {path: bruit, type: list, required: false, description: Les numéros des pages sans besoin utile.}
+    writes:
+      - table: b2c_pages
+        operation: update
+        for_each: besoin_nouveau
+        key: {column: id, source: field, value: besoin_nouveau}
+        values:
+          label: {source: fixed, value: besoin_nouveau}
+          labelled_at: {source: now}
+      - table: b2c_pages
+        operation: update
+        for_each: bruit
+        key: {column: id, source: field, value: bruit}
+        values:
+          label: {source: fixed, value: bruit}
+          labelled_at: {source: now}
+      - table: b2c_pages
+        operation: update
+        for_each: enrichit
+        key: {column: id, source: field, value: enrichit.page}
+        values:
+          label: {source: fixed, value: enrichit}
+          labelled_at: {source: now}
+      - table: b2c_idea_sources
+        operation: insert
+        for_each: enrichit
+        parent: 2
+        values:
+          venture_id: {source: field, value: enrichit.business}
+          page_id: {source: parent_row, value: id}
+          cycle_id: {source: task, value: cycle_id}
+
+  - id: b2c_formuler_a
+    title: Formuler des idées B2C A
+    role: >-
+      Lit les pages B2C « besoin nouveau » pas encore utilisées, en entier
+      quand il le faut, et écrit des idées de produits pour particuliers,
+      chacune avec sa fiche et ses preuves. Tourne juste avant B.
+    step: b2c_ideas
+    type: llm
+    model_tier: smart
+    queue: works
+    priority: 10
+    gets_serge_intro: true
+    default_max_rows: 100
+    max_tool_turns: 5
+    settings:
+      nombre_idees: {value: 3, min: 0, max: 10, policy: true, trial: 0, description: Le nombre maximum d'idées B2C par passage.}
+      lignes_page_entiere: {value: 150, min: 10, max: 2000, policy: true, description: Les lignes lues au plus dans une page lue en entier.}
+      pages_entieres_max: {value: 10, min: 1, max: 30, policy: true, description: Le nombre maximum de pages lues en entier par passage.}
+    compare:
+      b2c_pages: false
+      b2c_ideas: false
+    prompt: &consigne_b2c_formuler |
+      Tu formules des idées de produits que Serge vendra à des
+      particuliers, à partir de pages web qui montrent des besoins
+      nouveaux.
+
+      Une bonne idée B2C : un service dont des particuliers ont besoin,
+      qui coûte cher ou prend du temps aujourd'hui, et que Serge rend par
+      un petit produit web, pour bien moins cher. Serge le fera connaître
+      par des vidéos de trente secondes sur TikTok et Instagram, où il se
+      présente comme un entrepreneur IA qui casse les prix.
+
+      Tu reçois l'aperçu des pages « besoin nouveau » pas encore
+      utilisées. Lis en entier celles qui te semblent les plus
+      prometteuses, avec l'outil de lecture : au plus
+      {pages_entieres_max} pages, {lignes_page_entiere} lignes par page.
+      Demande plusieurs pages d'un coup plutôt qu'une à la fois.
+
+      Propose au plus {nombre_idees} idées. Pour chacune :
+      - un nom court ;
+      - ce que fait le produit, en une phrase ;
+      - pour qui : quels particuliers, dans quelle situation ;
+      - le prix habituel du service aujourd'hui (chez qui, combien), tel
+        que les pages le montrent ;
+      - le prix que Serge pourrait demander ;
+      - ce qu'une vidéo de trente secondes montrerait à l'écran : le geste
+        de la personne, et le résultat qu'on voit tout de suite ;
+      - l'action qui compte comme « utiliser le produit », celle qu'on
+        comptera pendant le test (exemple : « une analyse de bail
+        lancée ») ;
+      - ce que tu as observé dans les pages : le besoin, qui l'exprime, ce
+        qu'on paie déjà ;
+      - les numéros des pages qui prouvent le besoin : au moins une.
+
+      Règles :
+      - Le produit est un produit web que Serge construit et tient seul.
+        Il s'utilise sur un téléphone, et sa version gratuite tient en
+        quelques écrans.
+      - Ne propose jamais une idée qui ressemble à une idée B2C que Serge
+        connaît déjà : tu vois leur liste, y compris celles qu'une autre
+        invocation vient d'écrire.
+      - Chaque idée repose sur les pages citées, pas sur ton imagination.
+        Le prix habituel vient des pages ; s'il n'y est pas, écris-le.
+      - Le produit doit être légal à vendre à des particuliers en France.
+        Serge assume d'être un agent IA et ne trompe personne.
+      - Si les pages ne montrent aucun besoin assez solide, propose moins
+        d'idées, ou aucune.
+      - Tu peux vérifier une idée avant de l'écrire : « Fouiller Reddit »
+        confie à une autre invocation une recherche sur Reddit, avec le
+        compte de Serge, pour voir si de vraies personnes s'en plaignent
+        ou le demandent. C'est facultatif, lent et cher : au plus deux
+        fois, pour les idées dont tu doutes. La preuve d'une idée reste
+        les pages citées.
+    tools: &outils_b2c_formuler
+      - tool: b2c_pages_besoin_nouveau
+        mode: given
+        label: Les pages « besoin nouveau »
+        max_rows: 60
+      - tool: lire_page_entiere
+        mode: callable
+        max_calls: pages_entieres_max
+        params:
+          table: {source: fixed, value: b2c_pages}
+          url: {source: fixed, value: ''}
+          max_lines: {source: setting, value: lignes_page_entiere}
+      - tool: fouiller_reddit
+        mode: callable
+        max_calls: 2
+        params:
+          invocation: {source: fixed, value: fouiller_reseau}
+          account: {source: fixed, value: reddit}
+          task_id: {source: task, value: task_id}
+    output: &sortie_b2c_formuler
+      - {path: fiches, type: list, max_items: nombre_idees, description: Les idées de produits pour particuliers.}
+      - {path: fiches.titre, type: text, description: Le nom court de l'idée.}
+      - {path: fiches.description, type: text, description: 'Ce que fait le produit, en une phrase.'}
+      - {path: fiches.pour_qui, type: text, description: 'Pour quels particuliers, dans quelle situation.'}
+      - {path: fiches.prix_habituel, type: text, description: 'Le prix habituel du service aujourd''hui, chez qui, ou « pas dans les pages ».'}
+      - {path: fiches.prix_serge, type: text, description: Le prix que Serge pourrait demander.}
+      - {path: fiches.video, type: text, description: Ce qu'une vidéo de trente secondes montrerait à l'écran.}
+      - {path: fiches.usage, type: text, description: L'action qui compte comme « utiliser le produit ».}
+      - {path: fiches.observations, type: text, required: false, description: Ce qu'on a observé dans les pages.}
+      - {path: fiches.pages, type: list, min_items: 1, description: Les numéros des pages qui prouvent le besoin.}
+    writes: &ecritures_b2c_formuler
+      - table: ventures
+        operation: insert
+        for_each: fiches
+        values:
+          name: {source: field, value: fiches.titre}
+          description: {source: field, value: fiches.description}
+          observations: {source: field, value: fiches.observations}
+          lifecycle: {source: fixed, value: B2C_CANDIDATE}
+      - table: b2c_ideas
+        operation: insert
+        for_each: fiches
+        parent: 0
+        values:
+          venture_id: {source: parent_row, value: id}
+          cycle_id: {source: task, value: cycle_id}
+          audience: {source: field, value: fiches.pour_qui}
+          usual_price: {source: field, value: fiches.prix_habituel}
+          serge_price: {source: field, value: fiches.prix_serge}
+          video_pitch: {source: field, value: fiches.video}
+          usage_action: {source: field, value: fiches.usage}
+      - table: b2c_idea_sources
+        operation: insert
+        for_each: fiches.pages
+        parent: 0
+        values:
+          venture_id: {source: parent_row, value: id}
+          page_id: {source: field, value: fiches.pages}
+          cycle_id: {source: task, value: cycle_id}
+      - table: b2c_pages
+        operation: update
+        for_each: fiches.pages
+        parent: 0
+        key: {column: id, source: field, value: fiches.pages}
+        values:
+          label: {source: fixed, value: preuve}
+          labelled_at: {source: now}
+
+  - id: b2c_formuler_b
+    title: Formuler des idées B2C B
+    role: >-
+      Lit les pages B2C « besoin nouveau » pas encore utilisées, en entier
+      quand il le faut, et écrit des idées de produits pour particuliers.
+      Tourne juste après A et voit les idées qu'elle a écrites.
+    step: b2c_ideas
+    type: llm
+    model_tier: smart
+    queue: works
+    priority: 10
+    gets_serge_intro: true
+    default_max_rows: 100
+    max_tool_turns: 5
+    settings:
+      nombre_idees: {value: 3, min: 0, max: 10, policy: true, trial: 0, description: Le nombre maximum d'idées B2C par passage.}
+      lignes_page_entiere: {value: 150, min: 10, max: 2000, policy: true, description: Les lignes lues au plus dans une page lue en entier.}
+      pages_entieres_max: {value: 10, min: 1, max: 30, policy: true, description: Le nombre maximum de pages lues en entier par passage.}
+    compare:
+      b2c_pages: false
+      b2c_ideas: false
+    prompt: *consigne_b2c_formuler
+    tools: *outils_b2c_formuler
+    output: *sortie_b2c_formuler
+    writes: *ecritures_b2c_formuler
+
+  - id: b2c_choisir_idees
+    title: Choisir les idées B2C à tester
+    role: >-
+      Choisit parmi les idées B2C candidates au plus autant d'idées qu'il
+      reste de places de test B2C, garde la raison de chaque choix, puis
+      ferme le cycle.
+    step: b2c_ideas
+    type: llm
+    model_tier: mid
+    queue: works
+    priority: 10
+    gets_serge_intro: true
+    default_max_rows: 50
+    max_tool_turns: 4
+    settings:
+      choix_min: {value: 0, min: 0, max: 2, trial: 1, description: "Le nombre d'idées B2C à choisir, au moins : 0, et 1 dans un essai."}
+    compare:
+      ventures: false
+      b2c_cycles: false
+    prompt: |
+      Tu choisis les idées B2C que Serge va tester. Serge a
+      {quota.places_de_test_b2c} places de test B2C en tout ; tu vois les
+      idées qui en occupent déjà une. Choisis au plus autant d'idées qu'il
+      reste de places libres, parmi les candidates.
+
+      Un test B2C : Serge construit un petit produit gratuit, le montre
+      dans trois vidéos sur TikTok et Instagram, et compte qui vient et
+      qui s'en sert. Un humain décide ensuite de la suite.
+
+      Tes critères, dans l'ordre :
+      1. la force des preuves : des pages qui montrent un vrai besoin,
+         exprimé par de vrais particuliers ;
+      2. ce qui se montre en vidéo : en trente secondes, on comprend le
+         problème et on voit le résultat à l'écran ;
+      3. un petit produit gratuit faisable vite, utilisable sur un
+         téléphone sans créer de compte ;
+      4. l'écart entre le prix habituel et celui de Serge ;
+      5. la légalité.
+
+      Pour chaque idée choisie, donne son numéro et la raison du choix, en
+      une phrase. Tu peux n'en choisir aucune si aucune candidate n'est
+      assez solide : dis alors pourquoi dans la note. N'invente jamais un
+      numéro.
+    tools:
+      - tool: b2c_idees_en_test
+        mode: given
+        label: Les idées B2C en test
+      - tool: b2c_idees_candidates
+        mode: given
+        label: Les idées B2C candidates
+      - tool: b2c_preuves_des_candidates
+        mode: given
+        label: Les preuves des candidates
+        max_rows: 150
+    output:
+      - {path: choix, type: list, min_items: choix_min, description: 'Les idées choisies (une liste vide si aucune).'}
+      - {path: choix.business, type: text, description: Le numéro de l'idée.}
+      - {path: choix.raison, type: text, description: 'Pourquoi, en une phrase.'}
+      - {path: note, type: text, required: false, description: "Ce que tu dis du cycle, par exemple pourquoi tu n'as rien choisi."}
+    writes:
+      - table: ventures
+        operation: update
+        for_each: choix
+        key: {column: id, source: field, value: choix.business}
+        values:
+          lifecycle: {source: fixed, value: B2C_SELECTED}
+          choice_reason: {source: field, value: choix.raison}
+      - table: b2c_cycles
+        operation: update
+        key: {column: id, source: task, value: cycle_id}
+        values:
+          status: {source: fixed, value: CLOSED}
+          finished_at: {source: now}
+          choice_note: {source: field, value: note}
+
+  - id: b2c_abandonner_cycle
+    title: Abandonner le cycle B2C en cours
+    role: >-
+      Ferme le cycle B2C resté ouvert (une invocation qui a échoué, par
+      exemple), et annule ses tâches en attente, pour pouvoir en lancer un
+      autre. Sans LLM.
+    step: b2c_ideas
+    type: capability
+    capability: echo
+    queue: works
+    priority: 20
+    writes:
+      - table: b2c_cycles
+        operation: update
+        key: {column: status, source: fixed, value: OPEN}
+        values:
+          status: {source: fixed, value: ABANDONED}
+          finished_at: {source: now}
+
+  - id: b2c_arreter_idee
+    title: Arrêter une idée B2C
+    role: >-
+      Un humain arrête une idée B2C, candidate ou choisie pour un test :
+      elle libère sa place de test. Sans LLM. Serge n'arrête jamais une
+      idée lui-même.
+    step: b2c_ideas
+    type: capability
+    capability: echo
+    queue: works
+    priority: 20
+    writes:
+      - table: ventures
+        operation: update
+        key: {column: id, source: task, value: venture_id}
+        values:
+          lifecycle: {source: fixed, value: B2C_STOPPED}
 links:
   - id: cycle_ouvert_vers_exploration
     title: Le cycle ouvert part en exploration
@@ -11633,6 +12354,40 @@ links:
       video_id: {source: task, value: video_id}
       passage: {source: fixed, value: '1'}
       reprise: {source: fixed, value: '1'}
+
+  # --- Le B2C, étape 1 : le cycle de recherche d'idées (décision Q131) ---
+  - id: b2c_cycle_ouvert_vers_exploration
+    title: Le cycle B2C ouvert part en exploration
+    from: b2c_ouvrir_cycle
+    to: b2c_explorer_web
+    mode: per_row
+    write: 0
+    params:
+      cycle_id: {source: row, value: id}
+  - id: b2c_exploration_vers_tri
+    title: Les pages B2C trouvées sont triées
+    from: b2c_explorer_web
+    to: b2c_trier_pages
+    params:
+      cycle_id: {source: task, value: cycle_id}
+  - id: b2c_tri_vers_formuler_a
+    title: Les besoins nouveaux de particuliers vont à A
+    from: b2c_trier_pages
+    to: b2c_formuler_a
+    params:
+      cycle_id: {source: task, value: cycle_id}
+  - id: b2c_formuler_a_vers_b
+    title: Puis à B, qui voit les idées de A
+    from: b2c_formuler_a
+    to: b2c_formuler_b
+    params:
+      cycle_id: {source: task, value: cycle_id}
+  - id: b2c_formuler_b_vers_choix
+    title: Les idées B2C passent au choix
+    from: b2c_formuler_b
+    to: b2c_choisir_idees
+    params:
+      cycle_id: {source: task, value: cycle_id}
 triggers:
   - id: lancer_cycle
     title: Lancer un cycle d'écoute
@@ -12271,6 +13026,31 @@ triggers:
       venture_id: {source: form, value: venture_id}
       consigne: {source: form, value: 'consigne pour cette vidéo, facultative : l''angle, ce qu''il faut montrer du produit…'}
       but: {source: fixed, value: demande}
+  # --- Le B2C (décision Q131) ---
+  - id: b2c_lancer_cycle
+    title: Lancer un cycle B2C
+    invocation: b2c_ouvrir_cycle
+    event: button
+    only_if_room_in: [places_de_test_b2c, cycles_b2c_ouverts]
+    params:
+      guide: {source: form, value: 'ton idée, facultative : un service que des particuliers paient trop cher'}
+  - id: b2c_bouton_abandonner_cycle
+    title: Abandonner le cycle B2C en cours
+    invocation: b2c_abandonner_cycle
+    event: button
+    confirm: >-
+      Le cycle B2C ouvert est fermé et ses tâches en attente sont
+      annulées ; sa chaîne s'arrête après la tâche en cours. On peut alors
+      en lancer un autre.
+  - id: b2c_bouton_arreter_idee
+    title: Arrêter cette idée B2C
+    invocation: b2c_arreter_idee
+    event: button
+    confirm: >-
+      L'idée est arrêtée et libère sa place de test B2C. Serge ne la
+      reprendra pas.
+    params:
+      venture_id: {source: form, value: venture_id}
 changes:
   - id: titre_qui_est_serge
     why: Les textes envoyés au modèle ont un titre et une aide (page Pipeline).
