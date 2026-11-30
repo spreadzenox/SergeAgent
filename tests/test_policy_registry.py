@@ -22,6 +22,12 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual(
             sorted(types),
             [
+                'B2C_BILAN',
+                'B2C_CHOIX',
+                'B2C_PLAN',
+                'B2C_PLAN_PRODUIT',
+                'B2C_TEST',
+                'B2C_TEST_PRODUIT',
                 'CHOIX_PRINCIPAL',
                 'CONNEXION_COMPTE',
                 'CONVERSATION',
@@ -44,9 +50,15 @@ class RegistryTests(unittest.TestCase):
             types['GUICHET']['default'], 'pause_propre_reproposee'
         )
         self.assertEqual(types['PLAN_POC']['default'], 'valider')
-        # Ni une leçon, ni une adresse de connexion, ni une vidéo ne se
-        # valident seules.
-        for attend in ('LECON', 'CONNEXION_COMPTE', 'VIDEO'):
+        # Ni une leçon, ni une adresse de connexion, ni une vidéo, ni le
+        # bilan ou le choix d'une idée B2C (Q132) ne se valident seuls.
+        for attend in (
+            'LECON',
+            'CONNEXION_COMPTE',
+            'VIDEO',
+            'B2C_BILAN',
+            'B2C_CHOIX',
+        ):
             self.assertEqual(types[attend]['default'], 'attend')
             self.assertIsNone(types[attend]['expiry_hours'])
 

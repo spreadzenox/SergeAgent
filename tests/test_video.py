@@ -361,7 +361,7 @@ class VideoTests(unittest.TestCase):
         self.assertNotIn('_joint', [c['titre'] for c in carte['champs']])
         self.assertEqual(
             carte['boutons'],
-            ['valider', 'a_corriger', 'abandonner', 'discuter'],
+            ['publiee', 'valider', 'a_corriger', 'abandonner', 'discuter'],
         )
         # Discord : le fichier part dans le fil du ticket.
         envois: list[tuple] = []
