@@ -32,7 +32,8 @@ consignes. Elle n'est pas encore essayée sur le serveur.
    questions sur des forums, des avis négatifs sur un service, les tarifs
    d'un professionnel. Elle préfère les besoins dont la solution se montre
    sur un écran de téléphone. Elle ne lit qu'un aperçu des pages, en garde
-   30 au plus, et peut confier une fouille de Reddit, d'Instagram ou de X.
+   30 au plus, et peut confier une fouille d'Instagram ou de X (Serge n'a
+   pas de compte Reddit).
 3. **Trier les pages B2C** (niveau rapide, par paquets de 20) : une page
    enrichit une idée connue, montre un besoin nouveau, ou c'est du bruit.
 4. **Formuler des idées B2C A**, puis **B** (niveau intelligent) : chacune
@@ -59,13 +60,15 @@ idée du B2C n'est pas le doublon d'un business du B2B. Ses statuts sont à
 part : une idée n'occupe jamais une place du B2B, et ne passe jamais par
 `KILLED`, qui relancerait le cycle et le choix du principal du B2B.
 
+**La suite** (décision Q132) : une idée choisie part au petit produit
+gratuit ([`b2c-2-petit-produit.md`](b2c-2-petit-produit.md)). Une place
+de test qui se libère (une idée arrêtée, mise de côté, ou choisie pour
+devenir le produit payant) relance un cycle B2C tout seul, s'il reste une
+place et qu'aucun cycle B2C n'est ouvert.
+
 ### Ce qui manque
 
-- Rien ne suit le choix : le petit produit gratuit (étape 2) n'est pas
-  construit. Une fois les deux places prises, il faut arrêter une idée
-  pour relancer un cycle.
 - Pas de flux RSS, ni d'oubli des vieilles pages, comme le fait le B2B.
-- Le cycle ne repart pas tout seul quand une place se libère.
 
 ---
 

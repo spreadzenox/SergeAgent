@@ -78,6 +78,10 @@ def planned_hosts(plan: str) -> set[str]:
     } - {''}
 
 
+# Les tables des plans, une par pipeline.
+PLANS = ('product_plans', 'b2c_plans')
+
+
 def _in_plan(
     conn: sqlite3.Connection, venture: str, kind: str, url: str
 ) -> bool:
@@ -85,19 +89,24 @@ def _in_plan(
     ou un de ses sous-domaines : ``account.mapbox.com`` pour
     ``mapbox.com``), et si un humain l'a validé. Un plan qui s'est
     appliqué tout seul, faute de réponse à son ticket, n'autorise aucun
-    compte : le service passe alors par un ticket « Service »."""
-    row = conn.execute(
-        'SELECT id, plan FROM product_plans WHERE venture_id=? AND kind=?'
-        " AND status='validated' ORDER BY created_at DESC, rowid DESC"
-        ' LIMIT 1',
-        (venture, kind),
-    ).fetchone()
-    if row is None:
+    compte : le service passe alors par un ticket « Service ». Les plans
+    d'un business sont dans la table de son pipeline : ``product_plans``
+    pour le B2B, ``b2c_plans`` pour le B2C (Q132)."""
+    for table in PLANS:
+        row = conn.execute(
+            f'SELECT id, plan FROM {table} WHERE venture_id=? AND kind=?'
+            " AND status='validated' ORDER BY created_at DESC, rowid DESC"
+            ' LIMIT 1',
+            (venture, kind),
+        ).fetchone()
+        if row is not None:
+            break
+    else:
         return False
     par_un_humain = conn.execute(
-        "SELECT 1 FROM ticket_answers WHERE ref_table='product_plans'"
+        'SELECT 1 FROM ticket_answers WHERE ref_table=?'
         " AND ref_id=? AND acte='valider' AND answered_by<>'serge'",
-        (str(row[0]),),
+        (table, str(row[0])),
     ).fetchone()
     host = _host(url)
     return bool(host and par_un_humain) and any(

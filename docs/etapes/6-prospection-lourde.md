@@ -226,8 +226,10 @@ lui-même : Serge ne publie rien et ne pilote pas ces sites. Aujourd'hui
 une vidéo se demande par le bouton « Faire une vidéo pour ce business »
 de la fiche d'un business (avec une consigne facultative), ou, pour un
 essai de bout en bout, par « Essayer l'atelier vidéo » sur la page
-Système, qui prend le business d'essai dont le produit est en vente ; la
-branche B2C les demandera elle-même.
+Système, qui prend le business d'essai dont le produit est en vente. La
+branche B2C les demande elle-même, pour le test d'une idée et pour un
+produit en vente (décision Q132) : l'atelier est hors étape, commun aux
+deux pipelines.
 
 1. **« Écrire une vidéo »** écrit l'angle, l'accroche, le texte que la
    voix dira (70 à 95 mots), ce qu'on voit à chaque phrase, la légende et
@@ -257,7 +259,9 @@ branche B2C les demandera elle-même.
    fil et dans Mission Control dans un lecteur, avec le texte dit, la
    légende à copier et l'avis du relecteur. « Valider » : un humain
    l'accepte et la publie lui-même, en cochant « contenu généré par IA »
-   (une voix de synthèse parle). « À corriger » la renvoie au montage
+   (une voix de synthèse parle). « Publiée » : un humain l'a publiée, et
+   colle ses adresses sur TikTok et Instagram ; Serge s'en sert pour
+   relever ses vues (décision Q132). « À corriger » la renvoie au montage
    avec ses remarques. « Abandonner » la laisse de côté.
 
 La première vidéo après une mise à jour de l'atelier attend que son image
@@ -265,9 +269,8 @@ soit construite : « Monter une vidéo » le fait à son premier geste, et
 reste une dizaine de minutes sans rien afficher. Si la construction
 échoue, il le dit dans un ticket de demande, avec la raison de Docker.
 
-Pas encore fait : une critique du script avant le montage, les chiffres
-d'une vidéo publiée (vues, visites), les vidéos demandées par le pipeline
-lui-même (la branche B2C).
+Pas encore fait : une critique du script avant le montage ; les vues
+d'une vidéo d'un business du B2B (seul le B2C les relève).
 
 ### La fin de la prospection lourde
 

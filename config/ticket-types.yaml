@@ -226,13 +226,16 @@ types:
     fields: [Le business, Le plan validé, Pourquoi]
     buttons: [valider, a_corriger, arreter_business, discuter]
   VIDEO:
-    role: >-
+    role: &role_video >-
       Une vidéo verticale que Serge a montée pour un business, à regarder
-      avant de la publier à la main sur TikTok et Instagram (décision
-      Q124). La vidéo est jointe. « Valider » : tu l'acceptes et tu la
-      publies toi-même, avec la légende du ticket, en cochant « contenu
-      généré par IA ». « À corriger » la renvoie au montage avec tes
-      remarques. « Abandonner » la laisse de côté.
+      avant de la publier à la main sur TikTok et Instagram (décisions
+      Q124 et Q132). La vidéo est jointe. Publie-la toi-même, avec la
+      légende du ticket, en cochant « contenu généré par IA », puis clique
+      « Publiée » en collant ses adresses sur TikTok et sur Instagram :
+      Serge relèvera ses vues, et, pour le test d'une idée B2C, fera la
+      vidéo suivante. « Valider » l'accepte sans dire où elle est publiée.
+      « À corriger » la renvoie au montage avec tes remarques.
+      « Abandonner » la laisse de côté.
     render: {color: 15277667, emoji: "🎬"}
     urgency: normale
     expiry_hours: null
@@ -245,7 +248,7 @@ types:
     # La colonne de la ligne qui porte la fiche d'un fichier à joindre.
     joint: artifact
     fields: [Le business, La vidéo, Le relecteur, Pourquoi]
-    buttons: [valider, a_corriger, abandonner, discuter]
+    buttons: &boutons_video [publiee, valider, a_corriger, abandonner, discuter]
   PASSAGE:
     role: >-
       Un lien réglé à la main attend un feu vert : passer à l'invocation
@@ -294,6 +297,137 @@ types:
       de passe n'est pas tapé sur cette adresse.
     fields: [La question, Le compte, Pourquoi]
     buttons: [cest_sa_connexion, non]
+  # --- Le B2C (décision Q132) ---
+  B2C_PLAN:
+    role: >-
+      Le plan du petit produit gratuit d'une idée B2C et sa fiche produit,
+      à valider avant la construction, avec les angles de ses trois vidéos
+      de test. « Valider » lance la construction ; « À corriger » renvoie le
+      plan à la conception avec tes consignes.
+    render: {color: 3066993, emoji: "🧭"}
+    urgency: normale
+    expiry_hours: 48
+    default: valider
+    default_detail: >-
+      Le plan s'applique : la construction du petit produit commence.
+    contenu:
+      - {label: Le business, tool: fiche_business, params: {venture_id: venture_id}}
+      - {label: L'idée, tool: b2c_fiche_idee, params: {venture_id: venture_id}}
+      - {label: Le plan, tool: b2c_plan_par_numero, params: {plan_id: id}}
+      - {label: La critique, tool: b2c_critiques_du_plan, params: {plan_id: id}}
+      - {label: La fiche produit, tool: b2c_fiche_produit, params: {venture_id: venture_id}}
+      - {label: Les vidéos du test, tool: b2c_angles_des_videos, params: {venture_id: venture_id}}
+    fields: [Le business, L'idée, Le plan, La critique, La fiche produit, Les vidéos du test, Pourquoi]
+    buttons: [valider, a_corriger, arreter_business, discuter]
+  B2C_TEST:
+    role: >-
+      Le petit produit gratuit d'une idée B2C, en ligne en staging, à
+      essayer sur un téléphone comme quelqu'un qui arrive d'une vidéo, avant
+      les vidéos du test. « Valider » le met en prod et lance la première
+      vidéo ; « À corriger » relance la construction avec tes consignes ;
+      « Revoir le plan » renvoie le produit à la conception.
+    render: {color: 15105570, emoji: "🧪"}
+    urgency: normale
+    expiry_hours: null
+    default: attend
+    default_detail: >-
+      Le petit produit attend qu'un humain l'essaie, sans limite de temps :
+      aucune vidéo ne part avant.
+    contenu:
+      - {label: Le business, tool: fiche_business, params: {venture_id: venture_id}}
+      - {label: Le staging, tool: staging_du_produit, params: {venture_id: venture_id}}
+      - {label: Les scénarios de test, tool: b2c_plan_valide_du_poc, params: {venture_id: venture_id}}
+      - {label: Le relecteur, tool: b2c_passage_par_numero, params: {build_id: id}}
+    fields: [Le business, Le staging, Les scénarios de test, Le relecteur, Pourquoi]
+    buttons: &boutons_test_b2c [valider, a_corriger, revoir_plan, arreter_business, discuter]
+  B2C_PLAN_PRODUIT:
+    role: >-
+      Le plan de la version payante d'un produit B2C : ce qui reste
+      gratuit, ce qui devient payant, ses offres (par mois, par an ou à
+      l'unité), sa fiche produit et ce qu'il fait des demandes des clients.
+      Il garde l'adresse du petit produit. « Valider » lance la
+      construction ; « À corriger » renvoie le plan à la conception. Le même
+      ticket sert quand un produit déjà en vente évolue.
+    render: {color: 3066993, emoji: "🧭"}
+    urgency: normale
+    expiry_hours: null
+    default: attend
+    default_detail: >-
+      Le plan attend un humain, sans limite de temps : il fixe le prix.
+    contenu:
+      - {label: En bref, tool: b2c_plan_produit_en_bref, params: {plan_id: id}}
+      - {label: Le business, tool: fiche_business, params: {venture_id: venture_id}}
+      - {label: Le plan, tool: b2c_plan_produit_par_numero, params: {plan_id: id}}
+      - {label: Les offres, tool: b2c_offres_du_produit, params: {venture_id: venture_id}}
+      - {label: La critique, tool: b2c_critiques_du_plan, params: {plan_id: id}}
+      - {label: La fiche produit, tool: b2c_fiche_produit, params: {venture_id: venture_id}}
+      - {label: Les demandes des clients, tool: demandes_des_clients, params: {venture_id: venture_id}}
+    fields: [En bref, Le business, Le plan, Les offres, La critique, La fiche produit, Les demandes des clients, Pourquoi]
+    buttons: [valider, a_corriger, arreter_business, discuter]
+  B2C_TEST_PRODUIT:
+    role: >-
+      La version payante d'un produit B2C, en ligne en staging avec Stripe
+      en mode test, à essayer comme un client, paiement compris, avant sa
+      mise en vente. « Valider » la met en vente et la publie en prod, à
+      l'adresse du petit produit ; « À corriger » relance la construction ;
+      « Revoir le plan » renvoie le produit à la conception. Pour une
+      nouvelle version d'un produit déjà en vente, « Valider » la met en
+      ligne.
+    render: {color: 15105570, emoji: "🧪"}
+    urgency: normale
+    expiry_hours: null
+    default: attend
+    default_detail: >-
+      Le produit attend qu'un humain l'essaie, sans limite de temps : rien
+      n'est mis en vente avant.
+    contenu:
+      - {label: Le business, tool: fiche_business, params: {venture_id: venture_id}}
+      - {label: Le staging, tool: staging_du_produit, params: {venture_id: venture_id}}
+      - {label: Les scénarios de test, tool: b2c_plan_valide_du_produit, params: {venture_id: venture_id}}
+      - {label: Le relecteur, tool: b2c_passage_par_numero, params: {build_id: id}}
+    fields: [Le business, Le staging, Les scénarios de test, Le relecteur, Pourquoi]
+    buttons: *boutons_test_b2c
+  B2C_BILAN:
+    role: >-
+      Le bilan du test d'une idée B2C par les vidéos : les vues, les
+      visites pour 1 000 vues, la part des visiteurs qui utilisent le
+      produit, les inscrits à la liste d'attente, et la recommandation de
+      Serge. Un humain décide toujours, même contre les chiffres
+      (décision Q131). « Garder » : l'idée attend le choix du produit
+      principal ; « Prolonger le test » : Serge relève à nouveau les vues
+      dans deux jours ; « Arrêter le business » : l'idée s'arrête.
+    render: {color: 15844367, emoji: "📊"}
+    urgency: normale
+    expiry_hours: null
+    default: attend
+    default_detail: >-
+      Le bilan attend un humain, sans limite de temps : Serge n'arrête
+      jamais une idée lui-même.
+    contenu:
+      - {label: Le business, tool: fiche_business, params: {venture_id: venture_id}}
+      - {label: L'idée, tool: b2c_fiche_idee, params: {venture_id: venture_id}}
+      - {label: Le bilan, tool: b2c_bilan_par_numero, params: {report_id: id}}
+      - {label: Les vidéos et leurs vues, tool: b2c_videos_du_business, params: {venture_id: venture_id}}
+    fields: [Le business, L'idée, Le bilan, Les vidéos et leurs vues, Pourquoi]
+    buttons: [garder, prolonger, arreter_business, discuter]
+  B2C_CHOIX:
+    role: >-
+      L'idée B2C que Serge propose comme produit principal du B2C, dont il
+      construira la version payante. « Valider » applique la proposition ;
+      « Choisir un autre » prend l'idée dont tu écris le nom ; « Aucun » les
+      met toutes de côté.
+    render: {color: 15844367, emoji: "🏆"}
+    urgency: normale
+    expiry_hours: null
+    default: attend
+    default_detail: >-
+      La proposition attend un humain, sans limite de temps.
+    contenu:
+      - {label: La proposition de Serge, tool: b2c_choix_propose, params: {choice_id: id}}
+      - {label: Les idées qui attendent, tool: b2c_idees_gardees}
+      - {label: Les bilans de leurs tests, tool: b2c_bilans_des_gardees}
+    fields: [La proposition de Serge, Les idées qui attendent, Les bilans de leurs tests, Pourquoi]
+    buttons: [valider, choisir_autre, aucun, discuter]
 
 # Changer un type déjà en base (serge/tickets/types.py) : une seule fois par
 # instance, et seulement si la valeur en base est encore « from ».
@@ -428,6 +562,16 @@ changes:
 # `deleted` de policy.yaml). Aucune invocation ne les a jamais ouverts
 # (nettoyage du 17 novembre 2026). Ne jamais redonner un de ces noms à un
 # nouveau type.
+  - id: video_publiee
+    why: >-
+      Un humain dit qu'il a publié une vidéo, avec ses adresses : Serge
+      relève ses vues, et le test d'une idée B2C continue (Q132).
+    type: VIDEO
+    set:
+      role:
+        from: "Une vidéo verticale que Serge a montée pour un business, à regarder avant de la publier à la main sur TikTok et Instagram (décision Q124). La vidéo est jointe. « Valider » : tu l'acceptes et tu la publies toi-même, avec la légende du ticket, en cochant « contenu généré par IA ». « À corriger » la renvoie au montage avec tes remarques. « Abandonner » la laisse de côté."
+        to: *role_video
+      buttons: {from: [valider, a_corriger, abandonner, discuter], to: *boutons_video}
 deleted:
   - HYPOTHESIS
   - VETO_AMONT

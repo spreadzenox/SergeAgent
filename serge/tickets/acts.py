@@ -12,6 +12,8 @@ APPROVE = frozenset(
         'pret',
         'garder',
         'cest_sa_connexion',
+        # Le bilan d'un test B2C : attendre encore les vues (Q132).
+        'prolonger',
     }
 )
 REJECT = frozenset(
@@ -30,8 +32,16 @@ REJECT = frozenset(
 # trancher en le modifiant (le texte est la note), y répondre librement, ou
 # en discuter sans le trancher (« Réécrire » : Serge réécrit, puis le
 # nouveau brouillon revient dans le même ticket, décision Q85).
+# « Publiée » : un humain a publié la vidéo, et donne ses adresses (Q132).
 EDITER = frozenset(
-    {'editer', 'ma_reponse', 'a_corriger', 'revoir_plan', 'choisir_autre'}
+    {
+        'editer',
+        'ma_reponse',
+        'a_corriger',
+        'revoir_plan',
+        'choisir_autre',
+        'publiee',
+    }
 )
 REPONDRE = frozenset({'reponse_libre'})
 DISCUTER = frozenset({'discuter', 'discuter_fil', 'reecrire'})
@@ -51,5 +61,6 @@ BOUTONS = frozenset(
         'a_corriger',
         'revoir_plan',
         'choisir_autre',
+        'publiee',
     }
 )

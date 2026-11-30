@@ -633,7 +633,8 @@ class VieDuProduitTests(test_etape5.Etape5Tests):
         refus = publier.publish_version(self.conn, '', dict(republier), 'test')
         self.assertEqual((refus['ok'], refus['code']), (False, 'pas_en_prod'))
         # Un POC publié ne reçoit pas d'adresse de contact : seule la
-        # publication d'un produit fini la demande.
+        # publication d'un produit fini la demande, dans les deux pipelines
+        # (le service client est commun, Q132).
         self.assertEqual(
             sorted(
                 tuple(r)
@@ -645,6 +646,9 @@ class VieDuProduitTests(test_etape5.Etape5Tests):
                 )
             ),
             [
+                ('b2c_publier_prod_produit', 'oui'),
+                ('b2c_publier_prod_version', 'oui'),
+                ('b2c_publier_staging_produit', 'oui'),
                 ('publier_prod_produit', 'oui'),
                 ('publier_prod_version', 'oui'),
                 ('publier_staging_produit', 'oui'),

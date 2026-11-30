@@ -41,6 +41,7 @@ SAISIES = {
     'a_corriger': ('À corriger', 'Ce qu’il faut corriger, tes consignes'),
     'revoir_plan': ('Revoir le plan', 'Ce que le produit doit faire d’autre'),
     'choisir_autre': ('Choisir un autre', 'Le nom du business voulu'),
+    'publiee': ('Publiée', 'Ses adresses sur TikTok et Instagram'),
 }
 # Les types d'interaction Discord : un composant, une fenêtre envoyée.
 COMPOSANT = frozenset({2, 3})

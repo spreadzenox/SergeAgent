@@ -42,6 +42,8 @@ outil d'une invocation (``add_tool_params``, avec ``tool`` : un paramètre
 que le modèle ne choisit plus) s'ajoute aussi une seule fois
 (``serge/pipeline_changes_params.py``), comme une règle d'écriture de plus
 d'une invocation (``add_writes``, ``serge/pipeline_changes_writes.py``).
+Une modification ne fait qu'une sorte de chose : retirer un outil et en
+ajouter un autre sont deux modifications.
 
     changes:
       - id: un_outil_de_plus
@@ -92,6 +94,9 @@ TABLES = frozenset(
         'policy_sections',
         'policy_settings',
         'serge_texts',
+        # Les paramètres d'un point d'entrée d'une API décrite en base (un
+        # prix Stripe sans période, Q132).
+        'api_endpoint_params',
     }
 )
 
@@ -404,7 +409,8 @@ def apply_changes(conn: sqlite3.Connection, raw: Any, only: str = '') -> None:
 
     Raises:
         PipelineSeedError: Modification mal écrite (table ou colonne
-            inconnue, objet visé par plusieurs lignes).
+            inconnue, objet visé par plusieurs lignes, plusieurs sortes de
+            modification dans une seule : une seule serait appliquée).
     """
     from serge.horloge import iso_utc
 
@@ -412,6 +418,14 @@ def apply_changes(conn: sqlite3.Connection, raw: Any, only: str = '') -> None:
         if only and only not in change:
             continue
         ident = str(change['id'])
+        sortes = [
+            k for k in (*_PAR_INVOCATION, *_AUTRES, 'set') if k in change
+        ]
+        if len(sortes) > 1:
+            raise PipelineSeedError(
+                f'changes : {ident} fait {", ".join(sortes)} ; une seule'
+                ' sorte par modification'
+            )
         if conn.execute(
             'SELECT 1 FROM pipeline_changes WHERE id=?', (ident,)
         ).fetchone():

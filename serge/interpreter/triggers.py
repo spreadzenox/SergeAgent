@@ -20,6 +20,8 @@ déclencheur peut n'exister que dans un couloir (``lane``) ; un bouton
 dont le couloir est ``trial`` démarre un essai, qui remplace le précédent.
 Les conditions comptent les lignes du couloir de la tâche à créer ; un
 quota qui ne compte que les vraies lignes ne refuse jamais un essai.
+Une ligne d'un pipeline ne lance jamais une invocation d'une étape de
+l'autre (décision Q132) : une vente du B2C ne réveille pas le B2B.
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ from serge.interpreter.rules import quota_usage, safe_name
 from serge.interpreter.schedule import due_slot
 from serge.interpreter.tasks import SELF, enqueue_task, task_lane
 from serge.interpreter.writer import Written
-from serge.trial import current_task, lane_clause, run_for_row
+from serge.trial import current_task, lane_clause, run_for_row, same_pipeline
 from serge.trial_run import begin_trial, stop_trial
 
 
@@ -116,6 +118,8 @@ def fire_row_triggers(
                     continue
                 run = run_for_row(conn, row, trial_run)
                 if not lane_ok(str(lane), run) or not alive(conn, run):
+                    continue
+                if not same_pipeline(conn, str(inv), row):
                     continue
                 if trigger_refusal(conn, str(trig_id), bool(run)):
                     continue
@@ -218,6 +222,8 @@ def fire_due_triggers(
         ):
             run = run_for_row(conn, row, '')
             if not lane_ok(str(lane), run) or not alive(conn, run):
+                continue
+            if not same_pipeline(conn, str(inv), row):
                 continue
             if trigger_refusal(conn, str(trig_id), bool(run)):
                 continue

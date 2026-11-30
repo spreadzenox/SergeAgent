@@ -417,6 +417,11 @@ class CycleB2CTests(unittest.TestCase):
         self.assertEqual(trigger_refusal(self.conn, 'lancer_cycle'), '')
 
     def test_arreter_une_idee_ne_reveille_pas_le_b2b(self) -> None:
+        """Arrêter une idée B2C relance un cycle de recherche du B2C (son
+        exploration attend ici), jamais celui du B2B."""
+        self.conn.execute(
+            "UPDATE invocations SET enabled=0 WHERE id='b2c_explorer_web'"
+        )
         fire_button(
             self.conn,
             'b2c_bouton_arreter_idee',
@@ -438,7 +443,7 @@ class CycleB2CTests(unittest.TestCase):
                     'SELECT DISTINCT invocation_id FROM tasks ORDER BY 1'
                 )
             ],
-            ['b2c_arreter_idee'],
+            ['b2c_arreter_idee', 'b2c_ouvrir_cycle'],
         )
 
 

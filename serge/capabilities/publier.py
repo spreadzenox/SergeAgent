@@ -87,4 +87,21 @@ PUBLIER: tuple[Capability, ...] = (
         'serge/ingress/adresse.py',
         (),
     ),
+    Capability(
+        'product_command',
+        'Lancer une commande dans un produit en ligne',
+        'Lance une commande dans le conteneur d’un produit publié (staging'
+        ' ou prod), sans passer par le web : lire les compteurs que le'
+        ' produit tient, ou lui faire envoyer une annonce. Rend la sortie,'
+        ' et, si elle est un objet JSON, chacun de ses champs. Exemple :'
+        ' « cat /data/serge/compteurs.json » rend visiteurs, usages et'
+        ' inscrits.',
+        'serge/sandbox/produit_en_ligne.py',
+        (
+            Param('venture_id', 'text', True, 'Le business.'),
+            Param('deliverable', 'text', True, 'Le livrable : produit…'),
+            Param('target', 'text', True, 'staging ou prod.'),
+            Param('command', 'text', True, 'La commande, lancée par sh -c.'),
+        ),
+    ),
 )

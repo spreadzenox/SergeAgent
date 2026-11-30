@@ -12,7 +12,9 @@ Un onglet par pipeline (le B2B, le B2C : table ``pipelines``), puis celui
 des essais, découpés par ce que disent les liens et les déclencheurs :
 
 - **un pipeline** : les invocations de ses étapes, et tout ce que leurs
-  liens atteignent (hors couloir d'essai). Le premier pipeline prend aussi
+  liens atteignent (hors couloir d'essai), sans entrer dans les étapes
+  d'un autre pipeline (l'atelier vidéo, commun, mène au test d'une idée
+  B2C : la carte du B2B s'arrête à l'atelier). Le premier pipeline prend aussi
   les invocations hors étape qu'une horloge ou une écriture lance, et
   celles que rien ne lance (le code les appelle). Une invocation qui ne
   sert qu'en mission y est aussi, au bout de son trait. Une invocation
@@ -59,8 +61,10 @@ def _du_pipeline(
     """Les invocations d'un pipeline : celles de ses étapes et, pour le
     premier, celles hors étape qu'une horloge ou une écriture lance ou que
     rien en base ne lance (le code les appelle) ; puis tout ce que leurs
-    liens atteignent hors du couloir d'essai."""
+    liens atteignent hors du couloir d'essai, sauf les étapes des autres
+    pipelines."""
     toutes_etapes = {case['etape'] for case in noeuds.values()} - {''}
+    d_ailleurs = toutes_etapes - etapes
     arrivees = {lien['vers'] for lien in liens}
     en_mission = {
         outil['mission']
@@ -91,6 +95,7 @@ def _du_pipeline(
                 lien['de'] == courant
                 and lien['couloir'] != 'trial'
                 and lien['vers'] not in dedans
+                and noeuds[lien['vers']]['etape'] not in d_ailleurs
             ):
                 dedans.add(lien['vers'])
                 a_voir.append(lien['vers'])

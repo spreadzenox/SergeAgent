@@ -48,8 +48,13 @@ toutes ses étapes.
 lit que les business du B2C, et un business qu'elle écrit est du B2C ; de
 même pour le B2B (`serge/trial.py`, comme le couloir d'essai). Une
 invocation hors étape (un ticket, un compte web, l'atelier vidéo) n'est
-d'aucun pipeline : elle voit tous les business. Chaque pipeline a ses
-places, ses tables et ses statuts ; le registre des business
+d'aucun pipeline : elle voit tous les business. Une table liée à un
+business (les demandes des clients, les vidéos…) ne montre à une tâche
+que les lignes des business de son pipeline, et une ligne écrite d'un
+pipeline ne lance jamais une invocation d'une étape de l'autre : un
+paiement pour un produit du B2C ne réveille que l'enregistrement de vente
+du B2C (décision Q132). Chaque pipeline a ses places, ses tables et ses
+statuts ; le registre des business
 (`ventures`), les tickets, le chantier, les mises en ligne et les ventes
 sont communs. Exemple : « Choisir les business à tester » du B2B ne voit
 jamais une idée du B2C, et une idée du B2C n'est pas le doublon d'un
@@ -82,9 +87,14 @@ business du B2B.
 
 ### Le B2C, six étapes
 
-Le détail est dans les pages `docs/etapes/b2c-*.md`. Seule la première
-étape est construite ; un humain décide toujours de garder ou d'arrêter
-une idée testée, les chiffres ne sont que des repères pour Serge.
+Le détail est dans les pages `docs/etapes/b2c-*.md`. Les six étapes sont
+construites (décisions Q131 et Q132), pas encore essayées sur le serveur ;
+un humain décide toujours de garder ou d'arrêter une idée testée, les
+chiffres ne sont que des repères pour Serge. Le produit d'une idée a une
+seule adresse, un sous-domaine de Serge à son nom, du petit produit
+gratuit à sa version payante ; il tient lui-même ses compteurs et sa
+liste d'attente, que Serge lit par « Lancer une commande dans un produit
+en ligne ».
 
 1. **Les idées pour particuliers.** Serge cherche ce dont des
    particuliers se plaignent (un service trop cher, trop lent), en tire
@@ -92,9 +102,10 @@ une idée testée, les chiffres ne sont que des repères pour Serge.
    lui suggérer une idée.
 2. **Le petit produit gratuit.** Un produit petit, gratuit, utilisable sur
    un téléphone sans compte, avec une liste d'attente.
-3. **Le test par les vidéos.** Trois vidéos en trois jours, publiées par
-   un humain ; Serge relève les vues et compte les visites et les usages,
-   puis un humain décide.
+3. **Le test par les vidéos.** Trois vidéos, une par jour, publiées par
+   un humain (« Publiée » sur leur ticket) ; trois jours après la
+   première, Serge relève les vues dans son navigateur et les compteurs du
+   produit, puis un humain décide sur son bilan.
 4. **Le choix de l'idée.** Serge propose l'idée qui devient le produit
    principal du B2C ; un humain décide.
 5. **Le produit fini.** La version payante, par abonnement ou à l'unité.
@@ -436,7 +447,10 @@ la vente, par e-mail et par appel :
 - l'étape 6, la prospection lourde et les ventes enregistrées (lot 12) ;
 - la première étape du B2C, la recherche d'idées pour particuliers, 8
   invocations (lot 17, décision Q131, voir
-  [`etapes/b2c-1-idees.md`](etapes/b2c-1-idees.md)).
+  [`etapes/b2c-1-idees.md`](etapes/b2c-1-idees.md)) ; puis ses étapes 2 à
+  6, du petit produit gratuit à la vie du produit en vente (lot 17,
+  décision Q132, voir `etapes/b2c-2-petit-produit.md` à
+  `etapes/b2c-6-vie-du-produit.md`), pas encore essayées sur le serveur.
 
 Les étapes 3, 4 et 6 ne sont pas encore essayées sur le serveur : c'est
 le rôle de **l'essai total**, le seul essai de la page Système. Il fait

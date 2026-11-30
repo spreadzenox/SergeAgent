@@ -1402,6 +1402,58 @@ sections:
         max: 5
         step: 0.01
 
+  - id: b2c
+    title: B2C
+    why: >-
+      Le test d'une idée B2C par des vidéos (décision Q132) : combien de
+      temps Serge attend entre deux vidéos, avant de relever les vues, et
+      entre deux relevés. Un humain publie chaque vidéo ; le compte part de
+      sa publication.
+    settings:
+      - id: attente_video_suivante_minutes
+        value: 1440
+        title: Attente avant la vidéo suivante d’un test, en minutes
+        help: >-
+          Après la publication d’une vidéo du test, Serge attend ce temps
+          avant de faire la suivante : 1 440 minutes, un jour.
+        kind: curseur
+        min: 0
+        max: 10080
+        step: 60
+      - id: attente_premier_releve_minutes
+        value: 4320
+        title: Attente avant le premier relevé des vues, en minutes
+        help: >-
+          Après la publication de la première vidéo du test, Serge attend
+          ce temps avant de relever les vues et les compteurs du produit :
+          4 320 minutes, trois jours.
+        kind: curseur
+        min: 0
+        max: 20160
+        step: 60
+      - id: attente_releve_suivant_minutes
+        value: 2880
+        title: Attente entre deux relevés du test, en minutes
+        help: >-
+          Quand les vidéos ont encore trop peu de vues, ou qu’un humain
+          prolonge le test, Serge relève à nouveau après ce temps : 2 880
+          minutes, deux jours.
+        kind: curseur
+        min: 0
+        max: 20160
+        step: 60
+      - id: attente_rappel_video_minutes
+        value: 2880
+        title: Rappel d’une vidéo du test pas encore publiée, en minutes
+        help: >-
+          Une vidéo du test qui n’est pas publiée ce temps après sa demande
+          (2 880 minutes, deux jours) : un ticket le rappelle aux humains,
+          si l’idée est encore en test.
+        kind: curseur
+        min: 0
+        max: 20160
+        step: 60
+
 # « tel réglage ≤ tel autre » (« < » : strictement plus petit).
 relations:
   - [tools.search_results, '<=', web.search_max_results]

@@ -184,6 +184,10 @@ class CarteTests(unittest.TestCase):
         )
         ids = {c['id'] for c in b2c['noeuds']}
         self.assertIn('b2c_explorer_web', ids)
+        # L'atelier vidéo, commun, mène au test d'une idée B2C : sur sa
+        # carte, et pas sur celle du B2B (vérifié plus bas).
+        self.assertIn('ecrire_video', ids)
+        self.assertIn('b2c_video_publiee', ids)
         self.assertEqual(_chevauchements(b2c), [])
         # Rien du B2B sur la carte du B2C, rien du B2C sur celle du B2B.
         self.assertNotIn('explorer_web', ids)

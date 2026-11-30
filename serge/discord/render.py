@@ -48,6 +48,9 @@ BUTTONS: dict[str, dict[str, Any]] = {
         'emoji': '🔀',
     },
     'aucun': {'label': 'Aucun', 'style': 4, 'emoji': '🚫'},
+    # Une vidéo publiée par un humain, et le bilan d'un test B2C (Q132).
+    'publiee': {'label': 'Publiée', 'style': 3, 'emoji': '📣'},
+    'prolonger': {'label': 'Prolonger le test', 'style': 1, 'emoji': '⏳'},
     'arreter_business': {
         'label': 'Arrêter le business',
         'style': 4,

@@ -43,6 +43,7 @@ from serge.sandbox.chantier import (
     sandbox_write_file,
 )
 from serge.sandbox.docker import DockerError, docker_bytes, journal
+from serge.sandbox.produit_en_ligne import product_command
 
 SORTES = {
     '.png': 'image/png',
@@ -298,6 +299,7 @@ def speech(
 # Tous les gestes d'un chantier, pour le registre des outils
 # (``serge/interpreter/tools.py``).
 RUNNERS = {
+    'product_command': product_command,
     'sandbox_command': sandbox_command,
     'sandbox_read_file': sandbox_read_file,
     'sandbox_write_file': sandbox_write_file,
