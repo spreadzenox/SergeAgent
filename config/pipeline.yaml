@@ -9942,7 +9942,6 @@ invocations:
       d'un business : son angle, son accroche, le texte que la voix dira,
       ce qu'on voit à chaque phrase, et la légende de la publication. C'est
       Serge qui parle : un entrepreneur IA sûr de lui et drôle.
-    step: prospection_lourde
     type: llm
     model_tier: smart
     queue: works
@@ -10047,7 +10046,6 @@ invocations:
       site du produit, écrit les scènes, les contrôle et les corrige.
       Reprend le passage précédent : les remarques du relecteur ou d'un
       humain.
-    step: prospection_lourde
     type: llm
     model_tier: code
     queue: works
@@ -10216,7 +10214,6 @@ invocations:
     role: >-
       Un montage pas fini reprend, dans le même passage, tant qu'il reste
       des reprises ; sinon un ticket d'information le dit. Sans LLM.
-    step: prospection_lourde
     type: capability
     capability: next_round
     queue: works
@@ -10234,7 +10231,6 @@ invocations:
       se chevauchent, texte sous les boutons des applis, ligne trop
       brève), refait ses planches de relecture et la rend en MP4, dans son
       dossier. Le résultat est gardé avec la vidéo. Sans LLM.
-    step: prospection_lourde
     type: capability
     capability: sandbox_command
     queue: works
@@ -10260,7 +10256,6 @@ invocations:
       vidéo, lit le code des scènes et le résultat du contrôle
       automatique, et rend « bon » ou « à corriger » avec des remarques
       précises.
-    step: prospection_lourde
     type: llm
     model_tier: web
     queue: works
@@ -10347,7 +10342,6 @@ invocations:
       Après une relecture « à corriger » : le montage reprend pour un
       nouveau passage tant qu'il en reste ; sinon la vidéo va telle qu'elle
       est à un humain. Sans LLM.
-    step: prospection_lourde
     type: capability
     capability: next_round
     queue: works
@@ -10364,7 +10358,6 @@ invocations:
       Sort la vidéo rendue de l'atelier et lui fait sa fiche : le ticket
       « Vidéo » la joint sur Discord et Mission Control la montre. Sans
       LLM.
-    step: prospection_lourde
     type: capability
     capability: sandbox_keep_file
     queue: works
@@ -10393,7 +10386,6 @@ invocations:
       à copier et ce qu'en dit le relecteur. Il n'expire jamais : un humain
       la valide, la renvoie au montage avec ses remarques, ou l'abandonne.
       Sans LLM.
-    step: prospection_lourde
     type: capability
     capability: ask_owners
     queue: conversations
@@ -10418,7 +10410,6 @@ invocations:
       La réponse au ticket « Vidéo » : « Valider » la note acceptée (un
       humain la publie), « À corriger » garde les remarques et relance le
       montage, « Abandonner » la laisse de côté. Sans LLM.
-    step: prospection_lourde
     type: capability
     capability: echo
     queue: conversations
@@ -10468,7 +10459,6 @@ invocations:
     role: >-
       Un ticket d'information à Julien et Clem : une vidéo n'a pas pu être
       montée ou rendue, avec la raison. Sans LLM.
-    step: prospection_lourde
     type: capability
     capability: inform_owners
     queue: conversations
@@ -10773,8 +10763,8 @@ invocations:
         Serge assume d'être un agent IA et ne trompe personne.
       - Si les pages ne montrent aucun besoin assez solide, propose moins
         d'idées, ou aucune.
-      - Tu peux vérifier une idée avant de l'écrire : « Fouiller Reddit »
-        confie à une autre invocation une recherche sur Reddit, avec le
+      - Tu peux vérifier une idée avant de l'écrire : « Fouiller X »
+        confie à une autre invocation une recherche sur X, avec le
         compte de Serge, pour voir si de vraies personnes s'en plaignent
         ou le demandent. C'est facultatif, lent et cher : au plus deux
         fois, pour les idées dont tu doutes. La preuve d'une idée reste
@@ -10791,12 +10781,12 @@ invocations:
           table: {source: fixed, value: b2c_pages}
           url: {source: fixed, value: ''}
           max_lines: {source: setting, value: lignes_page_entiere}
-      - tool: fouiller_reddit
+      - tool: fouiller_x
         mode: callable
         max_calls: 2
         params:
           invocation: {source: fixed, value: fouiller_reseau}
-          account: {source: fixed, value: reddit}
+          account: {source: fixed, value: x}
           task_id: {source: task, value: task_id}
     output: &sortie_b2c_formuler
       - {path: fiches, type: list, max_items: nombre_idees, description: Les idées de produits pour particuliers.}
@@ -16278,6 +16268,108 @@ changes:
               fiche Apollo pour source ; un numéro masqué ne compte pas. Sinon,
               cherche-le sur le web : le site de la personne ou de son entreprise,
               l'annuaire de sa profession. Ne le devine jamais.
+
+  # L'atelier vidéo sert aux deux pipelines (décision Q132) : ses invocations
+  # sortent de l'étape « Prospection lourde » du B2B, où elles ne voyaient pas
+  # les business du B2C.
+  - id: q132_atelier_commun_ecrire_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: ecrire_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_monter_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: monter_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_compter_reprises_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: compter_reprises_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_controler_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: controler_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_relire_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: relire_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_compter_passages_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: compter_passages_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_garder_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: garder_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_demander_avis_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: demander_avis_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_suite_avis_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: suite_avis_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  - id: q132_atelier_commun_prevenir_video
+    why: L'atelier vidéo sert au B2B et au B2C (Q132).
+    table: invocations
+    where: {id: prevenir_video}
+    set: {step_id: {from: prospection_lourde, to: ''}}
+  # Serge n'a pas de compte Reddit : la vérification d'une idée B2C passe par X.
+  - id: q132_b2c_formuler_a_sans_reddit
+    why: Serge n'a pas de compte Reddit ; sa fouille était toujours refusée.
+    invocation: b2c_formuler_a
+    remove_tools: [fouiller_reddit]
+    add_tools:
+      - tool: fouiller_x
+        mode: callable
+        max_calls: 2
+        params:
+          invocation: {source: fixed, value: fouiller_reseau}
+          account: {source: fixed, value: x}
+          task_id: {source: task, value: task_id}
+  - id: q132_b2c_formuler_a_consigne_sans_reddit
+    why: Serge n'a pas de compte Reddit ; sa fouille était toujours refusée.
+    table: invocations
+    where: {id: b2c_formuler_a}
+    set:
+      prompt:
+        replace:
+          - old: « Fouiller Reddit »
+            new: « Fouiller X »
+          - old: une recherche sur Reddit, avec le
+            new: une recherche sur X, avec le
+  # Serge n'a pas de compte Reddit : la vérification d'une idée B2C passe par X.
+  - id: q132_b2c_formuler_b_sans_reddit
+    why: Serge n'a pas de compte Reddit ; sa fouille était toujours refusée.
+    invocation: b2c_formuler_b
+    remove_tools: [fouiller_reddit]
+    add_tools:
+      - tool: fouiller_x
+        mode: callable
+        max_calls: 2
+        params:
+          invocation: {source: fixed, value: fouiller_reseau}
+          account: {source: fixed, value: x}
+          task_id: {source: task, value: task_id}
+  - id: q132_b2c_formuler_b_consigne_sans_reddit
+    why: Serge n'a pas de compte Reddit ; sa fouille était toujours refusée.
+    table: invocations
+    where: {id: b2c_formuler_b}
+    set:
+      prompt:
+        replace:
+          - old: « Fouiller Reddit »
+            new: « Fouiller X »
+          - old: une recherche sur Reddit, avec le
+            new: une recherche sur X, avec le
 
 deleted:
   invocations:

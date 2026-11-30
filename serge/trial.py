@@ -111,10 +111,13 @@ def lane_clause(
 
     Une table qui a la colonne ``trial`` est filtrée dessus ; une table
     qui a ``venture_id`` suit son business ; les autres n'ont pas de
-    couloir (les canaux, les réglages…). Une table qui a ``pipeline_id``
-    est en plus filtrée sur le pipeline de la tâche, si elle en a un.
-    Exemple, dans le vrai pipeline, pour une tâche du B2C :
-    ``"ventures"."trial"=0 AND "ventures"."pipeline_id"='b2c'``.
+    couloir (les canaux, les réglages…). Si la tâche a un pipeline, une
+    table qui a ``pipeline_id`` est filtrée dessus, et une table qui a
+    ``venture_id`` écarte les lignes des business d'un autre pipeline (une
+    ligne sans business reste). Exemple, dans le vrai pipeline, pour une
+    tâche du B2C : ``"ventures"."trial"=0 AND
+    "ventures"."pipeline_id"='b2c'`` ; pour une demande d'un client, elle
+    ne voit que celles des business du B2C.
     """
     name = f'"{alias or table}"'
     columns = _columns(conn, table)
@@ -131,6 +134,11 @@ def lane_clause(
     pipeline = _PIPELINE.get()
     if pipeline and 'pipeline_id' in columns:
         clauses.append(f'{name}."pipeline_id"=\'{pipeline}\'')
+    elif pipeline and 'venture_id' in columns:
+        clauses.append(
+            f'{name}."venture_id" NOT IN (SELECT id FROM ventures'
+            f" WHERE pipeline_id<>'{pipeline}')"
+        )
     return ' AND '.join(clauses)
 
 

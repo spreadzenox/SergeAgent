@@ -9,8 +9,9 @@ invocations sans LLM, les unes dans une étape du B2B, les autres dans une
 Scénarios :
 - un business écrit par une tâche d'une étape du B2C est marqué B2C, celui
   d'une étape du B2B est marqué B2B ;
-- chacun ne lit que les business de son pipeline ; une invocation hors
-  étape les voit tous ;
+- chacun ne lit que les business de son pipeline, et, dans une table liée
+  à un business (les demandes des clients…), que les lignes des business
+  de son pipeline ; une invocation hors étape les voit tous ;
 - une idée du B2C n'est pas le doublon d'un business du B2B, mais elle
   l'est d'une autre idée du B2C ;
 - une tâche du B2B ne modifie pas un business du B2C ;
@@ -84,6 +85,15 @@ PIPELINE = {
     ],
     'tools': [
         {
+            'id': 't_demandes',
+            'title': 'Les demandes',
+            'capability': 'db_read',
+            'read': {
+                'tables': ['customer_requests'],
+                'columns': [{'table': 'customer_requests', 'name': 'text'}],
+            },
+        },
+        {
             'id': 't_business',
             'title': 'Les business',
             'capability': 'db_read',
@@ -91,7 +101,7 @@ PIPELINE = {
                 'tables': ['ventures'],
                 'columns': [{'table': 'ventures', 'name': 'name'}],
             },
-        }
+        },
     ],
     'invocations': [
         *(
@@ -187,6 +197,33 @@ class PipelinesTests(unittest.TestCase):
         self.assertEqual(
             self._lus(''), ['Devis artisans', 'Mon bail en clair']
         )
+
+    def test_une_table_liee_a_un_business_suit_son_pipeline(self) -> None:
+        self._creer('t_creer_b2b', 'Devis artisans')
+        self._creer('t_creer_b2c', 'Mon bail en clair')
+        business = dict(
+            self.conn.execute('SELECT pipeline_id, id FROM ventures')
+        )
+        for texte, venture in (
+            ('demande B2B', business['b2b']),
+            ('demande B2C', business['b2c']),
+            ('demande sans business', ''),
+        ):
+            self.conn.execute(
+                'INSERT INTO customer_requests(id, venture_id, kind, text,'
+                " status, created_at, updated_at) VALUES(?, ?, 'bug', ?,"
+                " 'new', 't', 't')",
+                (texte, venture, texte),
+            )
+
+        def lues(pipeline: str) -> list[str]:
+            with lane('', '', pipeline):
+                rows = execute_db_read(self.conn, 't_demandes', {})['data']
+            return sorted(str(r['text']) for r in rows)
+
+        self.assertEqual(lues('b2b'), ['demande B2B', 'demande sans business'])
+        self.assertEqual(lues('b2c'), ['demande B2C', 'demande sans business'])
+        self.assertEqual(len(lues('')), 3)
 
     def test_un_doublon_se_cherche_dans_son_pipeline(self) -> None:
         """La règle de doublon des business (72 % de mots en commun) ne
