@@ -26,7 +26,9 @@ business qu'elle écrit est marqué B2C ; de même pour le B2B. Une
 invocation hors étape (un ticket, un compte web) n'est d'aucun pipeline :
 elle voit tout. Exemple : « Choisir les business » du B2B ne voit jamais
 une idée du B2C, et une idée du B2C n'est pas un doublon d'un business du
-B2B.
+B2B. Une ligne écrite d'un pipeline ne lance jamais l'invocation d'une
+étape de l'autre (``same_pipeline``) : une vente d'un produit du B2C ne
+réveille que l'enregistrement de vente du B2C.
 """
 
 from __future__ import annotations
@@ -172,6 +174,37 @@ def run_for_row(
     if not essai:
         return ''
     return inherited or active_run(conn) or NO_RUN
+
+
+def row_pipeline(conn: sqlite3.Connection, row: Mapping[str, Any]) -> str:
+    """Le pipeline d'une ligne : le sien (``pipeline_id``), sinon celui de
+    son business ; ``''`` : elle ne le dit pas."""
+    if row.get('pipeline_id'):
+        return str(row['pipeline_id'])
+    venture = str(row.get('venture_id') or '')
+    if not venture:
+        return ''
+    found = conn.execute(
+        'SELECT pipeline_id FROM ventures WHERE id=?', (venture,)
+    ).fetchone()
+    return str(found[0] or '') if found else ''
+
+
+def same_pipeline(
+    conn: sqlite3.Connection, invocation_id: str, row: Mapping[str, Any]
+) -> bool:
+    """Cette ligne peut-elle lancer cette invocation ? Non si elles sont
+    de deux pipelines ; une invocation hors étape, ou une ligne qui ne dit
+    pas son pipeline, passe toujours."""
+    theirs = row_pipeline(conn, row)
+    if not theirs:
+        return True
+    mine = conn.execute(
+        'SELECT s.pipeline_id FROM invocations i'
+        ' JOIN pipeline_steps s ON s.id=i.step_id WHERE i.id=?',
+        (invocation_id,),
+    ).fetchone()
+    return mine is None or str(mine[0]) == theirs
 
 
 def mark(

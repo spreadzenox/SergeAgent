@@ -17,7 +17,9 @@ Scénarios :
 - une tâche du B2B ne modifie pas un business du B2C ;
 - couper le pipeline B2C arrête ses tâches, pas celles du B2B ;
 - un ticket ouvert par une tâche du B2C le dit dans son titre ; celui
-  d'une tâche du B2B garde son titre d'avant.
+  d'une tâche du B2B garde son titre d'avant ;
+- une vente payée d'un produit du B2C ne réveille que l'enregistrement de
+  vente du B2C, et celle d'un produit du B2B que celui du B2B (Q132).
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ from serge.db.boot import init_schema  # noqa: E402
 from serge.db.query_builder import execute_db_read  # noqa: E402
 from serge.interpreter.queue import process_one  # noqa: E402
 from serge.interpreter.tasks import enqueue_task  # noqa: E402
+from serge.interpreter.triggers import notify_rows_written  # noqa: E402
 from serge.pipeline_seed import seed_pipeline  # noqa: E402
 from serge.trial import lane  # noqa: E402
 
@@ -269,6 +272,41 @@ class PipelinesTests(unittest.TestCase):
                 r[0] for r in self.conn.execute('SELECT title FROM tickets')
             ),
             ['B2C — Une idée attend', 'Une idée attend'],
+        )
+
+    def test_une_vente_ne_reveille_que_son_pipeline(self) -> None:
+        self.conn.execute(
+            "UPDATE triggers SET enabled=1 WHERE table_name='transactions'"
+        )
+        self._creer('t_creer_b2b', 'Devis artisans')
+        self._creer('t_creer_b2c', 'Mon bail en clair')
+        for pipeline, venture in self.conn.execute(
+            'SELECT pipeline_id, id FROM ventures'
+        ).fetchall():
+            self.conn.execute(
+                'INSERT INTO transactions(id, venture_id, kind, amount_eur,'
+                ' intent_id, status, created_at, updated_at) VALUES(?, ?,'
+                " 'sale', 9, ?, 'paid', 't', 't')",
+                (f'vente_{pipeline}', venture, f'pi_{pipeline}'),
+            )
+            notify_rows_written(
+                self.conn, 'transactions', [f'vente_{pipeline}']
+            )
+        self.assertEqual(
+            sorted(
+                tuple(r)
+                for r in self.conn.execute(
+                    'SELECT invocation_id, origin_ref FROM tasks'
+                    " WHERE origin='trigger'"
+                )
+            ),
+            [
+                (
+                    'b2c_enregistrer_vente',
+                    'b2c_vente_arrivee:transactions:vente_b2c',
+                ),
+                ('enregistrer_vente', 'vente_arrivee:transactions:vente_b2b'),
+            ],
         )
 
 

@@ -170,6 +170,20 @@ class ChangesTests(unittest.TestCase):
                 self.conn,
                 [{'id': 'mal', 'invocation': 'explorer_web', 'add_tools': {}}],
             )
+        # Deux sortes dans une seule modification : une seule serait
+        # appliquée, elle est refusée (Q132).
+        with self.assertRaises(PipelineSeedError):
+            apply_changes(
+                self.conn,
+                [
+                    {
+                        'id': 'double',
+                        'invocation': 'explorer_web',
+                        'remove_tools': ['fiche_contact'],
+                        'add_tools': [{'tool': 'fiche_contact'}],
+                    }
+                ],
+            )
         # Les champs d'une réponse et les valeurs d'une écriture : une
         # invocation ou une écriture absente est notée, une forme fausse
         # est refusée.

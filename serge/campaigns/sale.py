@@ -16,6 +16,7 @@ from typing import Any
 
 from serge.db.store import append_event, utcnow
 from serge.funnels.contacts import create_contact, normalise_value
+from serge.trial import lane_clause
 
 CUSTOMER = 'CUSTOMER'
 
@@ -28,10 +29,13 @@ def record_sale(
     Rend ``contact_id``, ``nouveau`` (« oui » pour un acheteur inconnu) et
     ``premiere`` (« oui » pour la première vente du business).
     """
-    # Le paiement test de 1 € de Serge (« canary ») n'est pas une vente.
+    # Le paiement test de 1 € de Serge (« canary ») n'est pas une vente. La
+    # vente d'un business d'un autre pipeline (ou d'un autre couloir) est
+    # enregistrée par la tâche de son pipeline : chacun la sienne.
     row = conn.execute(
         'SELECT venture_id, amount_eur, receipt_json FROM transactions'
-        " WHERE id=? AND status='paid' AND kind<>'canary'",
+        " WHERE id=? AND status='paid' AND kind<>'canary'"
+        f' AND {lane_clause(conn, "transactions") or "1"}',
         (str(args.get('transaction_id') or ''),),
     ).fetchone()
     if row is None or not str(row[0] or ''):
