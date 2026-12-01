@@ -3603,3 +3603,47 @@ Décidé :
 Une nouvelle campagne s'ouvre ensuite par le bouton de Q129, qui copie la
 phase, la cible et l'angle d'une campagne encore en cours du business
 (celle par e-mail, pour RelanceFacture).
+
+### Q135 — Le script d'appel après ses premiers appels : la question d'ouverture, la ligne muette, le message coupé (demandé par Julien, 1er décembre 2026)
+
+La campagne d'appels relancée le 1er décembre à 12h30 avec le script de
+Q133 a eu 18 appels décrochés en deux heures. Les répondeurs sont traités
+en une vingtaine de secondes et plus personne n'est rappelé sans l'avoir
+demandé ; une seule personne a répondu à la question de Serge (« Non. »,
+puis un au revoir poli). Trois défauts sont apparus :
+
+- « Je vous dérange ? » est une question piège. Deux personnes ont
+  répondu « Oui » ; Serge a compris « allez-y » et a continué ;
+- trois lignes sont restées muettes après la présentation de Serge (pas
+  un mot, pas même « allô ») ; le pont a raccroché après 25 secondes, et
+  « Traiter une réponse » a rendu « désinscription » : trois personnes
+  mises en liste noire alors que rien ne dit qu'elles ont entendu Serge ;
+- sur les six répondeurs où Serge a laissé un message, le message a été
+  coupé au milieu d'une phrase (« vous pouvez me rappeler à… »). Phonic
+  transmet la demande de raccrocher au début du message, et le pont
+  coupait la ligne au plus tard 8 secondes après cette demande.
+
+Décidé :
+
+1. **La question d'ouverture devient « Vous avez une minute ? »** : un
+   « oui » veut dire continuer, un « non » arrêter. Le reste de la
+   première phrase ne change pas (le nom de famille, l'IA, Julien
+   Pesquet).
+2. **Seule une personne qui raccroche elle-même est désinscrite.** Un
+   appel fini parce que plus personne ne parlait est une « absence »,
+   même si Serge s'est présenté : la personne reste dans la prospection.
+   La dernière ligne de la transcription dit qui a raccroché ; la consigne
+   de « Traiter une réponse » s'y réfère.
+3. **Après « Raccrocher », Serge finit toujours sa phrase.** La ligne est
+   coupée quand plus personne n'a dit un mot depuis 2 secondes (réglage
+   `silence_au_revoir_secondes` de « Parler au téléphone »), comptées
+   depuis la demande si elle arrive avant l'au revoir. La limite de
+   8 secondes disparaît : les bornes d'un appel restent le silence
+   (`silence_max_secondes`) et la durée maximale.
+
+Ce qui n'est pas fait : les trois personnes désinscrites à tort le
+restent tant qu'un humain ne les a pas remises dans la prospection ; on ne
+sait pas encore pourquoi ces lignes étaient muettes (les enregistrements
+sont à écouter, page Voix) ; sur un répondeur dont l'annonce marque une
+pause, Serge commence parfois avant le bip, puis reprend son message
+après.

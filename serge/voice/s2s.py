@@ -11,9 +11,10 @@ l'enregistrement, qu'Asterisk a nommé d'après ce même UUID. Repli : socket
 fermée → AGI turn.py. Pas de secret en log.
 
 Serge raccroche lui-même dans trois cas : il a appelé son outil
-« Raccrocher » (un répondeur, un au revoir), plus personne n'a dit un mot
-depuis ``silence_max_secondes``, ou la durée maximale est atteinte
-(décision Q133). Raccrocher, c'est fermer la socket : Asterisk coupe la
+« Raccrocher » (un répondeur, un au revoir) et plus personne ne parle
+depuis ``silence_au_revoir_secondes``, plus personne n'a dit un mot depuis
+``silence_max_secondes``, ou la durée maximale est atteinte (décisions
+Q133 et Q135). Raccrocher, c'est fermer la socket : Asterisk coupe la
 ligne.
 """
 
@@ -64,10 +65,6 @@ from serge.voice.realtime import PROVIDERS, RealtimeCall, RealtimeError
 POLL_S = 0.05
 MIC_OPEN_S = 6.0
 COMMIT_S = 1.2
-# Après « Raccrocher », Serge finit sa phrase : la ligne est coupée après une
-# seconde sans un mot, et au plus tard après HANG_UP_MAX_S.
-HANG_UP_QUIET_S = 1.0
-HANG_UP_MAX_S = 8.0
 # Un « allô » tient en quelques mots. Au-delà, c'est une annonce (un
 # répondeur, un standard) : sa coupure n'est pas un raccrochage au nez.
 HELLO_WORDS = 6
@@ -247,6 +244,10 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
     cfg = settings(canon, agent)
     limit = max_s or float(cfg.get('duree_max_secondes') or 0)
     quiet = float(cfg.get('silence_max_secondes') or 0)
+    # Après « Raccrocher », Serge finit sa phrase (un message sur un
+    # répondeur dure plus de dix secondes) : la ligne est coupée quand plus
+    # personne n'a dit un mot depuis ce réglage.
+    bye = float(cfg.get('silence_au_revoir_secondes') or 0)
     ast.settimeout(POLL_S)
     out = PhoneOut(ast)
     call = None
@@ -303,9 +304,10 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
             if quiet and now - last_word > quiet:
                 ending = 'silence'
                 break
-            if closing and (
-                now - closing > HANG_UP_MAX_S
-                or (now - last_word > HANG_UP_QUIET_S and out.queued < 640)
+            if (
+                closing
+                and now - max(closing, last_word) > bye
+                and out.queued < 640
             ):
                 ending = 'serge'
                 break
