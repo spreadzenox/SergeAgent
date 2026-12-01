@@ -112,7 +112,7 @@ def process_one(
             if isinstance(exc, TaskOverBudget):
                 _prevenir(
                     conn,
-                    'Une tâche a atteint son plafond de dépense',
+                    _titre_plafond(conn, task_id),
                     f'{_titre(conn, task_id)} : {exc}',
                 )
     finally:
@@ -162,6 +162,27 @@ def _titre(conn: sqlite3.Connection, task_id: str) -> str:
         (task_id,),
     ).fetchone()
     return f'« {row[0]} »' if row else task_id
+
+
+def _titre_plafond(conn: sqlite3.Connection, task_id: str) -> str:
+    """Le titre du ticket d'un plafond de dépense atteint : la tâche et son
+    business. Exemple : « Plafond de dépense atteint : « Construire le petit
+    produit B2C » pour Piano Une Fois ». Une alerte d'une autre tâche,
+    encore ouverte, ne la cache donc pas (1er décembre 2026, décision Q136).
+    """
+    row = conn.execute(
+        "SELECT COALESCE(NULLIF(i.title, ''), t.invocation_id),"
+        " COALESCE(v.name, '') FROM tasks t"
+        ' JOIN invocations i ON i.id=t.invocation_id'
+        ' LEFT JOIN task_params p'
+        " ON p.task_id=t.id AND p.name='venture_id'"
+        ' LEFT JOIN ventures v ON v.id=p.value WHERE t.id=?',
+        (task_id,),
+    ).fetchone()
+    if row is None:
+        return 'Une tâche a atteint son plafond de dépense'
+    business = f' pour {row[1]}' if row[1] else ''
+    return f'Plafond de dépense atteint : « {row[0]} »{business}'
 
 
 def _prevenir(conn: sqlite3.Connection, titre: str, texte: str) -> None:
