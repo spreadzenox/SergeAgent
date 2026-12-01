@@ -68,6 +68,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from serge.campaigns.follow import campaign_stopped
 from serge.channels.adapters import ADAPTERS
 from serge.channels.base import ChannelError, ChannelLater, Outgoing
 from serge.channels.web import transport
@@ -145,9 +146,14 @@ def _outdated(conn: sqlite3.Connection, touch: dict[str, Any]) -> str:
     # encore à ce qu'il écrit.
     if kind != 'reply' and state in stop_states(conn):
         return 'contact à une étape où Serge n’écrit plus'
+    contact, written = str(touch['contact_id']), str(touch['created_at'])
+    # Une campagne arrêtée par un humain : ni premier message, ni relance.
+    if kind in ('first', 'followup') and campaign_stopped(
+        conn, contact, str(touch['channel'])
+    ):
+        return 'campagne arrêtée'
     if kind == 'first':
         return ''
-    contact, written = str(touch['contact_id']), str(touch['created_at'])
     if kind == 'appointment':
         # Un rendez-vous tient même si la personne écrit entre-temps
         # (« merci ») ; un rendez-vous pris plus tard le remplace (Q127).
