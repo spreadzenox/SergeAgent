@@ -6,8 +6,9 @@ l'appel devient une tâche de l'agent vocal réglé en base
 (``serge/voice/agent.py``), avec son prompt, la fiche du contact et ses
 outils. Pendant l'appel, les outils demandés sont exécutés ; à la fin, la
 transcription des deux voix entre dans le fil du contact, avec la façon
-dont l'appel s'est fini. Repli : socket fermée → AGI turn.py. Pas de secret
-en log.
+dont l'appel s'est fini, et le journal des appels garde le chemin de
+l'enregistrement, qu'Asterisk a nommé d'après ce même UUID. Repli : socket
+fermée → AGI turn.py. Pas de secret en log.
 
 Serge raccroche lui-même dans trois cas : il a appelé son outil
 « Raccrocher » (un répondeur, un au revoir), plus personne n'a dit un mot
@@ -26,10 +27,12 @@ import sys
 import threading
 import time
 import traceback
+import uuid
 
 from serge.coupe_circuit import serge_demarre
 from serge.db.store import default_canon_path, open_db
 from serge.interpreter.intro import serge_text
+from serge.paths import system_root
 from serge.voice.agent import (
     ENDINGS,
     Call,
@@ -164,6 +167,26 @@ def _begin(
     return call, cdr_id
 
 
+def _recording(raw_uuid: bytes) -> str:
+    """Le fichier où Asterisk a enregistré cet appel, ou ``''``.
+
+    Le plan d'appel (``kit/asterisk.py``) donne à l'enregistrement le nom
+    de l'UUID d'AudioSocket : le pont le retrouve sans le chercher. Exemple :
+    ``state/voice/records/5e7e2612-0114-3055-2000-033612345678.wav``. Un
+    fichier absent (plan d'appel pas encore régénéré, disque plein) est dit
+    au journal du pont, et le journal des appels ne garde aucun chemin.
+    """
+    try:
+        name = f'{uuid.UUID(bytes=raw_uuid)}.wav'
+    except ValueError:
+        return ''
+    path = system_root() / 'state/voice/records' / name
+    if path.is_file():
+        return str(path)
+    sys.stderr.write(f'voice-s2s: enregistrement introuvable ({name})\n')
+    return ''
+
+
 def _pull_ast(sock: socket.socket, buf: bytearray) -> list[tuple[str, bytes]]:
     chunk = sock.recv(4096)
     if not chunk:
@@ -211,7 +234,8 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
     canon = open_db(default_canon_path())
     ledger = VoiceLedger(default_ledger_path())
     try:
-        agent, cdr_id = _begin(canon, ledger, _first_uuid(ast, buf))
+        raw_uuid = _first_uuid(ast, buf)
+        agent, cdr_id = _begin(canon, ledger, raw_uuid)
     except BaseException:
         canon.close()
         raise
@@ -390,6 +414,7 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
                     cdr_id,
                     outcome='completed',
                     duration_s=seconds,
+                    recording_path=_recording(raw_uuid),
                     transcript=transcript(agent, ending, seconds),
                 )
             finish_call(canon, agent, ending, seconds)

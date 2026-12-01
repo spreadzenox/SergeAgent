@@ -221,8 +221,11 @@ class SergeUpdateTests(unittest.TestCase):
                 receipt['asterisk_conf_written'],
                 'asterisk.conf, extensions.conf',
             )
+            # Une mise à jour suffit donc à nommer les enregistrements
+            # d'après l'appel, ce qui les rend écoutables (page Voix).
             self.assertIn(
-                'AudioSocket(5e7e0000-0000-4000-2',
+                '/state/voice/records/${SERGE_CALL}.wav)\n'
+                ' same => n,AudioSocket(${SERGE_CALL},',
                 (config / 'extensions.conf').read_text(encoding='utf-8'),
             )
             self.assertIn('[directories]', conf)

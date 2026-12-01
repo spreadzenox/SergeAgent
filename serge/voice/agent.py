@@ -88,10 +88,13 @@ class Call:
 def peer_from_uuid(raw: bytes) -> tuple[str, str]:
     """Le sens et le numéro d'un appel, lus dans l'UUID d'AudioSocket.
 
-    Le plan d'appel d'Asterisk (``kit/asterisk.py``) écrit le sens (1 :
-    entrant, 2 : sortant) puis les 15 derniers chiffres du numéro, complétés
-    de zéros. Exemple : ``5e7e0000-0000-4000-2000-033612345678`` est un appel
-    sortant vers ``+33612345678``. Un UUID d'une autre forme : ``('', '')``.
+    Le plan d'appel d'Asterisk (``kit/asterisk.py``) écrit « 5e7e », l'heure
+    de l'appel, le sens (1 : entrant, 2 : sortant) puis les 15 derniers
+    chiffres du numéro, complétés de zéros. Exemple :
+    ``5e7e2612-0114-3055-2000-033612345678`` est un appel sortant vers
+    ``+33612345678``, le 1er décembre 2026 à 14 h 30 min 55 s. L'heure n'est
+    pas lue ici : elle distingue les appels, dont l'enregistrement porte ce
+    nom (``serge/voice/s2s.py``). Un UUID d'une autre forme : ``('', '')``.
     """
     try:
         digits = uuid.UUID(bytes=raw).hex

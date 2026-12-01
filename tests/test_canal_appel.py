@@ -23,14 +23,20 @@ Scénarios :
 - la fin d'un appel (décision Q133) : la personne raccroche pendant que
   Serge se présente (une désinscription, plus aucun appel), Serge raccroche
   après son message sur un répondeur, ou quand plus personne ne parle ; il
-  laisse dire « allô » avant de parler.
+  laisse dire « allô » avant de parler ;
+- l'enregistrement d'un appel en voix directe s'écoute depuis la page Voix :
+  le plan d'appel (un faux Asterisk l'exécute) lui donne le nom de l'appel,
+  le pont le retrouve ; sans fichier, la page ne propose pas d'écoute.
 """
 
 from __future__ import annotations
 
 import base64
+import contextlib
+import io
 import json
 import os
+import re
 import socket
 import sqlite3
 import sys
@@ -47,12 +53,15 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from kit.asterisk import render_extensions  # noqa: E402
 from serge.channels.adapters import ADAPTERS  # noqa: E402
 from serge.channels.base import Adapter, Outgoing  # noqa: E402
 from serge.coupe_circuit import set_heartbeat  # noqa: E402
 from serge.db.store import default_canon_path, open_db, utcnow  # noqa: E402
 from serge.interpreter.queue import process_one  # noqa: E402
 from serge.interpreter.tasks import enqueue_task  # noqa: E402
+from serge.mc.proj_voice import project_cdr_appels  # noqa: E402
+from serge.paths import system_root  # noqa: E402
 from serge.policy_store import set_setting  # noqa: E402
 from serge.voice.agent import (  # noqa: E402
     close_interrupted_calls,
@@ -78,11 +87,61 @@ DIMANCHE = '2026-09-06T10:30:00+00:00'
 SUITE = 'Voici la documentation promise.'
 
 
+def _asterisk(direction: str, phone: str) -> tuple[bytes, Path]:
+    """Un faux Asterisk : ce que le plan d'appel généré par kit/asterisk.py
+    fait d'un appel du 1er décembre 2026 à 14 h 30 min 55 s. Rend l'UUID
+    donné à AudioSocket et le fichier où l'appel est enregistré.
+
+    Il ne connaît que les formes que le plan utilise : ``${NOM}``,
+    ``${NOM:début:longueur}``, FILTER et STRFTIME.
+    """
+    root = str(system_root())
+    plan = render_extensions(
+        {
+            'features': {'phone_voice': True},
+            'paths': {'home': root, 'system_root': root, 'config_root': root},
+            'identity': {'phone_voice_number': '+33162000001'},
+            'phone_voice': {'sip_server': 'sip.example.com'},
+        },
+        {},
+    )
+    contexte = 'serge-in' if direction == 'inbound' else 'serge-s2s'
+    source = '${CALLERID(num)}' if direction == 'inbound' else '${ARG1}'
+    fonctions = {
+        '${FILTER(0-9+,' + source + ')}': phone,
+        '${FILTER(0-9,' + source + ')}': phone.lstrip('+'),
+        '${STRFTIME(${EPOCH},,%y%m%d%H%M%S)}': '261201143055',
+    }
+    variables: dict[str, str] = {}
+
+    def valeur(m: re.Match[str]) -> str:
+        if m[1] not in variables:
+            return m[0]
+        texte = variables[m[1]][int(m[2] or 0) :]
+        return texte[: int(m[3])] if m[3] else texte
+
+    faits: dict[str, str] = {}
+    lignes = plan.split(f'[{contexte}]')[1].split('\n[')[0]
+    for application, donnees in re.findall(
+        r'=> (?:[^,(]+,)+(\w+)\((.*)\)$', lignes, re.MULTILINE
+    ):
+        for forme, rendu in fonctions.items():
+            donnees = donnees.replace(forme, rendu)
+        donnees = re.sub(
+            r'\$\{(\w+)(?::(-?\d+))?(?::(\d+))?\}', valeur, donnees
+        )
+        if application == 'Set':
+            nom, _, rendu = donnees.partition('=')
+            variables[nom] = rendu
+        else:
+            faits.setdefault(application, donnees)
+    ident = faits['AudioSocket'].split(',')[0]
+    return uuid.UUID(ident).bytes, Path(faits['MixMonitor'])
+
+
 def _uuid(direction: str, phone: str) -> bytes:
     """L'UUID qu'écrit le plan d'appel d'Asterisk (kit/asterisk.py)."""
-    peer = ('0' * 15 + phone.lstrip('+'))[-15:]
-    sens = '1' if direction == 'inbound' else '2'
-    return uuid.UUID(f'5e7e0000-0000-4000-{sens}{peer[:3]}-{peer[3:]}').bytes
+    return _asterisk(direction, phone)[0]
 
 
 class _Appel(unittest.TestCase):
@@ -784,6 +843,61 @@ class PompeTests(_Appel):
                 "SELECT outcome, claimed_at<>'' FROM calls WHERE cdr_id='cdr_t1'"
             ).fetchone()
         self.assertEqual(tuple(issue), ('completed', 1))
+
+    def _ecoute(self) -> tuple[dict[str, Any], str]:
+        """Marc décroche, Serge dit bonjour, Marc raccroche. Rend l'appel
+        tel que la page Voix de Mission Control le montre, et le journal du
+        pont."""
+        self._compose()
+        session = self._session([[('transcript', 'Bonjour.'), ('done', {})]])
+        with contextlib.redirect_stderr(io.StringIO()) as journal:
+            self._decroche(session, lambda: session.poll.call_count >= 2)
+        appels = project_cdr_appels(self.conn, {}, utcnow())['calls']
+        self.assertEqual([a['cdr_id'] for a in appels], ['cdr_t1'])
+        return appels[0], journal.getvalue()
+
+    def test_l_enregistrement_d_un_appel_s_ecoute_dans_mission_control(
+        self,
+    ) -> None:
+        """Campagne du 1er décembre 2026 : Asterisk enregistrait les appels
+        en voix directe, mais le journal des appels ne gardait pas le chemin
+        du fichier. La page Voix répondait « Enregistrement audio
+        introuvable » et il fallait copier les .wav à la main. Le plan
+        d'appel donne à l'enregistrement le nom de l'appel, que le pont
+        reçoit : le journal garde son chemin et la page Voix le propose."""
+        _ident, fichier = _asterisk('outbound', MARC)
+        self.assertEqual(
+            fichier,
+            system_root()
+            / 'state/voice/records/5e7e2612-0114-3055-2000-033612345678.wav',
+        )
+        fichier.parent.mkdir(parents=True, exist_ok=True)
+        fichier.write_bytes(b'RIFF les deux voix')
+        appel, journal = self._ecoute()
+        self.assertTrue(appel['has_recording'])
+        self.assertEqual(
+            appel['audio_url'], '/owner/api/voice/audio?cdr=cdr_t1'
+        )
+        # La route audio sert le fichier dont le journal garde le chemin.
+        with self.ledger._connect() as appels:
+            chemin = appels.execute(
+                "SELECT recording_path FROM calls WHERE cdr_id='cdr_t1'"
+            ).fetchone()[0]
+        self.assertEqual(chemin, str(fichier))
+        self.assertNotIn('enregistrement introuvable', journal)
+
+    def test_sans_fichier_le_journal_ne_garde_aucun_chemin(self) -> None:
+        """Asterisk n'a rien écrit sous le nom de l'appel (un plan d'appel
+        d'avant ce changement, un disque plein) : le pont le dit dans son
+        journal, et la page Voix ne propose pas une écoute qui échouerait."""
+        appel, journal = self._ecoute()
+        self.assertFalse(appel['has_recording'])
+        self.assertEqual(appel['audio_url'], '')
+        self.assertIn(
+            'voice-s2s: enregistrement introuvable'
+            ' (5e7e2612-0114-3055-2000-033612345678.wav)',
+            journal,
+        )
 
     def _micro(self, duplex: bool) -> int:
         """Un appel entrant où le fournisseur envoie du son sans arrêt (comme
