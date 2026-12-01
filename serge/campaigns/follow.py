@@ -19,6 +19,9 @@ campagne n'en cherche plus.
 
 Exemple : 40 artisans contactés en 4 jours, deux relances, la dernière au
 14e jour ; la campagne se termine au 22e jour.
+
+Un humain peut aussi arrêter une campagne en cours (``stop_campaign``,
+décision Q134) : elle est annulée, et plus rien n'en part.
 """
 
 from __future__ import annotations
@@ -171,3 +174,52 @@ def follow_campaign(
     ):
         return {**base, 'action': 'attendre', 'raison': 'recherches vides'}
     return {**base, 'action': 'chercher', 'raison': ''}
+
+
+def campaign_stopped(
+    conn: sqlite3.Connection, contact: str, channel: str
+) -> bool:
+    """La campagne qui a contacté cette personne sur ce canal a-t-elle été
+    arrêtée par un humain (``CANCELLED``, décision Q134) ?"""
+    return bool(
+        conn.execute(
+            'SELECT 1 FROM touches f JOIN campaigns c ON c.id=f.campaign_id'
+            " WHERE f.contact_id=? AND f.channel=? AND f.kind='first'"
+            " AND c.state='CANCELLED'",
+            (contact, channel),
+        ).fetchone()
+    )
+
+
+def stop_campaign(
+    conn: sqlite3.Connection, _tool: str, args: dict[str, Any], _inv: str
+) -> dict[str, Any]:
+    """Capacité « Arrêter une campagne » : ``{venture_id, channel}``.
+
+    Un humain arrête la campagne en cours d'un business sur un canal. Rend
+    ce que les règles d'écriture rangent : ``trouve`` (« non » sans campagne
+    en cours sur ce canal), ``state`` = ``CANCELLED``, la raison, et
+    ``test_fini`` = « oui » quand c'était la dernière campagne de test du
+    business. Ses premiers messages qui attendent et les relances de ses
+    prospects ne partent plus (``serge/conversations/send.py``).
+    """
+    found = conn.execute(
+        'SELECT id FROM campaigns WHERE venture_id=? AND channel=?'
+        " AND state='RUNNING' ORDER BY created_at DESC LIMIT 1",
+        (
+            str(args.get('venture_id') or ''),
+            str(args.get('channel') or '').strip(),
+        ),
+    ).fetchone()
+    row = campaign(conn, str(found[0])) if found else None
+    if row is None:
+        return {'ok': True, 'trouve': 'non'}
+    return {
+        'ok': True,
+        'trouve': 'oui',
+        'campaign_id': row['id'],
+        'venture_id': row['venture_id'],
+        'state': 'CANCELLED',
+        'raison': 'arrêtée par un humain dans Mission Control',
+        'test_fini': _test_over(conn, row),
+    }

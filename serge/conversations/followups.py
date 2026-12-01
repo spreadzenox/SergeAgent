@@ -27,6 +27,7 @@ import sqlite3
 from datetime import datetime, timedelta
 from typing import Any
 
+from serge.campaigns.follow import campaign_stopped
 from serge.conversations.send import silent_states, stop_states
 from serge.db.store import utcnow
 from serge.policy_store import setting_value
@@ -67,6 +68,9 @@ def _due(
     ).fetchall()
     first = next((t for t in touches if t[1] == 'first'), None)
     if first is None or first[2] != 'sent':
+        return None
+    # Une campagne arrêtée par un humain ne relance plus ses prospects.
+    if campaign_stopped(conn, contact, str(first[3])):
         return None
     last = touches[-1]
     done = sum(1 for t in touches if t[1] == 'followup')

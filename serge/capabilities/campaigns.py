@@ -34,6 +34,20 @@ CAMPAIGNS: tuple[Capability, ...] = (
         (Param('campaign_id', 'text', True, 'La campagne à suivre.'),),
     ),
     Capability(
+        'stop_campaign',
+        'Arrêter une campagne',
+        'Arrête la campagne en cours d’un business sur un canal : elle est'
+        ' annulée, ses premiers messages qui attendent et les relances de'
+        ' ses prospects ne partent plus. Dit si c’était la dernière campagne'
+        ' de test du business. Sans campagne en cours sur ce canal, ne'
+        ' fait rien.',
+        'serge/campaigns/follow.py',
+        (
+            Param('venture_id', 'text', True, 'Le business.'),
+            Param('channel', 'text', True, 'Le canal de la campagne.'),
+        ),
+    ),
+    Capability(
         'add_prospect',
         'Ajouter un prospect',
         'Ajoute une personne à une campagne : sa fiche, son adresse sur le'

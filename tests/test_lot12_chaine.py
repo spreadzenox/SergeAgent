@@ -910,6 +910,147 @@ class ChaineTests(ChaineCase):
             ],
         )
 
+    def test_un_bouton_arrete_une_campagne_en_cours(self) -> None:
+        """Décision Q134 : la première campagne d'appels s'est mal passée
+        (1er décembre 2026) et rien ne permettait de l'arrêter pour en
+        relancer une autre. « Arrêter une campagne » l'annule : son appel
+        qui attendait ne part plus, son prospect resté sans réponse n'est
+        plus relancé, et une nouvelle campagne s'ouvre sur le même canal.
+        La campagne par e-mail n'est pas touchée. La dernière campagne du
+        test arrêtée, le test est mesuré."""
+        from serge.conversations.followups import due_followups
+
+        set_setting(
+            self.conn, 'consent.opt_in_channels', ['sms', 'whatsapp'], 'test'
+        )
+        self._regler('demarrer_campagne', 'voice_test', 3)
+        self.conn.execute(
+            "UPDATE invocations SET enabled=0 WHERE id='premier_appel'"
+        )
+        self.modeles.prospects = []
+        self._business('v1')
+        self._vider()
+
+        def cliquer(bouton: str, canal: str) -> None:
+            champ = self._un(
+                'SELECT value FROM trigger_params WHERE trigger_id=?'
+                " AND param_name='channel'",
+                bouton,
+            )[0]
+            tache = fire_button(
+                self.conn, bouton, {'venture_id': 'v1', champ: canal}
+            )
+            self.assertIsNotNone(tache)
+            self.conn.commit()
+            self._vider()
+
+        def campagnes() -> list[tuple]:
+            return sorted(
+                tuple(r)
+                for r in self.conn.execute(
+                    'SELECT channel, state, end_reason FROM campaigns'
+                    " WHERE venture_id='v1'"
+                )
+            )
+
+        def a_relancer() -> list[str]:
+            rendu = due_followups(
+                self.conn,
+                '',
+                {
+                    'first_delay_minutes': 1,
+                    'next_delay_minutes': 1,
+                    'max_followups': 2,
+                },
+                '',
+            )
+            return sorted(r['contact_id'] for r in rendu['rows'])
+
+        cliquer('bouton_ouvrir_campagne_canal', 'voice')
+        appels = self._un(
+            "SELECT id FROM campaigns WHERE channel='voice'"
+            " AND state='RUNNING'"
+        )[0]
+        # Deux prospects de la campagne d'appels : Ugo attend son appel,
+        # Lea a été appelée il y a cinq jours et n'a pas répondu.
+        hier = (datetime.now(UTC) - timedelta(days=5)).isoformat()
+        for contact, envoi, statut, parti in (
+            ('ugo', 't_ugo', 'pending', ''),
+            ('lea', 't_lea', 'sent', hier),
+        ):
+            self.conn.execute(
+                'INSERT INTO contacts(id, venture_id, display, funnel_state,'
+                " created_at, updated_at) VALUES(?, 'v1', ?, 'CONTACTING',"
+                ' ?, ?)',
+                (contact, contact, T, T),
+            )
+            self.conn.execute(
+                'INSERT INTO touches(id, campaign_id, contact_id, venture_id,'
+                ' channel, address, kind, status, subject, body, sent_at,'
+                ' idempotency_key, created_at, updated_at)'
+                " VALUES(?, ?, ?, 'v1', 'voice', '+33612345678', 'first', ?,"
+                " 'Premier appel', 'Présenter les devis.', ?, ?, ?, ?)",
+                (envoi, appels, contact, statut, parti, envoi, hier, hier),
+            )
+        # Le vrai canal appel ne se relève pas (le faux canal du test, si).
+        self.conn.execute("UPDATE canaux SET polls=0 WHERE id='voice'")
+        self.conn.commit()
+        self.assertEqual(a_relancer(), ['lea'])
+
+        cliquer('bouton_arreter_campagne', 'voice')
+        self.assertEqual(
+            campagnes(),
+            [
+                ('email', 'RUNNING', ''),
+                (
+                    'voice',
+                    'CANCELLED',
+                    'arrêtée par un humain dans Mission Control',
+                ),
+            ],
+        )
+        # L'appel qui attendait ne part plus, et Lea n'est plus relancée.
+        enqueue_task(self.conn, 'envoyer_message', {'touch_id': 't_ugo'})
+        self._vider()
+        self.assertEqual(
+            self._un(
+                "SELECT status, last_error FROM touches WHERE id='t_ugo'"
+            ),
+            ('cancelled', 'campagne arrêtée'),
+        )
+        self.assertEqual(self.voix.partis, [])
+        self.assertEqual(a_relancer(), [])
+        self.assertEqual(self._statut('v1'), 'SMOKE_RUNNING')
+        self.assertEqual(self._taches('mesurer_test'), [])
+
+        # Une nouvelle campagne d'appels s'ouvre et démarre.
+        cliquer('bouton_ouvrir_campagne_canal', 'voice')
+        self.assertEqual(
+            [c[:2] for c in campagnes()],
+            [
+                ('email', 'RUNNING'),
+                ('voice', 'CANCELLED'),
+                ('voice', 'RUNNING'),
+            ],
+        )
+        # Arrêter un canal sans campagne en cours : un ticket le dit.
+        cliquer('bouton_arreter_campagne', 'linkedin')
+        self.assertIn(
+            "Aucune campagne n'a été arrêtée",
+            [
+                str(r[0])
+                for r in self.conn.execute(
+                    "SELECT title FROM tickets WHERE type='FYI'"
+                )
+            ],
+        )
+        # La dernière campagne du test arrêtée : le test est mesuré.
+        cliquer('bouton_arreter_campagne', 'voice')
+        self.assertEqual(self._taches('mesurer_test'), [])
+        cliquer('bouton_arreter_campagne', 'email')
+        self.assertEqual(self._taches('mesurer_test'), ['done'])
+        self.assertNotEqual(self._statut('v1'), 'SMOKE_RUNNING')
+
 
 def _v(source: str, value: str = '') -> dict[str, str]:
     return {'source': source, 'value': value}

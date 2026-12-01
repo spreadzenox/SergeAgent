@@ -3563,3 +3563,43 @@ a dû copier les .wav à la main.
 
 Ce qui n'est pas fait : reconnaître un répondeur repose sur le modèle
 vocal, à qui Phonic signale le bip.
+
+### Q134 — Un humain peut arrêter une campagne en cours (demandé par Julien, 1er décembre 2026)
+
+Après les appels du 1er décembre (Q133), Julien a demandé de relancer la
+recherche de contacts sur Apollo et de « lancer une nouvelle campagne
+entièrement avec le nouveau prompt et la nouvelle approche », en faisant
+« attention aux conflits avec la campagne actuelle ». Trois conflits :
+
+- une seule campagne en cours par canal et par business (Q129) : tant que
+  la campagne d'appels de RelanceFacture tourne, une nouvelle est refusée
+  au démarrage, et rien ne permettait de l'arrêter (elle se serait close
+  seule vers le 9 décembre) ;
+- ses 4 appels qui attendaient seraient partis quand même, avec leur
+  ancien but : un premier message ne dépendait pas de l'état de sa
+  campagne ;
+- ses prospects restés sans réponse auraient été rappelés trois jours
+  plus tard, en relance.
+
+Décidé :
+
+1. **Un bouton sur la fiche du business, « Arrêter une campagne »** (un
+   champ : le canal). La campagne en cours de ce business sur ce canal
+   passe à « annulée », avec la raison « arrêtée par un humain dans
+   Mission Control ». Sans campagne en cours sur ce canal, rien ne
+   change et un ticket d'information le dit.
+2. **Une campagne arrêtée n'envoie plus rien** : ses premiers messages qui
+   attendent sont annulés au moment de partir (« campagne arrêtée »), et
+   ses prospects ne sont plus relancés. Les réponses à ce qu'une personne
+   écrit, et un rendez-vous convenu avec elle, partent toujours. Une
+   campagne finie d'elle-même (« terminée ») garde le comportement
+   d'avant.
+3. **Ce qui est déjà parti reste compté** dans le test du business. Les
+   prospects de la campagne arrêtée restent des contacts du business : une
+   nouvelle campagne ne les repropose pas (une personne, un canal, Q117).
+4. **La dernière campagne de test arrêtée, le test est mesuré**, comme
+   quand elle se termine seule.
+
+Une nouvelle campagne s'ouvre ensuite par le bouton de Q129, qui copie la
+phase, la cible et l'angle d'une campagne encore en cours du business
+(celle par e-mail, pour RelanceFacture).

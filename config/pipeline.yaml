@@ -3463,6 +3463,8 @@ status_transitions:
   - {table: campaigns, column: state, from: READY, to: RUNNING}
   - {table: campaigns, column: state, from: READY, to: CANCELLED}
   - {table: campaigns, column: state, from: RUNNING, to: FINISHED}
+  # Un humain arrête une campagne en cours (décision Q134).
+  - {table: campaigns, column: state, from: RUNNING, to: CANCELLED}
   - {table: principal_choices, column: status, from: '', to: PROPOSED}
   - {table: principal_choices, column: status, from: PROPOSED, to: DECIDED}
   # L'essai total peut partir du milieu (Q99) : sa calculatrice, née
@@ -9531,6 +9533,34 @@ invocations:
           target: {source: field, value: target}
           angle: {source: field, value: angle}
           state: {source: fixed, value: READY}
+
+  # Arrêter la campagne en cours d'un canal (décision Q134) : l'autre bouton
+  # de la fiche du business, pour une campagne qui se passe mal.
+  - id: arreter_campagne
+    title: Arrêter une campagne
+    role: >-
+      Un humain arrête la campagne en cours d'un business sur un canal (des
+      appels qui se passent mal, par exemple) : elle est annulée, ses
+      premiers messages qui attendent et les relances de ses prospects ne
+      partent plus, et une nouvelle campagne peut s'ouvrir sur ce canal. Si
+      c'était la dernière campagne de test du business, son test est
+      mesuré. Sans LLM.
+    step: prospection_light
+    type: capability
+    capability: stop_campaign
+    queue: conversations
+    priority: 80
+    params:
+      venture_id: {source: task, value: venture_id}
+      channel: {source: task, value: channel}
+    writes:
+      - table: campaigns
+        operation: update
+        condition: {field: trouve, op: '=', value: oui}
+        key: {column: id, source: field, value: campaign_id}
+        values:
+          state: {source: field, value: state}
+          end_reason: {source: field, value: raison}
 
   # L'étape 4 (lot 12) : choisir le business principal.
   - id: choisir_principal
@@ -15990,6 +16020,21 @@ links:
     params:
       titre: {source: fixed, value: Aucune campagne n'a été ouverte}
       raison: {source: fixed, value: "Ce business n'a pas de campagne en cours : un canal s'ajoute à une prospection qui tourne."}
+  - id: arret_vers_mesure
+    title: La dernière campagne de test est arrêtée ; le test est mesuré
+    from: arreter_campagne
+    to: mesurer_test
+    condition: {field: test_fini, op: '=', value: oui}
+    params:
+      venture_id: {source: field, value: venture_id}
+  - id: arret_sans_campagne_vers_ticket
+    title: Pas de campagne en cours sur ce canal
+    from: arreter_campagne
+    to: prevenir_prospection
+    condition: {field: trouve, op: '=', value: non}
+    params:
+      titre: {source: fixed, value: Aucune campagne n'a été arrêtée}
+      raison: {source: fixed, value: "Ce business n'a pas de campagne en cours sur ce canal."}
   - id: suivi_vers_prospects
     title: Il manque des prospects à la campagne
     from: suivre_campagne
@@ -18216,6 +18261,20 @@ triggers:
     params:
       venture_id: {source: form, value: venture_id}
       channel: {source: form, value: 'canal (voice, email, linkedin ou instagram)'}
+  # Arrêter la campagne en cours d'un canal (décision Q134).
+  - id: bouton_arreter_campagne
+    title: Arrêter une campagne
+    invocation: arreter_campagne
+    event: button
+    confirm: >-
+      Serge arrête la campagne en cours de ce business sur ce canal : ses
+      messages et ses appels qui attendent ne partent plus, et ses prospects
+      ne sont plus relancés. Ce qui est déjà parti reste compté dans le
+      test. Une nouvelle campagne peut ensuite s'ouvrir sur ce canal. Si
+      c'était la dernière campagne du test, le test est mesuré.
+    params:
+      venture_id: {source: form, value: venture_id}
+      channel: {source: form, value: 'canal de la campagne à arrêter (voice, email, linkedin ou instagram)'}
   # L'atelier vidéo (décision Q124).
   - id: reponse_au_ticket_video
     title: Une réponse au ticket « Vidéo »
