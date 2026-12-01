@@ -944,6 +944,15 @@ tools:
       ([e7]), et ce qui arrive hors de la page : un fichier téléchargé, un
       nouvel onglet, une boîte de dialogue du navigateur.
     capability: browser_action
+  - id: navigateur_micro
+    title: Brancher un faux micro
+    doc: >-
+      Fait entendre à la page un fichier WAV, comme si quelqu'un jouait ou
+      parlait dans le micro, pour essayer un produit qui écoute. La session
+      passe dans le vrai Chrome, à la même adresse : le navigateur sans
+      écran n'a pas de micro. Accorde le micro au site de la page, ou le
+      lui refuse (décision Q137).
+    capability: fake_microphone
   - id: navigateur_lire
     title: Lire la page
     doc: >-
@@ -6869,6 +6878,10 @@ invocations:
         documents, selon le produit), pas seulement des données simulées.
         Docker n'est pas dans le chantier : lance le produit comme le ferait
         le Dockerfile ;
+      - si le produit se sert du micro, mets sous /test/ quelques fichiers
+        WAV pour le relecteur, qui les fait entendre à son navigateur par un
+        faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
+        silence ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une
@@ -7053,6 +7066,14 @@ invocations:
       page blanche, un message d'erreur, ce qui manque par rapport à la
       fiche produit.
 
+      Si le produit se sert du micro, « Brancher un faux micro » lui fait
+      entendre un fichier WAV, comme si quelqu'un jouait ou parlait : donne
+      son adresse, ou un chemin du site (par exemple /test/notes-piano.wav,
+      quand le produit en a). Branche-le avant de lancer ce qui écoute ;
+      change de fichier pour chaque cas (un bon usage, des erreurs, du
+      bruit, du silence), et essaie aussi le micro refusé. Ta session passe
+      alors dans le vrai Chrome, à la même adresse.
+
       Rends le verdict « bon » si un prospect peut faire chaque scénario
       sans aide et sans tomber sur une erreur, et si le POC fait tout ce que
       promettent le plan et la fiche produit ; sinon « a_corriger ». Tes
@@ -7092,6 +7113,10 @@ invocations:
         max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: navigateur_micro
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Un prospect peut-il faire chaque scénario ?'}
       - {path: remarques, type: text, description: 'Les problèmes trouvés, un par ligne ; vide si tout va bien.'}
@@ -8056,6 +8081,10 @@ invocations:
         (de vrais sons, images ou documents, selon le produit), pas
         seulement des données simulées. Docker n'est pas dans le chantier :
         lance le produit comme le ferait le Dockerfile ;
+      - si le produit se sert du micro, mets sous /test/ quelques fichiers
+        WAV pour le relecteur, qui les fait entendre à son navigateur par un
+        faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
+        silence ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une
@@ -8264,6 +8293,14 @@ invocations:
       d'erreur, un paiement qui ne débloque rien, ce qui manque par rapport
       à la fiche produit.
 
+      Si le produit se sert du micro, « Brancher un faux micro » lui fait
+      entendre un fichier WAV, comme si quelqu'un jouait ou parlait : donne
+      son adresse, ou un chemin du site (par exemple /test/notes-piano.wav,
+      quand le produit en a). Branche-le avant de lancer ce qui écoute ;
+      change de fichier pour chaque cas (un bon usage, des erreurs, du
+      bruit, du silence), et essaie aussi le micro refusé. Ta session passe
+      alors dans le vrai Chrome, à la même adresse.
+
       Rends le verdict « bon » si un client peut faire chaque scénario sans
       aide et sans tomber sur une erreur ; sinon « a_corriger ». Tes
       remarques disent, pour chaque problème, le scénario, l'étape, ce que
@@ -8318,6 +8355,10 @@ invocations:
         max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: navigateur_micro
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Un client peut-il faire chaque scénario ?'}
       - {path: remarques, type: text, description: 'Les problèmes trouvés, un par ligne ; vide si tout va bien.'}
@@ -12661,6 +12702,10 @@ invocations:
         ou documents, selon le produit), pas seulement des données simulées.
         Docker n'est pas dans le chantier : lance le produit comme le ferait
         le Dockerfile ;
+      - si le produit se sert du micro, mets sous /test/ quelques fichiers
+        WAV pour le relecteur, qui les fait entendre à son navigateur par un
+        faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
+        silence ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une nouvelle
@@ -12848,6 +12893,14 @@ invocations:
       réagit pas, une page blanche, un message d'erreur, ce qui manque par
       rapport à la fiche produit.
 
+      Si le produit se sert du micro, « Brancher un faux micro » lui fait
+      entendre un fichier WAV, comme si quelqu'un jouait ou parlait : donne
+      son adresse, ou un chemin du site (par exemple /test/notes-piano.wav,
+      quand le produit en a). Branche-le avant de lancer ce qui écoute ;
+      change de fichier pour chaque cas (un bon usage, des erreurs, du
+      bruit, du silence), et essaie aussi le micro refusé. Ta session passe
+      alors dans le vrai Chrome, à la même adresse.
+
       Regarde aussi :
       - le produit est-il complet ? Ce que promettent le plan, la fiche
         produit et les vidéos est là, en entier, et marche vraiment : une
@@ -12907,6 +12960,10 @@ invocations:
         max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: navigateur_micro
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Une personne qui arrive d''une vidéo peut-elle faire chaque scénario ?'}
       - {path: remarques, type: text, description: 'Les problèmes trouvés, un par ligne ; vide si tout va bien.'}
@@ -13980,6 +14037,10 @@ invocations:
         documents, selon le produit), pas seulement des données simulées.
         Docker n'est pas dans le chantier : lance le produit comme le ferait
         le Dockerfile ;
+      - si le produit se sert du micro, mets sous /test/ quelques fichiers
+        WAV pour le relecteur, qui les fait entendre à son navigateur par un
+        faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
+        silence ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une nouvelle
@@ -14187,6 +14248,14 @@ invocations:
       paiement débloque. Pour une offre à l'unité, un paiement débloque un
       seul usage : revenir sur la page de retour ne débloque rien de plus.
 
+      Si le produit se sert du micro, « Brancher un faux micro » lui fait
+      entendre un fichier WAV, comme si quelqu'un jouait ou parlait : donne
+      son adresse, ou un chemin du site (par exemple /test/notes-piano.wav,
+      quand le produit en a). Branche-le avant de lancer ce qui écoute ;
+      change de fichier pour chaque cas (un bon usage, des erreurs, du
+      bruit, du silence), et essaie aussi le micro refusé. Ta session passe
+      alors dans le vrai Chrome, à la même adresse.
+
       Regarde aussi ce qu'exige la vente à des particuliers :
       - les prix sont affichés toutes taxes comprises avant le paiement ;
       - les conditions générales de vente et le droit de rétractation (14
@@ -14262,6 +14331,10 @@ invocations:
         max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: navigateur_micro
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Un client peut-il faire chaque scénario ?'}
       - {path: remarques, type: text, description: 'Les problèmes trouvés, un par ligne ; vide si tout va bien.'}
@@ -23796,6 +23869,276 @@ changes:
         max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
+  # Q137 (1er décembre 2026, demandé par le relecteur de Piano Une Fois) :
+  # un faux micro pour essayer un produit qui écoute.
+  - id: q137_micro_relire_poc
+    why: Le relecteur sait brancher un faux micro (Q137).
+    table: invocations
+    where: {id: relire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Suis chaque scénario pas à pas, d'abord sur ordinateur, puis sur
+              mobile : lis la page, clique, tape, comme une personne. Si le POC te demande une adresse e-mail,
+              prends la tienne : « Ma boîte e-mail » te la donne, et te montre les
+              e-mails qu'il t'envoie. Prends une
+              capture à chaque étape importante, garde-la (keep), et lis les
+              erreurs de la page. Regarde vraiment l'écran : un bouton qui sort de
+              l'écran, un texte illisible, un formulaire qui ne réagit pas, une
+              page blanche, un message d'erreur, ce qui manque par rapport à la
+              fiche produit.
+            new: |
+              Suis chaque scénario pas à pas, d'abord sur ordinateur, puis sur
+              mobile : lis la page, clique, tape, comme une personne. Si le POC te demande une adresse e-mail,
+              prends la tienne : « Ma boîte e-mail » te la donne, et te montre les
+              e-mails qu'il t'envoie. Prends une
+              capture à chaque étape importante, garde-la (keep), et lis les
+              erreurs de la page. Regarde vraiment l'écran : un bouton qui sort de
+              l'écran, un texte illisible, un formulaire qui ne réagit pas, une
+              page blanche, un message d'erreur, ce qui manque par rapport à la
+              fiche produit.
+
+              Si le produit se sert du micro, « Brancher un faux micro » lui fait
+              entendre un fichier WAV, comme si quelqu'un jouait ou parlait : donne
+              son adresse, ou un chemin du site (par exemple /test/notes-piano.wav,
+              quand le produit en a). Branche-le avant de lancer ce qui écoute ;
+              change de fichier pour chaque cas (un bon usage, des erreurs, du
+              bruit, du silence), et essaie aussi le micro refusé. Ta session passe
+              alors dans le vrai Chrome, à la même adresse.
+  - id: q137_micro_relire_produit
+    why: Le relecteur sait brancher un faux micro (Q137).
+    table: invocations
+    where: {id: relire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Suis chaque scénario pas à pas, d'abord sur ordinateur, puis sur
+              mobile : lis la page, clique, tape, comme une personne. Crée un
+              compte avec ton adresse : « Ma boîte e-mail » te la donne, et te
+              montre les e-mails que le produit t'envoie (ouvre un lien de
+              validation dans le navigateur) ; un e-mail attendu qui n'arrive pas
+              est un problème. Si un scénario demande d'annuler un abonnement ou
+              d'attendre la fin de la période payée, fais-le avec les outils Stripe
+              du mode test (le client par son e-mail, ses abonnements, annuler) :
+              c'est comme si le temps avait passé. Va jusqu'au paiement : la page de
+              paiement de Stripe est en mode test, paie avec la carte 4242 4242
+              4242 4242, une date future (12/34) et le code 123, puis vérifie ce
+              que le paiement débloque. Prends une capture à chaque étape
+              importante, garde-la (keep), et lis les erreurs de la page. Regarde
+              vraiment l'écran : un bouton qui sort de l'écran, un texte illisible,
+              un formulaire qui ne réagit pas, une page blanche, un message
+              d'erreur, un paiement qui ne débloque rien, ce qui manque par rapport
+              à la fiche produit.
+            new: |
+              Suis chaque scénario pas à pas, d'abord sur ordinateur, puis sur
+              mobile : lis la page, clique, tape, comme une personne. Crée un
+              compte avec ton adresse : « Ma boîte e-mail » te la donne, et te
+              montre les e-mails que le produit t'envoie (ouvre un lien de
+              validation dans le navigateur) ; un e-mail attendu qui n'arrive pas
+              est un problème. Si un scénario demande d'annuler un abonnement ou
+              d'attendre la fin de la période payée, fais-le avec les outils Stripe
+              du mode test (le client par son e-mail, ses abonnements, annuler) :
+              c'est comme si le temps avait passé. Va jusqu'au paiement : la page de
+              paiement de Stripe est en mode test, paie avec la carte 4242 4242
+              4242 4242, une date future (12/34) et le code 123, puis vérifie ce
+              que le paiement débloque. Prends une capture à chaque étape
+              importante, garde-la (keep), et lis les erreurs de la page. Regarde
+              vraiment l'écran : un bouton qui sort de l'écran, un texte illisible,
+              un formulaire qui ne réagit pas, une page blanche, un message
+              d'erreur, un paiement qui ne débloque rien, ce qui manque par rapport
+              à la fiche produit.
+
+              Si le produit se sert du micro, « Brancher un faux micro » lui fait
+              entendre un fichier WAV, comme si quelqu'un jouait ou parlait : donne
+              son adresse, ou un chemin du site (par exemple /test/notes-piano.wav,
+              quand le produit en a). Branche-le avant de lancer ce qui écoute ;
+              change de fichier pour chaque cas (un bon usage, des erreurs, du
+              bruit, du silence), et essaie aussi le micro refusé. Ta session passe
+              alors dans le vrai Chrome, à la même adresse.
+  - id: q137_micro_b2c_relire_poc
+    why: Le relecteur sait brancher un faux micro (Q137).
+    table: invocations
+    where: {id: b2c_relire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Suis chaque scénario pas à pas, d'abord sur mobile, puis sur
+              ordinateur : lis la page, touche, tape, comme une personne. Si le
+              produit te demande une adresse e-mail (la liste d'attente), prends la
+              tienne : « Ma boîte e-mail » te la donne, et te montre les e-mails
+              qu'il t'envoie. Prends une capture à chaque étape importante, garde-la
+              (keep), et lis les erreurs de la page. Regarde vraiment l'écran : un
+              bouton qui sort de l'écran, un texte illisible, un formulaire qui ne
+              réagit pas, une page blanche, un message d'erreur, ce qui manque par
+              rapport à la fiche produit.
+            new: |
+              Suis chaque scénario pas à pas, d'abord sur mobile, puis sur
+              ordinateur : lis la page, touche, tape, comme une personne. Si le
+              produit te demande une adresse e-mail (la liste d'attente), prends la
+              tienne : « Ma boîte e-mail » te la donne, et te montre les e-mails
+              qu'il t'envoie. Prends une capture à chaque étape importante, garde-la
+              (keep), et lis les erreurs de la page. Regarde vraiment l'écran : un
+              bouton qui sort de l'écran, un texte illisible, un formulaire qui ne
+              réagit pas, une page blanche, un message d'erreur, ce qui manque par
+              rapport à la fiche produit.
+
+              Si le produit se sert du micro, « Brancher un faux micro » lui fait
+              entendre un fichier WAV, comme si quelqu'un jouait ou parlait : donne
+              son adresse, ou un chemin du site (par exemple /test/notes-piano.wav,
+              quand le produit en a). Branche-le avant de lancer ce qui écoute ;
+              change de fichier pour chaque cas (un bon usage, des erreurs, du
+              bruit, du silence), et essaie aussi le micro refusé. Ta session passe
+              alors dans le vrai Chrome, à la même adresse.
+  - id: q137_micro_b2c_relire_produit
+    why: Le relecteur sait brancher un faux micro (Q137).
+    table: invocations
+    where: {id: b2c_relire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Suis chaque scénario pas à pas, d'abord sur mobile, puis sur
+              ordinateur : lis la page, touche, tape, comme une personne. Refais
+              d'abord ce que montrent les vidéos, sans payer et sans compte : ça
+              doit marcher comme dans le petit produit gratuit. Quand il faut un
+              compte, crée-le avec ton adresse : « Ma boîte e-mail » te la donne, et
+              te montre les e-mails que le produit t'envoie (ouvre un lien de
+              validation dans le navigateur) ; un e-mail attendu qui n'arrive pas
+              est un problème. Si un scénario demande d'annuler un abonnement ou
+              d'attendre la fin de la période payée, fais-le avec les outils Stripe
+              du mode test (le client par son e-mail, ses abonnements, annuler) :
+              c'est comme si le temps avait passé. Va jusqu'au paiement : la page de
+              paiement de Stripe est en mode test, paie avec la carte 4242 4242 4242
+              4242, une date future (12/34) et le code 123, puis vérifie ce que le
+              paiement débloque. Pour une offre à l'unité, un paiement débloque un
+              seul usage : revenir sur la page de retour ne débloque rien de plus.
+            new: |
+              Suis chaque scénario pas à pas, d'abord sur mobile, puis sur
+              ordinateur : lis la page, touche, tape, comme une personne. Refais
+              d'abord ce que montrent les vidéos, sans payer et sans compte : ça
+              doit marcher comme dans le petit produit gratuit. Quand il faut un
+              compte, crée-le avec ton adresse : « Ma boîte e-mail » te la donne, et
+              te montre les e-mails que le produit t'envoie (ouvre un lien de
+              validation dans le navigateur) ; un e-mail attendu qui n'arrive pas
+              est un problème. Si un scénario demande d'annuler un abonnement ou
+              d'attendre la fin de la période payée, fais-le avec les outils Stripe
+              du mode test (le client par son e-mail, ses abonnements, annuler) :
+              c'est comme si le temps avait passé. Va jusqu'au paiement : la page de
+              paiement de Stripe est en mode test, paie avec la carte 4242 4242 4242
+              4242, une date future (12/34) et le code 123, puis vérifie ce que le
+              paiement débloque. Pour une offre à l'unité, un paiement débloque un
+              seul usage : revenir sur la page de retour ne débloque rien de plus.
+
+              Si le produit se sert du micro, « Brancher un faux micro » lui fait
+              entendre un fichier WAV, comme si quelqu'un jouait ou parlait : donne
+              son adresse, ou un chemin du site (par exemple /test/notes-piano.wav,
+              quand le produit en a). Branche-le avant de lancer ce qui écoute ;
+              change de fichier pour chaque cas (un bon usage, des erreurs, du
+              bruit, du silence), et essaie aussi le micro refusé. Ta session passe
+              alors dans le vrai Chrome, à la même adresse.
+  - id: q137_micro_construire_poc
+    why: Le constructeur laisse des sons de test au relecteur (Q137).
+    table: invocations
+    where: {id: construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+            new: |
+              - si le produit se sert du micro, mets sous /test/ quelques fichiers
+                WAV pour le relecteur, qui les fait entendre à son navigateur par un
+                faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
+                silence ;
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+  - id: q137_micro_construire_produit
+    why: Le constructeur laisse des sons de test au relecteur (Q137).
+    table: invocations
+    where: {id: construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+            new: |
+              - si le produit se sert du micro, mets sous /test/ quelques fichiers
+                WAV pour le relecteur, qui les fait entendre à son navigateur par un
+                faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
+                silence ;
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+  - id: q137_micro_b2c_construire_poc
+    why: Le constructeur laisse des sons de test au relecteur (Q137).
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+            new: |
+              - si le produit se sert du micro, mets sous /test/ quelques fichiers
+                WAV pour le relecteur, qui les fait entendre à son navigateur par un
+                faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
+                silence ;
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+  - id: q137_micro_b2c_construire_produit
+    why: Le constructeur laisse des sons de test au relecteur (Q137).
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+            new: |
+              - si le produit se sert du micro, mets sous /test/ quelques fichiers
+                WAV pour le relecteur, qui les fait entendre à son navigateur par un
+                faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
+                silence ;
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+  - id: q137_outil_micro_relire_poc
+    why: « Brancher un faux micro » (Q137).
+    invocation: relire_poc
+    add_tools:
+      - tool: navigateur_micro
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
+  - id: q137_outil_micro_relire_produit
+    why: « Brancher un faux micro » (Q137).
+    invocation: relire_produit
+    add_tools:
+      - tool: navigateur_micro
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
+  - id: q137_outil_micro_b2c_relire_poc
+    why: « Brancher un faux micro » (Q137).
+    invocation: b2c_relire_poc
+    add_tools:
+      - tool: navigateur_micro
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
+  - id: q137_outil_micro_b2c_relire_produit
+    why: « Brancher un faux micro » (Q137).
+    invocation: b2c_relire_produit
+    add_tools:
+      - tool: navigateur_micro
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
 deleted:
   invocations:
     # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part

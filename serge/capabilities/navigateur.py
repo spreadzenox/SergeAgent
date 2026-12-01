@@ -199,6 +199,39 @@ NAVIGATEUR: tuple[Capability, ...] = (
         _CAPTURE,
     ),
     Capability(
+        'fake_microphone',
+        'Brancher un faux micro',
+        'Fait entendre à la page un fichier WAV, comme si quelqu’un jouait'
+        ' ou parlait dans le micro, pour essayer un produit qui écoute (un'
+        ' jeu de piano, un accordeur, une dictée). La session passe dans le'
+        ' vrai Chrome, à la même adresse : le navigateur sans écran n’a pas'
+        ' de micro. Le son tourne en boucle ; Chromium le relit chaque fois'
+        ' que la page ouvre le micro (une page qui l’a déjà ouvert doit être'
+        ' rechargée). Accorde le micro au site de la page, ou le lui refuse.',
+        'serge/sandbox/micro.py',
+        (
+            Param(
+                'task_id', 'text', True, 'La tâche : une session par tâche.'
+            ),
+            _OU[3],
+            Param(
+                'son',
+                'text',
+                False,
+                'Le fichier WAV : un chemin du site ouvert'
+                ' (/test/notes-piano.wav), lu par la page, ou l’adresse'
+                ' https d’un autre site public. Vide : du silence.',
+            ),
+            Param(
+                'permission',
+                'text',
+                False,
+                'accorder (par défaut) ou refuser : ce que reçoit la page'
+                ' quand elle demande le micro.',
+            ),
+        ),
+    ),
+    Capability(
         'human_help',
         'Appeler un humain',
         'Quand une page demande un humain (un captcha), en deux temps.'
