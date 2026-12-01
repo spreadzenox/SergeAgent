@@ -49,6 +49,7 @@ from serge.product_services import (
 from serge.sandbox.atelier import RUNNERS as RUNNERS_CHANTIER
 from serge.sandbox.captures import browser_screenshot, real_browser_screenshot
 from serge.sandbox.courriel import boite_relecteur
+from serge.sandbox.micro import fake_microphone
 from serge.sandbox.navigateur import (
     browser_action,
     browser_read,
@@ -285,6 +286,7 @@ RUNNERS: dict[str, Runner] = {
     'real_browser_action': real_browser_action,
     'real_browser_read': real_browser_read,
     'real_browser_screenshot': real_browser_screenshot,
+    'fake_microphone': fake_microphone,
     'human_help': human_help,
     'publish_version': publish_version,
     'server_address': server_address,

@@ -17,6 +17,14 @@ CHROME_PORT=${CHROME_PORT:-9222}
 CDP_RELAY=${CDP_RELAY:-9223}
 # Un arrêt brutal laisse ces verrous : ils empêcheraient de redémarrer.
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1 "$HOME"/profil/Singleton*
+# Le faux micro (serge/sandbox/micro.py, décision Q137) : Chromium entend
+# ce fichier WAV en boucle quand une page ouvre le micro. Au départ, un
+# dixième de seconde de silence (8 000 Hz, 16 bits, mono). Une demande
+# de permission (le micro, les notifications…) est refusée d'office :
+# Serge accorde lui-même le micro à une page, et personne ne clique.
+MICRO=/tmp/serge-micro.wav
+printf 'RIFF\144\006\000\000WAVEfmt \020\000\000\000\001\000\001\000\100\037\000\000\200\076\000\000\002\000\020\000data\100\006\000\000' > "$MICRO"
+head -c 1600 /dev/zero >> "$MICRO"
 Xvfb :1 -screen 0 1440x900x24 -nolisten tcp &
 for _ in 1 2 3 4 5 6 7 8 9 10; do
     [ -e /tmp/.X11-unix/X1 ] && break
@@ -34,4 +42,7 @@ exec chromium \
     --user-data-dir="$HOME/profil" \
     --remote-debugging-port=$CHROME_PORT \
     --remote-debugging-address=0.0.0.0 \
+    --use-fake-device-for-media-stream \
+    --deny-permission-prompts \
+    --use-file-for-fake-audio-capture="$MICRO" \
     about:blank
