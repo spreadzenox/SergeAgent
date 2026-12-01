@@ -10,7 +10,8 @@ B2C » les range par paquets de deux : une enrichit l'idée connue, une
 montre un besoin nouveau, une est du bruit. « Formuler des idées B2C A »
 lit la page en entier et écrit une idée, avec sa fiche (pour qui, les
 prix, ce que montre la vidéo, l'usage qui compte) ; « B » n'en écrit
-pas. « Choisir les idées B2C » prend l'idée de A et ferme le cycle.
+pas. « Choisir les idées B2C » prend l'idée de A et ferme le cycle ;
+l'idée choisie part en conception (l'étape 2, qui n'est pas jouée ici).
 
 Ce qui est vérifié en plus : le B2B n'est ni lu ni touché (ses pages, son
 cycle, son business en test), les places B2C se comptent à part, et
@@ -212,7 +213,14 @@ class CycleB2CTests(unittest.TestCase):
         self.modele = FauxModele()
 
     def _vider(self) -> None:
+        """Joue l'étape 1. L'étape 2 (concevoir le petit produit) n'est pas
+        jouée ici : sa tâche attend."""
         for _ in range(15):
+            if self.conn.execute(
+                "SELECT 1 FROM tasks WHERE status='ready'"
+                " AND invocation_id='b2c_concevoir_poc'"
+            ).fetchone():
+                break
             process_one(self.conn, 'works', now=NOW, caller=self.modele)
         echecs = self.conn.execute(
             "SELECT invocation_id, last_error FROM tasks WHERE status='failed'"
@@ -283,6 +291,16 @@ class CycleB2CTests(unittest.TestCase):
                 'SELECT status, guide, finished_at<>"" FROM b2c_cycles'
             ).fetchone(),
             ('CLOSED', 'relire un bail', 1),
+        )
+        # L'idée choisie part en conception (étape 2), au tour 1 ; la
+        # candidate qui n'est pas choisie, non.
+        self.assertEqual(
+            self.conn.execute(
+                'SELECT p.name, p.value FROM tasks t JOIN task_params p'
+                " ON p.task_id=t.id WHERE t.invocation_id='b2c_concevoir_poc'"
+                " AND t.status='ready' ORDER BY 1"
+            ).fetchall(),
+            [('tour', '1'), ('venture_id', idee[0])],
         )
         # Le B2B n'est pas touché : ni pages, ni cycle, ni son business.
         for table in ('listen_docs', 'listen_cycles', 'venture_sources'):
