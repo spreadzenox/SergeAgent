@@ -37,7 +37,13 @@ pour les canaux du navigateur.
    dernière campagne se termine. Exemple : un test parti par e-mail
    reçoit une campagne d'appels (« voice », 20 prospects). Une campagne
    sur un canal qui en a déjà une en cours pour ce business ne démarre
-   pas.
+   pas. **Une campagne en cours s'arrête** par le bouton « Arrêter une
+   campagne » de la même fiche (un champ : le canal ; décision Q134) :
+   elle est annulée, ses premiers messages qui attendent et les relances
+   de ses prospects ne partent plus, et ce qui est déjà parti reste
+   compté dans le test. Une nouvelle campagne peut alors s'ouvrir sur ce
+   canal. Exemple : des appels qui se passent mal sont arrêtés, puis une
+   nouvelle campagne d'appels repart avec de nouveaux prospects.
 2. **Trouver des prospects** : une personne nommée, son rôle, son adresse
    directe et la page où elle a été trouvée. Son outil « Ajouter un
    prospect » vérifie tout de suite et dit pourquoi il refuse : adresse
@@ -61,7 +67,8 @@ pour les canaux du navigateur.
    compte et rien n'est parti depuis 8 jours, ou sa durée est atteinte, ou
    elle ne trouve plus de prospects), lui chercher des prospects s'il lui
    en manque, ou attendre.
-5. **Mesurer le test**, quand sa dernière campagne est close : le compte
+5. **Mesurer le test**, quand sa dernière campagne est close ou arrêtée
+   par un humain : le compte
    rendu chiffré, et le verdict avec des seuils en chiffres absolus
    (30 prospects contactés, 10 points). **Faire le bilan**, puis
    **conclure** : le business retenu passe à `SMOKE_DONE` ; l'autre est

@@ -15,7 +15,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from serge.aide_humaine import human_help
-from serge.campaigns.follow import follow_campaign
+from serge.campaigns.follow import follow_campaign, stop_campaign
 from serge.campaigns.measure import measure_test
 from serge.campaigns.principal import apply_principal
 from serge.campaigns.prospect import add_prospect
@@ -293,6 +293,7 @@ RUNNERS: dict[str, Runner] = {
     'mail_read': boite_relecteur,
     'start_campaign': start_campaign,
     'follow_campaign': follow_campaign,
+    'stop_campaign': stop_campaign,
     'add_prospect': add_prospect,
     'measure_test': measure_test,
     'apply_principal': apply_principal,
