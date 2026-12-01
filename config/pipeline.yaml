@@ -16779,6 +16779,17 @@ links:
       cycle_id: {source: task, value: cycle_id}
 
   # --- Le B2C, étapes 2 à 6 : copies du B2B (Q132) ---
+  - id: b2c_choix_vers_conception_poc
+    lane: real
+    title: Une idée B2C choisie part en conception
+    from: b2c_choisir_idees
+    to: b2c_concevoir_poc
+    mode: per_row
+    write: 0
+    condition: {field: lifecycle, op: '=', value: B2C_SELECTED}
+    params:
+      venture_id: {source: row, value: id}
+      tour: {source: fixed, value: '1'}
   - id: b2c_plan_vers_critique
     title: Le plan part à la critique (B2C)
     from: b2c_concevoir_poc
