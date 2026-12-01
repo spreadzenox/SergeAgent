@@ -155,7 +155,44 @@ class VoiceBrokerTests(unittest.TestCase):
         )
         self.assertEqual(result['reason'], 'cli_not_locked_npv')
 
+    def _accord_pour_la_voix(self, demande: bool) -> None:
+        conn = open_db(self.canon)
+        canaux = (
+            ['voice', 'sms', 'whatsapp'] if demande else ['sms', 'whatsapp']
+        )
+        self.assertEqual(
+            set_setting(conn, 'consent.opt_in_channels', canaux, by='test'), ''
+        )
+        conn.commit()
+        conn.close()
+
+    def test_sans_accord_demande_un_appel_part(self) -> None:
+        """La voix n'est pas dans « Canaux où il faut un oui explicite »
+        (le réglage de départ, Q126) : Serge appelle sans accord préalable ;
+        la liste d'opposition tient toujours."""
+        self._accord_pour_la_voix(False)
+        result = self.ledger.request_call(
+            _policy(),
+            request_id='req_sans_accord',
+            to_e164=TO,
+            cli=CLI,
+            purpose='prospection',
+            now=TUESDAY_NOON,
+        )
+        self.assertEqual(result['decision'], 'allowed')
+        self.ledger.block(TO, 'bloctel')
+        result = self.ledger.request_call(
+            _policy(),
+            request_id='req_oppose',
+            to_e164=TO,
+            cli=CLI,
+            purpose='prospection',
+            now=TUESDAY_NOON,
+        )
+        self.assertEqual(result['reason'], 'blocklisted')
+
     def test_consent_required_and_revocable(self) -> None:
+        self._accord_pour_la_voix(True)
         result = self.ledger.request_call(
             _policy(),
             request_id='req_noconsent',

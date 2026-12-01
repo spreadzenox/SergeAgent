@@ -17,6 +17,7 @@ from serge.voice.policy import (
     VoiceBrokerDenied,
     VoicePolicy,
     call_limits,
+    consent_required,
     paris_now,
     within_legal_hours,
 )
@@ -288,11 +289,10 @@ class VoiceLedger:
         if self.is_blocked(to_e164):
             return 'blocklisted'
         basis = self.consent_basis(to_e164)
-        if basis is None:
+        if basis is None and consent_required(self.canon_path):
             return 'no_consent_or_contract'
-        # Un accord « test » (le bouton d'essai de Mission Control) : un
-        # membre de l'équipe qui essaie Serge. L'appel part à toute heure et
-        # ne compte pas dans le plafond par personne (décision Q79).
+        # Un accord « test » (bouton d'essai) : l'équipe essaie Serge. Il
+        # appelle à toute heure, hors plafond par personne (décision Q79).
         testing = basis == TEST_BASIS
         try:
             paris = paris_now(created)

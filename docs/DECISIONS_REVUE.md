@@ -3172,7 +3172,11 @@ est décidé :
    particulier sans son accord préalable serait interdit, alors qu'appeler
    un professionnel sur son activité reste permis ; Julien a choisi de ne
    pas mettre de limite dans le code : il vérifie la légalité de chaque
-   campagne par téléphone.
+   campagne par téléphone. Corrigé le 30 novembre 2026 (demandé par
+   Clem) : le registre des appels (`serge/voice/ledger.py`) exigeait
+   encore un accord avant tout appel sortant, et refusait les appels de
+   prospection (« no_consent_or_contract ») ; il suit maintenant ce
+   réglage (`consent_required`, `serge/voice/policy.py`).
 3. **Pas encore de rendez-vous promis.** Rien ne planifie un appel à une
    heure convenue : par écrit, Serge ne propose ni ne promet d'appel ni de
    rendez-vous, comme depuis Q114. La prise de rendez-vous téléphonique
