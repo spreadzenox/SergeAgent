@@ -50,7 +50,12 @@ class ArretTests(unittest.TestCase):
             {
                 'schema_version': 1,
                 'invocations': [
-                    {'id': 'redacteur', 'type': 'llm', 'prompt': 'Écris.'}
+                    {
+                        'id': 'redacteur',
+                        'title': 'Rédiger',
+                        'type': 'llm',
+                        'prompt': 'Écris.',
+                    }
                 ],
             },
         )
@@ -131,7 +136,7 @@ class ArretTests(unittest.TestCase):
         self.assertEqual(statut, 'failed')
         self.assertIn('plafond de dépense de la tâche atteint', raison)
         self.assertEqual(
-            self._fyi(), ['Une tâche a atteint son plafond de dépense']
+            self._fyi(), ['Plafond de dépense atteint : « Rédiger »']
         )
         outils = [
             json.loads(r[0])
@@ -140,6 +145,40 @@ class ArretTests(unittest.TestCase):
             )
         ]
         self.assertEqual(len(outils), 0, 'arrêtée avant l’outil')
+
+    def test_une_vieille_alerte_ouverte_ne_cache_pas_la_nouvelle(self) -> None:
+        """Le 1er décembre 2026, une alerte du 15 novembre restée « en
+        discussion » a avalé celle d'une construction B2C (décision Q136) :
+        chaque alerte nomme maintenant sa tâche."""
+        from serge.tickets.lifecycle import create_ticket, publish
+        from serge.tickets.types import ticket_types
+
+        vieux = create_ticket(
+            self.conn,
+            ticket_types(self.conn),
+            'FYI',
+            'Une tâche a atteint son plafond de dépense',
+            {'contenu': 'une construction du 15 novembre'},
+            creator='serge',
+        )
+        publish(self.conn, vieux)
+        self.assertEqual(
+            set_setting(self.conn, 'budget.task_max_eur', 0.5, 'test'), ''
+        )
+        self.conn.commit()
+        self._tache()
+
+        def model(_key, name, _messages, **_kw):
+            return self._outil(name, cout=1.0)
+
+        process_one(self.conn, 'works', now=MAINTENANT, caller=model)
+        self.assertEqual(
+            self._fyi(),
+            [
+                'Une tâche a atteint son plafond de dépense',
+                'Plafond de dépense atteint : « Rédiger »',
+            ],
+        )
 
     def test_le_plafond_compte_seulement_la_tentative_en_cours(self) -> None:
         """Une tâche qui repart du début (après une panne) a de nouveau tout

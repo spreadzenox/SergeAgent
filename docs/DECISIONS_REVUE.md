@@ -3647,3 +3647,63 @@ sait pas encore pourquoi ces lignes étaient muettes (les enregistrements
 sont à écouter, page Voix) ; sur un répondeur dont l'annonce marque une
 pause, Serge commence parfois avant le bip, puis reprend son message
 après.
+
+### Q136 — Un Serge qui ose : un produit gratuit complet, les demandes des humains gardées, la recherche web du constructeur (demandé par Clem, 1er décembre 2026)
+
+Clem a essayé le B2C sur « Piano Une Fois » et a dû reprendre Serge
+plusieurs fois : ses offres et ses produits restaient petits, et il ne
+faisait ce qu'on lui demandait qu'après insistance. Trois causes :
+
+- **les consignes poussaient à faire petit** : « fait une chose utile, la
+  principale ; le reste attendra la version payante », « Il reste petit »
+  (le critique), « un petit produit gratuit faisable vite » (le choix),
+  « fais simple et solide » (le constructeur). Le critique coupait ce qui
+  dépassait, et le concepteur suivait ;
+- **les demandes des humains se perdaient** : une consigne (« revoir le
+  plan » après un essai, « à corriger » sur un plan) n'arrivait qu'au
+  tour suivant de la conception. Les tours de critique d'après ne
+  l'avaient plus, et une nouvelle consigne remplaçait la précédente au
+  lieu de s'y ajouter. Le B2B avait le même défaut ;
+- **le constructeur ne cherchait pas sur le web** : son chantier est
+  relié à internet (il télécharge, clone, installe), mais il n'avait
+  aucun outil de recherche, seulement des adresses connues de mémoire.
+
+Décidé :
+
+1. **Le produit gratuit est complet**, au niveau des meilleurs produits
+   du marché : ni version réduite ni démonstration. La version payante
+   ajoute autre chose (un service en plus, du confort, du volume) sans
+   rien retirer au gratuit. Le POC du B2B devient aussi un vrai produit,
+   complet sur ce qu'il fait. Les consignes du choix, de la conception,
+   de la critique, de la construction et de la relecture, en B2C comme en
+   B2B, vont dans ce sens : la technique n'est jamais une raison de faire
+   moins, et le critique ne propose jamais de retirer une fonction pour
+   faire plus simple.
+2. **Les demandes des humains sont toutes gardées.** Un outil de lecture
+   général, « Ce que les humains ont demandé » (`consignes_des_humains`),
+   rend chaque réponse écrite aux tickets d'un business, avec sa date :
+   le concepteur, le critique, le constructeur et le relecteur du POC et
+   du produit, dans les deux pipelines, le reçoivent d'office. Une demande
+   tient jusqu'à ce qu'un humain dise le contraire ; la plus récente
+   l'emporte.
+3. **Les quatre constructeurs cherchent sur le web** : « Chercher sur le
+   web public » (20 recherches par tâche) et « Lire l'aperçu d'une page »
+   (300 lignes). Leurs consignes disent que le chantier est relié à
+   internet, et qu'il faut tester avec de vraies données téléchargées,
+   pas seulement des données simulées.
+4. **L'alerte d'un plafond de dépense atteint nomme sa tâche et son
+   business** (« Plafond de dépense atteint : « Construire le petit
+   produit B2C » pour Piano Une Fois »). Le 1er décembre, la deuxième
+   construction de Piano Une Fois a dépassé les 9 € permis par tâche, et
+   son alerte a été avalée : une alerte du 15 novembre, du même titre,
+   était encore « en discussion ». Le plafond d'une tâche passe à 25 €
+   sur le serveur (réglage « Dépense maximale d'une tâche », page Policy).
+
+Les modifications `q136_*` de `config/pipeline.yaml` portent ces
+changements sur une instance existante, une seule fois ; un passage
+changé dans Mission Control est gardé.
+
+Ce qui n'est pas fait : les titres des invocations et de l'étape gardent
+« petit produit » ; Kaggle et les services qui demandent un compte
+passent toujours par « Brancher un service gratuit » (ni carte bancaire,
+ni connexion « avec Google »).

@@ -2,9 +2,9 @@
 
 Identifiant : `b2c_free_product` (pipeline `b2c`).
 
-**Rôle.** Construire et mettre en ligne un petit produit gratuit, avec les
-fonctions principales de l'idée choisie, qui s'utilise sur un téléphone
-sans créer de compte.
+**Rôle.** Construire et mettre en ligne un produit gratuit complet, au
+niveau des meilleurs produits du marché (décision Q136), qui s'utilise sur
+un téléphone sans créer de compte.
 
 **Entrée.** Une idée choisie pour un test (`B2C_SELECTED`), avec sa fiche.
 
@@ -22,8 +22,8 @@ par invocation, avec ses tables (`b2c_plans`, `b2c_critiques`,
 particuliers. Elle n'est pas encore essayée sur le serveur.
 
 1. Une idée qui passe à `B2C_SELECTED` lance **Concevoir le petit produit
-   B2C** (niveau intelligent) : les fonctions principales, sur téléphone,
-   sans compte ; le prix de la future version payante, toutes taxes
+   B2C** (niveau intelligent) : un produit complet, sur téléphone, sans
+   compte ; le prix de la future version payante, toutes taxes
    comprises ; les **trois angles des vidéos du test** (table
    `b2c_video_angles` : ce que chacune montre et promet) ; un nom court
    pour l'adresse.
@@ -44,6 +44,13 @@ particuliers. Elle n'est pas encore essayée sur le serveur.
    ([`b2c-3-test-videos.md`](b2c-3-test-videos.md)). Une mise en prod
    ratée prévient Julien et Clem.
 
+Le concepteur, le critique, le constructeur et le relecteur reçoivent
+d'office « Ce que les humains ont demandé » : chaque réponse écrite aux
+tickets de l'idée, de tous les tours et de toutes les reprises (décision
+Q136). Le constructeur cherche sur le web (« Chercher sur le web
+public », « Lire l'aperçu d'une page ») et teste avec de vraies données
+téléchargées.
+
 **Le contrat du produit** (écrit dans les consignes du constructeur) :
 le produit tient ses compteurs dans `/data/serge/compteurs.json` (les
 visiteurs, un par jour et par appareil, mélangés par un hachage, sans
@@ -61,9 +68,8 @@ Décision Q131 (Clem, 28 et 30 novembre 2026). Même chaîne que la
 conception du POC du B2B ([`2-conception-poc.md`](2-conception-poc.md)),
 avec ses propres tables et ses propres consignes :
 
-1. **Le plan** : un produit petit et gratuit, avec les fonctions
-   principales, utilisable dès la première page, sur un téléphone, sans
-   compte. Le plan écrit aussi les trois angles des vidéos du test (ce que
+1. **Le plan** : un produit gratuit et complet, utilisable dès la
+   première page, sur un téléphone, sans compte. Le plan écrit aussi les trois angles des vidéos du test (ce que
    chacune montre et promet) et l'adresse du produit, courte, pour se dire
    en trois secondes.
 2. **La critique** se met à la place d'un particulier qui arrive de
