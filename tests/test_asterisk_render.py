@@ -67,21 +67,27 @@ class AsteriskRenderTests(unittest.TestCase):
         self.assertIn('[serge-s2s]', extensions)
         self.assertIn('serge-campaign', extensions)
         self.assertIn('Wait(3600)', extensions)
-        # L'UUID dit le sens (1 entrant, 2 sortant) et le numéro.
+        # Chaque appel a un nom : l'heure, le sens (1 entrant, 2 sortant)
+        # et le numéro. C'est l'UUID donné à AudioSocket et le nom de
+        # l'enregistrement : le pont retrouve le fichier par ce qu'il reçoit.
         self.assertIn(
             'Set(SERGE_PEER=000000000000000${FILTER(0-9,${CALLERID(num)})})',
             extensions,
         )
-        self.assertIn(
-            'AudioSocket(5e7e0000-0000-4000-1${SERGE_PEER:-15:3}'
-            '-${SERGE_PEER:-12},127.0.0.1:8792)',
-            extensions,
-        )
-        self.assertIn(
-            'AudioSocket(5e7e0000-0000-4000-2${SERGE_PEER:-15:3}'
-            '-${SERGE_PEER:-12},127.0.0.1:8792)',
-            extensions,
-        )
+        for sens in '12':
+            self.assertIn(
+                'Set(SERGE_CALL=5e7e${SERGE_TIME:0:4}-${SERGE_TIME:4:4}'
+                '-${SERGE_TIME:8:4}-' + sens + '${SERGE_PEER:-15:3}'
+                '-${SERGE_PEER:-12})',
+                extensions,
+            )
+        for ligne in (
+            'Set(SERGE_TIME=${STRFTIME(${EPOCH},,%y%m%d%H%M%S)})',
+            'MixMonitor(/home/owner/serge-system/state/voice/records/'
+            '${SERGE_CALL}.wav)',
+            'AudioSocket(${SERGE_CALL},127.0.0.1:8792)',
+        ):
+            self.assertEqual(extensions.count(ligne), 2, ligne)
         self.assertIn('AGI(turn.py,', extensions)
         self.assertGreater(
             extensions.index('AudioSocket('),
@@ -136,16 +142,20 @@ class AsteriskRenderTests(unittest.TestCase):
             {'sip_trunk_password': 's3cret'},
         )
         extensions = rendered['extensions.conf'][0]
+        # Le nom d'un enregistrement est fait de variables SERGE_… : elles
+        # passent par le même filtre.
         lignes = [
             ligne
             for ligne in extensions.splitlines()
-            if 'MixMonitor(' in ligne or 'AGI(' in ligne
+            if any(a in ligne for a in ('MixMonitor(', 'AGI(', 'Set(SERGE_'))
         ]
-        self.assertEqual(len(lignes), 5)
+        self.assertEqual(len(lignes), 13)
         for ligne in lignes:
             for brut in ('${CALLERID(num)}', '${ARG1}', '${EXTEN}'):
-                filtre = '${FILTER(0-9+,' + brut + ')}'
-                self.assertNotIn(brut, ligne.replace(filtre, ''), ligne)
+                for chiffres in ('0-9+', '0-9'):
+                    filtre = '${FILTER(' + chiffres + ',' + brut + ')}'
+                    ligne = ligne.replace(filtre, '')
+                self.assertNotIn(brut, ligne)
         self.assertIn(
             'Set(SERGE_NUM=${FILTER(0-9+,${CALLERID(num)})})', extensions
         )

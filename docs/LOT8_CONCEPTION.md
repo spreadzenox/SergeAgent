@@ -392,10 +392,13 @@ plafonds) puis compose. Le canal est branché quand le fichier d'instance a
   l'agent vocal ne décroche plus, et Serge ne compose plus. Un appel
   demandé attend 10 minutes et réessaie, jusqu'à ce que la file soit
   rallumée (« appel reporté : voice_queue_off »).
-- **L'agent sait à qui il parle.** Le plan d'appel d'Asterisk écrit le sens
-  et le numéro de l'appel dans l'UUID d'AudioSocket ; le numéro est
-  cherché parmi les adresses des contacts. Un appelant inconnu reconnu par
-  « Chercher un contact » (une seule fiche trouvée) est rattaché à sa fiche.
+- **L'agent sait à qui il parle.** Le plan d'appel d'Asterisk écrit
+  l'heure, le sens et le numéro de l'appel dans l'UUID d'AudioSocket ; le
+  numéro est cherché parmi les adresses des contacts. L'enregistrement de
+  l'appel porte ce même UUID pour nom : le pont note son chemin au journal
+  des appels, et l'appel s'écoute depuis la page Voix. Un appelant inconnu
+  reconnu par « Chercher un contact » (une seule fiche trouvée) est
+  rattaché à sa fiche.
 - **Après l'appel**, la transcription des deux voix entre dans le fil
   (`inbound_events`, canal `voice`), ce qui lance « Traiter une réponse ».
   Elle a une ligne par tour de parole, et sa dernière ligne dit comment

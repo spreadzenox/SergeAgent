@@ -157,7 +157,22 @@ required**. RTP
 si possible). Le CLI est posé **avant** l’INVITE (`Local/…@serge-dial`
 + `callerid` / `send_pai` / `P-Asserted-Identity` = DID du couple).
 Sans PAI, Zadarma présente son numéro par défaut (souvent UK).
-L'enregistrement systématique (`state/voice/records/`).
+
+Chaque appel est enregistré (`state/voice/records/`, les deux voix dans un
+seul fichier). Le plan d'appel donne un nom à l'appel et s'en sert deux
+fois : c'est le nom du fichier, et c'est l'UUID qu'il donne à AudioSocket.
+Le pont reçoit donc le nom du fichier avec l'appel : à la fin, il note son
+chemin dans le journal des appels, et l'appel s'écoute depuis la page Voix
+de Mission Control. Le nom porte « 5e7e », l'heure du serveur
+(AAMMJJHHMMSS), le sens (1 : entrant, 2 : sortant) et les 15 derniers
+chiffres du numéro, complétés de zéros. Exemple :
+`5e7e2612-0114-3055-2000-033612345678.wav` est un appel passé au
++33612345678 le 1er décembre 2026 à 14 h 30 min 55 s. Si le fichier n'est
+pas là à la fin de l'appel, le journal du pont le dit (« enregistrement
+introuvable (5e7e….wav) ») et la page Voix ne propose pas d'écoute. Les
+appels passés à la main depuis le softphone gardent l'ancien nom
+(`<AAAAMMJJ-HHMMSS>-<UNIQUEID>-<numéro>.wav`) : ils ne passent pas par le
+pont et ne sont pas au journal des appels.
 
 Les appels entrants (28 novembre 2026) : chez Zadarma, le numéro (DID)
 doit être dirigé vers le compte SIP de Serge (« Direct to SIP » = son
@@ -190,7 +205,8 @@ L'agent est réglé en base comme une invocation, « Parler au téléphone »
 maximale, ce qu'il reçoit au décrochage (la fiche du contact, son e-mail,
 son fil, la fiche produit, le but de l'appel) et ses outils (chercher un
 contact, noter une adresse une fois confirmée, raccrocher). Le plan d'appel
-écrit le sens et le numéro de l'appel dans l'UUID d'AudioSocket : l'agent
+écrit l'heure, le sens et le numéro de l'appel dans l'UUID d'AudioSocket
+(c'est aussi le nom de l'enregistrement, voir plus haut) : l'agent
 sait à qui il parle, et commence selon le sens (« Début d'un appel que
 Serge passe » ou « … reçoit », page Pipeline) ; quand il appelle, il laisse
 d'abord la personne dire « allô ». Il raccroche lui-même après l'au revoir
@@ -228,7 +244,9 @@ si socket/session HS → AGI turn.py (Record 6 s → Whisper →
   l’AGI enchaîne. Jamais de crash d’appel, jamais de raccrochage sec.
 - Enregistrement + CDR + transcriptions + métadonnées par appel
   (`state/voice/`) : preuve, coaching, litiges, écoute owner via
-  Mission Control. Rétention à fixer au mandat.
+  Mission Control (page Voix, « Écouter ») : l'appel entier en voix
+  directe, le message laissé après le bip pour un appel mené par le
+  secours tour par tour. Rétention à fixer au mandat.
 - Le tour-par-tour reste le plancher NPV-compatible : si le temps
   réel est indisponible, l’appel dégrade, il ne meurt pas.
 
@@ -271,7 +289,8 @@ que les logs, le broker et le dialplan sachent qui est qui.
 
 1. Inbound DID → agent décroche, parle, transcrit, enregistre.
 2. Outbound vers son propre mobile → CLI = NPV, audio propre dans
-   les deux sens, MixMonitor présent.
+   les deux sens, MixMonitor présent : l'appel a son lien « Écouter »
+   sur la page Voix de Mission Control.
 3. OTP vers la SIM → toujours reçu (non-régression Option A).
 4. Hors plage horaire → sortant refusé avec log explicite.
 5. Kill-switch → file sortante vidée en < 60 s.

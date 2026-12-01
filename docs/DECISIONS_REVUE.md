@@ -3554,7 +3554,12 @@ continuant d'annoncer qu'on est un agent bien sûr ». Décidé :
    être rappelée ; un répondeur est une « absence », sans suite. Cela
    précise Q83.
 
-Ce qui n'est pas fait : un appel mené en voix directe ne s'écoute pas
-encore depuis Mission Control (son enregistrement est sur le serveur, mais
-le journal des appels ne garde pas son chemin) ; reconnaître un répondeur
-repose sur le modèle vocal, à qui Phonic signale le bip.
+Un appel mené en voix directe s'écoute depuis la page Voix de Mission
+Control : le plan d'appel donne à l'enregistrement le nom de l'appel
+(l'UUID d'AudioSocket, qui porte l'heure, le sens et le numéro), et le
+pont, qui reçoit cet UUID, note le chemin du fichier au journal des appels.
+Pour la campagne du 1er décembre 2026, ce chemin n'était pas noté : Julien
+a dû copier les .wav à la main.
+
+Ce qui n'est pas fait : reconnaître un répondeur repose sur le modèle
+vocal, à qui Phonic signale le bip.
