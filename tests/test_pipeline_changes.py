@@ -1105,6 +1105,82 @@ class NumerosDUneCampagneDAppelsTests(unittest.TestCase):
         self.assertEqual(self._prompt(conn), neuf)
 
 
+class AppelsQuiSePassentBienTests(unittest.TestCase):
+    """Le serveur du 1er décembre 2026 : Serge parle dès le décroché, ne
+    sait pas raccrocher et rappelle qui lui a raccroché au nez. Il reçoit
+    les textes et l'outil de la décision Q133, sans rien d'autre de
+    changé."""
+
+    PREFIXE = 'q133_'
+
+    def _etat(self, conn: sqlite3.Connection) -> list[tuple]:
+        return [
+            tuple(row)
+            for row in conn.execute(
+                "SELECT 'texte', help, body FROM serge_texts"
+                " WHERE id='voice_opening_outbound'"
+                " UNION ALL SELECT id, '', prompt FROM invocations WHERE id IN"
+                " ('parler_au_telephone', 'premier_appel', 'traiter_reponse')"
+                " UNION ALL SELECT 'outil', tool_id, mode FROM invocation_tools"
+                " WHERE invocation_id='parler_au_telephone'"
+                " AND tool_id='raccrocher_appel' ORDER BY 1"
+            )
+        ]
+
+    def test_il_recoit_les_appels_qui_se_passent_bien(self) -> None:
+        conn = sqlite3.connect(':memory:')
+        self.addCleanup(conn.close)
+        init_schema(conn)
+        data = read_yaml_file(config_dir() / 'pipeline.yaml')
+        changes = {
+            c['id']: c
+            for c in data['changes']
+            if c['id'].startswith(self.PREFIXE)
+        }
+        self.assertEqual(len(changes), 5)
+        neuf = self._etat(conn)
+        # Le serveur d'avant : les anciens textes, pas d'outil « Raccrocher ».
+        for change in changes.values():
+            for colonne, valeur in change.get('set', {}).items():
+                table, cle = change['table'], change['where']['id']
+                if 'replace' in valeur:
+                    passage = valeur['replace'][0]
+                    texte = conn.execute(
+                        f'SELECT {colonne} FROM {table} WHERE id=?', (cle,)
+                    ).fetchone()[0]
+                    self.assertEqual(texte.count(passage['new']), 1)
+                    ancien = texte.replace(passage['new'], passage['old'])
+                else:
+                    ancien = valeur['from'].strip()
+                conn.execute(
+                    f'UPDATE {table} SET {colonne}=? WHERE id=?', (ancien, cle)
+                )
+        conn.execute(
+            "DELETE FROM invocation_tools WHERE tool_id='raccrocher_appel'"
+        )
+        conn.executemany(
+            'DELETE FROM pipeline_changes WHERE id=?', [(i,) for i in changes]
+        )
+        avant = dict((ligne[0], ligne[2]) for ligne in self._etat(conn))
+        self.assertNotIn('outil', avant)
+        self.assertIn('dis tout de suite pourquoi tu appelles', avant['texte'])
+        self.assertNotIn('Raccrocher', avant['parler_au_telephone'])
+        seed_pipeline(conn, data)
+        self.assertEqual(self._etat(conn), neuf)
+        apres = dict((ligne[0], ligne[2]) for ligne in neuf)
+        self.assertEqual(apres['outil'], 'callable')
+        self.assertIn('Je vous dérange ?', apres['texte'])
+        self.assertIn('appelle « Raccrocher »', apres['parler_au_telephone'])
+        self.assertIn('La question à poser en premier', apres['premier_appel'])
+        self.assertIn(
+            "n'en écris une que si la personne a\ndemandé à être rappelée",
+            apres['traiter_reponse'],
+        )
+        # Une seconde fois ne change rien.
+        seed_pipeline(conn, data)
+        self.assertEqual(self._etat(conn), neuf)
+
+
 if __name__ == '__main__':
     unittest.main()
 

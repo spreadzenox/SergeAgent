@@ -5,8 +5,15 @@ Au décrochage, l'UUID d'AudioSocket dit le sens et le numéro de l'appel :
 l'appel devient une tâche de l'agent vocal réglé en base
 (``serge/voice/agent.py``), avec son prompt, la fiche du contact et ses
 outils. Pendant l'appel, les outils demandés sont exécutés ; à la fin, la
-transcription des deux voix entre dans le fil du contact. Repli : socket
-fermée → AGI turn.py. Pas de secret en log.
+transcription des deux voix entre dans le fil du contact, avec la façon
+dont l'appel s'est fini. Repli : socket fermée → AGI turn.py. Pas de secret
+en log.
+
+Serge raccroche lui-même dans trois cas : il a appelé son outil
+« Raccrocher » (un répondeur, un au revoir), plus personne n'a dit un mot
+depuis ``silence_max_secondes``, ou la durée maximale est atteinte
+(décision Q133). Raccrocher, c'est fermer la socket : Asterisk coupe la
+ligne.
 """
 
 from __future__ import annotations
@@ -24,7 +31,9 @@ from serge.coupe_circuit import serge_demarre
 from serge.db.store import default_canon_path, open_db
 from serge.interpreter.intro import serge_text
 from serge.voice.agent import (
+    ENDINGS,
     Call,
+    ends_call,
     finish_call,
     hear,
     instructions,
@@ -33,6 +42,7 @@ from serge.voice.agent import (
     settings,
     start_call,
     tools,
+    transcript,
 )
 from serge.voice.audiosocket import (
     LISTEN_HOST,
@@ -51,6 +61,13 @@ from serge.voice.realtime import PROVIDERS, RealtimeCall, RealtimeError
 POLL_S = 0.05
 MIC_OPEN_S = 6.0
 COMMIT_S = 1.2
+# Après « Raccrocher », Serge finit sa phrase : la ligne est coupée après une
+# seconde sans un mot, et au plus tard après HANG_UP_MAX_S.
+HANG_UP_QUIET_S = 1.0
+HANG_UP_MAX_S = 8.0
+# Un « allô » tient en quelques mots. Au-delà, c'est une annonce (un
+# répondeur, un standard) : sa coupure n'est pas un raccrochage au nez.
+HELLO_WORDS = 6
 
 
 def open_session(
@@ -161,18 +178,26 @@ def _pull_ast(sock: socket.socket, buf: bytearray) -> list[tuple[str, bytes]]:
     return out
 
 
-def _queue_phone(out: PhoneOut, leftover: bytes, b64: str, rate: int) -> bytes:
+def _queue_phone(
+    out: PhoneOut, leftover: bytes, b64: str, rate: int
+) -> tuple[bytes, bool]:
+    """Met le son de Serge en file ; rend le reste et « c'est de la parole »
+    (un fournisseur comme Phonic envoie aussi ses silences)."""
     try:
         chunk = base64.b64decode(b64)
     except ValueError:
-        return leftover
+        return leftover, False
     slin, rest = to_phone_rate(chunk, leftover, rate)
     out.push(slin)
-    return rest
+    return rest, is_speech(slin)
 
 
 def pump(ast: socket.socket, max_s: float | None = None) -> None:
-    """Pompe AudioSocket ↔ Realtime jusqu’au hangup ou timeout.
+    """Pompe AudioSocket ↔ Realtime jusqu’à la fin de l'appel.
+
+    L'appel finit quand la personne raccroche, quand Serge raccroche (son
+    outil, un silence trop long, la durée maximale) ou sur une erreur : la
+    transcription dit laquelle (``ENDINGS``, ``serge/voice/agent.py``).
 
     Args:
         ast: Socket acceptée (Asterisk).
@@ -190,42 +215,79 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
     except BaseException:
         canon.close()
         raise
+    sens = agent.task.get('direction') or 'inbound'
     sys.stderr.write(
-        f'voice-s2s: appel {agent.task.get("direction") or "?"} pris en main'
+        f'voice-s2s: appel {sens} pris en main'
         f' (journal {cdr_id or "introuvable"})\n'
     )
     cfg = settings(canon, agent)
     limit = max_s or float(cfg.get('duree_max_secondes') or 0)
+    quiet = float(cfg.get('silence_max_secondes') or 0)
     ast.settimeout(POLL_S)
     out = PhoneOut(ast)
     call = None
     leftover = b''
     opened = time.monotonic()
+    ending = 'error'
+    partial = ''
+    chunks = 0
+    mic_n = 0
     try:
+        # Le début de l'appel dépend de son sens : Serge appelle (il dit
+        # pourquoi) ou décroche (il demande en quoi il peut aider). Ce texte
+        # est aussi dans ses instructions : il sait quoi dire si la personne
+        # parle la première.
+        opening = serge_text(canon, f'voice_opening_{sens}')
         call = open_session(
-            secrets(), instructions(canon, agent), tools(canon, agent), cfg
+            secrets(),
+            f'{instructions(canon, agent)}\n\n{opening}'.strip(),
+            tools(canon, agent),
+            cfg,
         )
         call.ws.sock.settimeout(POLL_S)
         sys.stderr.write(
             f'voice-s2s: session {getattr(call, "provider", "?")}\n'
         )
-        # Le début de l'appel dépend de son sens : Serge appelle (il dit
-        # pourquoi) ou décroche (il demande en quoi il peut aider).
-        sens = agent.task.get('direction') or 'inbound'
-        call.inject_text(serge_text(canon, f'voice_opening_{sens}'))
-        greeting_done = False
-        chunks = 0
-        mic_n = 0
-        last_voice = 0.0
-        need_commit = False
         # Phonic écoute en continu (full_duplex) ; xAI et OpenAI n'ont le
         # micro qu'après le bonjour et quand le son de Serge est joué.
         duplex = getattr(call, 'full_duplex', False) is True
         raw_rate = getattr(call, 'pcm_rate', 24000)
         rate = raw_rate if isinstance(raw_rate, int) else 24000
+        # Un appel que Serge passe : la personne dit « allô » la première
+        # et Serge lui répond. Sans un mot d'elle après ce délai, ou si
+        # Serge ne répond pas de lui-même, on lui dit de commencer. Un
+        # fournisseur qui n'écoute pas pendant le bonjour commence toujours.
+        wait = (
+            float(cfg.get('attente_allo_secondes') or 0)
+            if duplex and sens == 'outbound'
+            else 0.0
+        )
+        open_at = time.monotonic() + wait
+        greeting_done = False  # Serge a fini sa première réplique
+        spoke = False  # Serge a commencé à parler
+        words = 0  # les mots de la personne
+        last_word = time.monotonic()  # le dernier mot, de l'un ou de l'autre
+        closing = 0.0  # quand Serge a demandé à raccrocher
+        last_voice = 0.0
+        need_commit = False
         deadline = opened + limit
-        while time.monotonic() < deadline:
+        while True:
             now = time.monotonic()
+            if now >= deadline:
+                ending = 'time_limit'
+                break
+            if quiet and now - last_word > quiet:
+                ending = 'silence'
+                break
+            if closing and (
+                now - closing > HANG_UP_MAX_S
+                or (now - last_word > HANG_UP_QUIET_S and out.queued < 640)
+            ):
+                ending = 'serge'
+                break
+            if opening and now >= open_at:
+                call.inject_text(opening)
+                opening = ''
             aged = now - opened >= MIC_OPEN_S
             mic_on = duplex or ((greeting_done or aged) and out.queued < 640)
             if (
@@ -240,13 +302,17 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
                     pass
                 need_commit = False
             ready, _, _ = select.select([ast], [], [], POLL_S)
+            hung_up = False
             if ast in ready:
-                for kind, payload in _pull_ast(ast, buf):
+                try:
+                    pulled = _pull_ast(ast, buf)
+                except OSError:
+                    # Asterisk a fermé sans prévenir : la ligne est coupée.
+                    pulled = [('hangup', b'')]
+                for kind, payload in pulled:
                     if kind == 'hangup':
-                        sys.stderr.write(
-                            f'voice-s2s: audio {chunks} mic {mic_n}\n'
-                        )
-                        return
+                        hung_up = True
+                        break
                     if kind == 'audio' and payload and mic_on:
                         pcm = to_model_rate(payload, rate)
                         if pcm:
@@ -257,6 +323,19 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
                         if is_speech(payload):
                             last_voice = now
                             need_commit = True
+                            # xAI et OpenAI ne donnent ce que dit la personne
+                            # qu'à la fin de sa phrase : tant qu'elle parle,
+                            # ce n'est pas un silence.
+                            if not duplex:
+                                last_word = now
+            if hung_up:
+                # Raccrocher au nez : la personne que Serge appelait coupe
+                # pendant qu'il se présente, sans avoir dit plus qu'« allô ».
+                cut = sens == 'outbound' and spoke and not greeting_done
+                ending = (
+                    'refused' if cut and words <= HELLO_WORDS else 'contact'
+                )
+                break
             try:
                 actions = call.poll()
             except RealtimeError as exc:
@@ -267,10 +346,17 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
                 if kind == 'done':
                     greeting_done = True
                     need_commit = False
-                if kind == 'transcript' and value:
-                    hear(agent, 'Serge', str(value))
+                if kind == 'transcript_delta':
+                    partial += str(value)
+                if kind == 'transcript':
+                    partial = ''
+                    if value:
+                        hear(agent, 'Serge', str(value))
                 if kind == 'heard' and value:
                     hear(agent, 'Contact', str(value))
+                    words += len(str(value).split())
+                    last_word = now
+                    open_at = now + wait
                 if kind == 'tool':
                     call.send_tool_output(
                         value['call_id'],
@@ -278,19 +364,35 @@ def pump(ast: socket.socket, max_s: float | None = None) -> None:
                             canon, agent, value['name'], value['arguments']
                         ),
                     )
+                    if ends_call(canon, value['name']):
+                        closing = now
                 if kind == 'audio' and value:
-                    leftover = _queue_phone(out, leftover, str(value), rate)
+                    leftover, loud = _queue_phone(
+                        out, leftover, str(value), rate
+                    )
                     chunks += 1
+                    if loud:
+                        spoke = True
+                        last_word = now
+                        opening = ''
     finally:
+        seconds = int(time.monotonic() - opened)
+        sys.stderr.write(
+            f'voice-s2s: fin après {seconds} s ({ENDINGS[ending]}),'
+            f' audio {chunks} mic {mic_n}\n'
+        )
         try:
+            # Ce que Serge disait quand la ligne a été coupée.
+            if partial.strip():
+                hear(agent, 'Serge', f'{partial.strip()}…')
             if cdr_id:
                 ledger.record_outcome(
                     cdr_id,
                     outcome='completed',
-                    duration_s=int(time.monotonic() - opened),
-                    transcript='\n'.join(agent.lines),
+                    duration_s=seconds,
+                    transcript=transcript(agent, ending, seconds),
                 )
-            finish_call(canon, agent)
+            finish_call(canon, agent, ending, seconds)
         except Exception as exc:  # noqa: BLE001 — l'appel est fini, le journal suit
             sys.stderr.write(f'voice-s2s: clore {type(exc).__name__}\n')
         canon.close()

@@ -189,11 +189,16 @@ L'agent est réglé en base comme une invocation, « Parler au téléphone »
 (page Pipeline) : son prompt, ses fournisseurs, modèles et voix, sa durée
 maximale, ce qu'il reçoit au décrochage (la fiche du contact, son e-mail,
 son fil, la fiche produit, le but de l'appel) et ses outils (chercher un
-contact, noter une adresse une fois confirmée). Le plan d'appel écrit le
-sens et le numéro de l'appel dans l'UUID d'AudioSocket : l'agent sait à
-qui il parle, et commence selon le sens (« Début d'un appel que Serge
-passe » ou « … reçoit », page Pipeline). À la fin, la transcription des
-deux voix entre dans le fil du contact. Pour comprendre un appel raté sans
+contact, noter une adresse une fois confirmée, raccrocher). Le plan d'appel
+écrit le sens et le numéro de l'appel dans l'UUID d'AudioSocket : l'agent
+sait à qui il parle, et commence selon le sens (« Début d'un appel que
+Serge passe » ou « … reçoit », page Pipeline) ; quand il appelle, il laisse
+d'abord la personne dire « allô ». Il raccroche lui-même après l'au revoir
+ou son message sur un répondeur, et quand plus personne ne parle (décision
+Q133). À la fin, la transcription des deux voix entre dans le fil du
+contact, avec la façon dont l'appel s'est fini ; le journal du pont la dit
+aussi (« fin après 9 s (la personne a raccroché) »). Pour comprendre un
+appel raté sans
 accès à la machine : page Voix de Mission Control, « Journaux du serveur »
 (le pont vocal, Asterisk et le secours tour par tour).
 

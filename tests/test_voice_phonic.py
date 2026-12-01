@@ -166,7 +166,11 @@ class PhonicTests(unittest.TestCase):
         self.assertEqual(
             actions,
             [
+                # Le texte arrive au fil du son : le pont garde ce que
+                # Serge disait si la ligne est coupée au milieu.
+                ('transcript_delta', 'Bonjour, '),
                 ('audio', 'QQ=='),
+                ('transcript_delta', 'ici Serge.'),
                 ('audio', 'Qg=='),
                 ('transcript', 'Bonjour, ici Serge.'),
                 ('done', {}),
@@ -179,6 +183,7 @@ class PhonicTests(unittest.TestCase):
                         'arguments': '{"nom": "Marc"}',
                     },
                 ),
+                ('transcript_delta', 'Je vous'),
                 ('audio', 'Qw=='),
                 ('transcript', 'Je'),
                 ('done', {}),

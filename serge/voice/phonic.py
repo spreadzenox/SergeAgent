@@ -95,11 +95,15 @@ def route_event(event: dict[str, Any], state: dict[str, Any]) -> list[Any]:
     if kind == 'ready_to_start_conversation':
         return [('ready', True)]
     if kind == 'audio_chunk':
-        state['said'] = str(state.get('said') or '') + str(
-            event.get('text') or ''
-        )
+        text = str(event.get('text') or '')
+        state['said'] = str(state.get('said') or '') + text
         audio = str(event.get('audio') or '')
-        return [('audio', audio)] if audio else []
+        # Le texte au fil du son : le pont garde ce que Serge disait quand
+        # la ligne est coupée au milieu d'une phrase.
+        return [
+            *([('transcript_delta', text)] if text else []),
+            *([('audio', audio)] if audio else []),
+        ]
     if kind in ('assistant_finished_speaking', 'interrupted_response'):
         # Coupé par la personne : seul ce qui a été dit compte.
         said = str(
@@ -108,7 +112,7 @@ def route_event(event: dict[str, Any], state: dict[str, Any]) -> list[Any]:
             else state.get('said') or ''
         ).strip()
         state['said'] = ''
-        return [('transcript', said), ('done', {})] if said else [('done', {})]
+        return [('transcript', said), ('done', {})]
     if kind == 'input_text':
         return [('heard', str(event.get('text') or ''))]
     if kind == 'tool_call':

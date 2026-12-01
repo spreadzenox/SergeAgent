@@ -102,6 +102,14 @@ CONVERSATIONS: tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        'hang_up',
+        'Raccrocher',
+        'Met fin à l’appel en cours : le pont téléphonique laisse Serge finir'
+        ' sa phrase, puis coupe la ligne. Sans effet hors d’un appel.',
+        'serge/voice/s2s.py',
+        (),
+    ),
+    Capability(
         'unsubscribe_contact',
         'Désinscrire une personne partout',
         'Bloque toutes les adresses d’une personne, sur tous les canaux ;'

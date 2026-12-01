@@ -46,7 +46,7 @@ from serge.interpreter.tasks import (
     task_lane,
     task_params,
 )
-from serge.interpreter.tools import run_tool, tool_capability
+from serge.interpreter.tools import ToolError, run_tool, tool_capability
 from serge.interpreter.triggers import fire_row_triggers
 from serge.interpreter.writer import write_answer
 from serge.trial import lane, run_for_row
@@ -55,6 +55,20 @@ from serge.trial import lane, run_for_row
 VOICE_QUEUE = 'voice'
 # Ce qu'un résultat d'outil rend au plus à l'agent vocal (caractères).
 TOOL_OUTPUT_MAX = 4000
+# La capacité de l'outil qui fait raccrocher Serge.
+HANG_UP = 'hang_up'
+# Comment un appel se finit, et ce qu'en dit la dernière ligne de la
+# transcription : c'est elle que lit l'invocation qui traite l'appel.
+# ``refused`` : la personne que Serge appelait a raccroché pendant qu'il se
+# présentait.
+ENDINGS = {
+    'refused': 'la personne a raccroché pendant que Serge se présentait',
+    'contact': 'la personne a raccroché',
+    'serge': 'Serge a raccroché',
+    'silence': 'plus personne ne parlait, Serge a raccroché',
+    'time_limit': "la durée maximale d'un appel était atteinte",
+    'error': 'la voix de Serge a lâché',
+}
 
 
 @dataclass
@@ -94,7 +108,8 @@ def agent_invocation(conn: sqlite3.Connection) -> str:
     """L'invocation qui mène les appels, ou ``''`` s'il n'y en a pas.
 
     La file « Appels » coupée dans Mission Control : l'agent vocal se tait,
-    seul le secours prend un message.
+    seul le secours prend un message, et Serge ne compose plus (un appel
+    demandé attend, ``serge/voice/bridge.py``).
     """
     row = conn.execute(
         'SELECT i.id FROM invocations i JOIN queues q ON q.id=i.queue_id'
@@ -238,18 +253,58 @@ def run_tool_call(
 
 
 def hear(call: Call, speaker: str, text: str) -> None:
-    """Note une phrase de l'appel (``Serge`` ou ``Contact``)."""
-    if text.strip():
-        call.lines.append(f'{speaker} : {text.strip()}')
+    """Note ce que dit ``Serge`` ou ``Contact``, une ligne par tour de parole.
+
+    Un fournisseur peut donner un tour en plusieurs morceaux (Phonic donne
+    ce que dit la personne mot par mot) : les morceaux d'une même voix qui
+    se suivent font une seule ligne. Exemple : « Oui, » puis « allô ? »
+    donnent ``Contact : Oui, allô ?``.
+    """
+    text = text.strip()
+    if not text:
+        return
+    start = f'{speaker} : '
+    if call.lines and call.lines[-1].startswith(start):
+        call.lines[-1] += f' {text}'
+    else:
+        call.lines.append(start + text)
 
 
-def finish_call(conn: sqlite3.Connection, call: Call) -> None:
+def ends_call(conn: sqlite3.Connection, tool: str) -> bool:
+    """Cet outil fait-il raccrocher Serge (capacité « Raccrocher ») ?"""
+    try:
+        return tool_capability(conn, tool) == HANG_UP
+    except ToolError:
+        return False
+
+
+def transcript(call: Call, ending: str = '', seconds: int = 0) -> str:
+    """Ce qui s'est dit, puis comment l'appel s'est fini.
+
+    Exemple de dernière ligne : ``(Fin de l'appel après 9 secondes : la
+    personne a raccroché pendant que Serge se présentait.)`` Un appel sans
+    un mot n'a pas de transcription.
+    """
+    if not call.lines:
+        return ''
+    lines = list(call.lines)
+    if ending in ENDINGS:
+        lines.append(
+            f"(Fin de l'appel après {seconds} secondes : {ENDINGS[ending]}.)"
+        )
+    return '\n'.join(lines)
+
+
+def finish_call(
+    conn: sqlite3.Connection, call: Call, ending: str = '', seconds: int = 0
+) -> None:
     """Range l'appel : sa transcription entre dans le fil du contact.
 
     Les règles d'écriture de l'invocation rangent la réponse ; un appel
     sans un mot ne laisse rien dans le fil. Un appel d'un contact connu
     (par son numéro, ou reconnu pendant l'appel) lance la suite, comme un
-    e-mail reçu.
+    e-mail reçu. La transcription finit par la façon dont l'appel s'est
+    fini (``ending``, une clé de ``ENDINGS``) et sa durée.
     """
     contact = call.task.get('contact_id') or call.found.get('contact_id', '')
     venture = call.task.get('venture_id', '')
@@ -268,7 +323,7 @@ def finish_call(conn: sqlite3.Connection, call: Call) -> None:
             )
     if call.lines:
         answer = {
-            'transcript': '\n'.join(call.lines),
+            'transcript': transcript(call, ending, seconds),
             'contact_id': contact,
             'venture_id': venture,
             'status': 'attached' if contact else 'unattached',
