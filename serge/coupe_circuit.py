@@ -12,7 +12,9 @@ ou une invocation.
 - **Une étape** : ses invocations ne tournent plus
   (``pipeline_steps.enabled``).
 - **Une file** : ``conversations`` ou ``works`` ne prend plus de tâche
-  (``queues.enabled``).
+  (``queues.enabled``). La file ``voice`` (« Appels ») coupée, l'agent
+  vocal ne décroche plus et Serge ne compose plus : un appel demandé
+  attend qu'elle soit rallumée.
 - **Une invocation** : ses tâches attendent (``invocations.enabled``).
 
 Tout est en base : couper dans Mission Control agit au tour suivant de

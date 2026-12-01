@@ -1667,7 +1667,8 @@ fait Serge après un appel, et quand un appel tombe hors des heures légales.
 Décidé :
 1. **La suite d'un appel** : « Traiter une réponse » lit la transcription.
    Si une suite est utile, elle part par e-mail si Serge a l'adresse
-   e-mail du contact ; s'il n'a que son numéro, Serge rappelle.
+   e-mail du contact ; s'il n'a que son numéro, Serge rappelle, mais
+   seulement une personne qui a demandé à être rappelée (Q133).
 2. **L'agent vocal demande l'adresse e-mail** dès qu'un document doit être
    envoyé, et la note sur la fiche du contact.
 3. **Un appel hors des heures légales attend le prochain créneau légal**
@@ -3495,3 +3496,65 @@ pipelines. » Cette décision suit Q131 et en construit le reste.
   publication des vidéos, leurs vues) est à décider avec Clem ;
 - les idées mises de côté par un choix restent proposables sans limite
   de temps (le B2B oublie les siennes après 60 jours).
+
+### Q133 — Des appels qui se passent bien : moins inquiétants, plus courts, sans rappel imposé (demandé par Julien, 1er décembre 2026)
+
+Le 1er décembre 2026, la première campagne d'appels (RelanceFacture, Q129)
+a passé 17 appels avec Phonic. Aucun n'a donné de conversation :
+
+- sur un répondeur, Serge parlait par-dessus l'annonce, puis restait en
+  ligne jusqu'à la durée maximale (3 minutes), ce qui bloquait les appels
+  suivants (un appel à la fois, Q130) ;
+- Serge parlait dès le décroché, par-dessus le « allô » de la personne,
+  16 secondes d'un trait (« Bonjour Arnaud, je suis Serge, un agent IA, je
+  vous appelle parce que je construis un petit service web gratuit… ») :
+  les gens raccrochaient après 7 à 9 secondes ;
+- un « Allô ? » suivi d'un raccrochage était classé « question » ; sans
+  adresse e-mail, la suite était un nouvel appel (Q83) : Serge a rappelé,
+  dix minutes plus tard, des gens qui lui avaient raccroché au nez.
+
+Julien a demandé trois choses : plus de rappel après un raccrochage ;
+« un raccrochage au nez au moment où il annonce que c'est une IA passe les
+gens en liste noire » ; un script d'appel qui fait moins peur, « en
+continuant d'annoncer qu'on est un agent bien sûr ». Décidé :
+
+1. **Serge laisse dire « allô »**, 3 secondes au plus (réglage
+   `attente_allo_secondes` de « Parler au téléphone »), puis se présente en
+   une phrase courte qui finit par une question : « Bonjour monsieur
+   Durand, c'est Serge, l'assistant IA de Julien Pesquet. Je vous
+   dérange ? » Le nom de famille, jamais le prénom seul ; l'IA dite dès
+   cette première phrase ; un humain nommé derrière lui.
+2. **Une question avant le produit.** Serge dit pourquoi il appelle cette
+   personne (son métier) et pose une seule question sur son quotidien
+   (« ça vous arrive, des factures payées en retard ? »). Le produit vient
+   ensuite, en une phrase ; ni prix, ni « gratuit », ni « offre » avant
+   qu'elle ait montré un intérêt. Un non : il remercie, dit qu'il ne
+   rappellera pas et raccroche. Ces textes sont en base : « Début d'un
+   appel que Serge passe », la consigne de « Parler au téléphone » et
+   celle de « Préparer le premier appel ».
+3. **Serge raccroche lui-même.** Son outil « Raccrocher » coupe la ligne
+   une fois sa phrase dite : après l'au revoir, ou après un message de
+   deux phrases laissé sur un répondeur. Le pont raccroche aussi quand
+   plus personne n'a dit un mot depuis 25 secondes (réglage
+   `silence_max_secondes`).
+4. **La transcription dit comment l'appel s'est fini.** Une ligne par tour
+   de parole (Phonic donnait ce que dit la personne un mot par ligne), ce
+   que Serge disait quand la ligne a été coupée, et une dernière ligne :
+   « (Fin de l'appel après 9 secondes : la personne a raccroché pendant
+   que Serge se présentait.) ».
+5. **Raccrocher pendant que Serge se présente, c'est une désinscription.**
+   Le pont le constate : un appel passé par Serge, coupé avant la fin de
+   sa première phrase, par quelqu'un qui n'a pas dit plus de six mots
+   (au-delà, c'est l'annonce d'un répondeur ou d'un standard). « Traiter
+   une réponse » lit cette dernière ligne et rend « désinscription » : la
+   personne est bloquée partout et Julien et Clem sont prévenus, comme
+   pour un « STOP » par e-mail (Q79).
+6. **Pas de rappel sans demande.** Après un appel, « Traiter une réponse »
+   n'écrit une suite sans adresse e-mail que si la personne a demandé à
+   être rappelée ; un répondeur est une « absence », sans suite. Cela
+   précise Q83.
+
+Ce qui n'est pas fait : un appel mené en voix directe ne s'écoute pas
+encore depuis Mission Control (son enregistrement est sur le serveur, mais
+le journal des appels ne garde pas son chemin) ; reconnaître un répondeur
+repose sur le modèle vocal, à qui Phonic signale le bip.

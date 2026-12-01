@@ -10,6 +10,7 @@ Scénarios :
 - un appel part depuis le pipeline, avec son but ; un appel interrompu est
   retrouvé dans le journal, jamais recomposé ;
 - hors des heures d'appel, l'appel attend le prochain créneau (Q83) ;
+  la file « Appels » coupée, rien n'est composé ;
   le pont qui refuse pour un temps fait attendre aussi ; un refus net fait
   échouer l'envoi ;
 - l'agent sait à qui il parle : sa fiche, son fil, le but de l'appel ; il
@@ -18,11 +19,16 @@ Scénarios :
 - la transcription entre dans le fil et lance « Traiter une réponse » ; la
   suite part par e-mail si Serge a l'adresse, sinon Serge rappelle (Q83) ;
 - un appel complet par la pompe AudioSocket : l'UUID dit le numéro, les
-  outils demandés sont exécutés, la transcription des deux voix est rangée.
+  outils demandés sont exécutés, la transcription des deux voix est rangée ;
+- la fin d'un appel (décision Q133) : la personne raccroche pendant que
+  Serge se présente (une désinscription, plus aucun appel), Serge raccroche
+  après son message sur un répondeur, ou quand plus personne ne parle ; il
+  laisse dire « allô » avant de parler.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import socket
@@ -65,6 +71,8 @@ from serge.voice.s2s import pump  # noqa: E402
 from tests.test_conversations import FauxModele  # noqa: E402
 
 MARC = '+33612345678'
+# 20 ms de « parole » à 8 kHz, comme un fournisseur l'envoie.
+VOIX = base64.b64encode(b'\x00\x40\x00\xc0' * 80).decode()
 MARDI_MIDI = '2026-09-08T10:30:00+00:00'
 DIMANCHE = '2026-09-06T10:30:00+00:00'
 SUITE = 'Voici la documentation promise.'
@@ -252,6 +260,27 @@ class AppelSortantTests(_Appel):
             ),
             (1,),
         )
+
+    def test_la_file_appels_coupee_serge_ne_compose_pas(self) -> None:
+        """Le 1er décembre 2026, Julien a coupé la file « Appels » pour
+        arrêter une campagne : Serge a continué de composer, et la personne
+        qui décrochait tombait sur une ligne coupée. Un appel attend
+        maintenant que la file soit rallumée."""
+        self.conn.execute("UPDATE queues SET enabled=0 WHERE id='voice'")
+        self._envoi('t1')
+        self._envoyer('t1')
+        self.assertEqual(self.composes, [])
+        self.assertEqual(
+            self._un("SELECT status, last_error FROM touches WHERE id='t1'"),
+            ('pending', 'appel reporté : voice_queue_off'),
+        )
+        self.conn.execute("UPDATE queues SET enabled=1 WHERE id='voice'")
+        self.conn.execute(
+            "UPDATE tasks SET not_before='' WHERE status='ready'"
+        )
+        self.conn.commit()
+        self._vider()
+        self.assertEqual(len(self.composes), 1)
 
     def test_le_pont_qui_refuse_pour_un_temps_fait_attendre(self) -> None:
         self.decision = {'decision': 'denied', 'reason': 'already_in_progress'}
@@ -487,7 +516,9 @@ class AgentTests(_Appel):
 
 
 class PompeTests(_Appel):
-    def test_un_appel_complet_par_la_pompe(self) -> None:
+    def _compose(self) -> None:
+        """L'envoi « t1 » a fait composer le numéro de Marc : l'appel attend
+        au journal que la personne décroche."""
         with self.ledger._connect() as journal:
             journal.execute(
                 'INSERT INTO calls(request_id, cdr_id, direction, to_e164,'
@@ -501,6 +532,187 @@ class PompeTests(_Appel):
                 ),
             )
         self._envoi('t1', status='sent')
+
+    def _session(self, repliques: list[list[tuple[str, Any]]]) -> mock.Mock:
+        """Un fournisseur qui écoute en continu, comme Phonic."""
+        session = mock.Mock()
+        session.ws.sock = mock.Mock()
+        session.full_duplex = True
+        session.pcm_rate = 8000
+        session.poll.side_effect = repliques + [[]] * 1000
+        return session
+
+    def _decroche(
+        self, session: mock.Mock, raccroche: Any = None, max_s: float = 8
+    ) -> tuple[mock.Mock, float]:
+        """Marc décroche l'appel de Serge. Il raccroche quand ``raccroche``
+        devient vrai ; sans lui, c'est Serge qui met fin à l'appel. Rend
+        l'ouverture de la session et la durée de l'appel."""
+        gauche, droite = socket.socketpair()
+
+        def marc() -> None:
+            droite.sendall(encode('uuid', _uuid('outbound', MARC)))
+            if raccroche is None:
+                return
+            fin = time.monotonic() + 5
+            while not raccroche() and time.monotonic() < fin:
+                time.sleep(0.02)
+            droite.sendall(encode('hangup'))
+
+        threading.Thread(target=marc, daemon=True).start()
+        debut = time.monotonic()
+        with mock.patch(
+            'serge.voice.s2s.open_session', return_value=session
+        ) as ouvre:
+            pump(gauche, max_s=max_s)
+        droite.close()
+        return ouvre, time.monotonic() - debut
+
+    def _fil(self) -> str:
+        """Ce que l'appel a laissé dans le fil de Marc."""
+        conn = sqlite3.connect(default_canon_path())
+        try:
+            row = conn.execute(
+                "SELECT body FROM inbound_events WHERE external_ref='cdr_t1'"
+            ).fetchone()
+        finally:
+            conn.close()
+        return str(row[0]) if row else ''
+
+    def _regler(self, nom: str, valeur: int) -> None:
+        self.conn.execute(
+            'UPDATE invocation_settings SET value=? WHERE name=?'
+            " AND invocation_id='parler_au_telephone'",
+            (str(valeur), nom),
+        )
+        self.conn.commit()
+
+    def test_raccrocher_pendant_la_presentation_desinscrit(self) -> None:
+        """Appels du 1er décembre 2026 : trois personnes ont dit « allô »
+        et raccroché pendant que Serge se présentait ; il les a rappelées
+        dix minutes plus tard. La transcription dit maintenant comment
+        l'appel s'est fini, et « Traiter une réponse » y lit une
+        désinscription : plus aucun appel (décision Q133)."""
+        self._compose()
+        session = self._session(
+            [
+                # Phonic donne ce que dit la personne mot par mot.
+                [('heard', 'Oui,'), ('heard', 'allô ?')],
+                [
+                    ('transcript_delta', 'Bonjour monsieur Durand, '),
+                    ('audio', VOIX),
+                ],
+                [
+                    ('transcript_delta', 'c’est Serge, l’assistant IA'),
+                    ('audio', VOIX),
+                ],
+            ]
+        )
+        self._decroche(session, lambda: session.poll.call_count >= 5)
+        # Marc a parlé le premier : Serge lui répond de lui-même.
+        session.inject_text.assert_not_called()
+        self.assertRegex(
+            self._fil(),
+            r'^Contact : Oui, allô \?\n'
+            r'Serge : Bonjour monsieur Durand, c’est Serge, l’assistant IA…\n'
+            r"\(Fin de l'appel après \d+ secondes : la personne a raccroché"
+            r' pendant que Serge se présentait\.\)$',
+        )
+        self.modele.reponse = {'reaction': 'désinscription', 'reply': ''}
+        self._vider()
+        self.assertEqual(
+            self._un("SELECT funnel_state FROM contacts WHERE id='c1'"),
+            ('OPTED_OUT',),
+        )
+        self.assertEqual(self._un('SELECT COUNT(*) FROM blocklist'), (1,))
+        self.assertEqual(self.composes, [])
+        self.assertEqual(self.mails, [])
+
+    def test_sur_un_repondeur_serge_laisse_un_message_et_raccroche(
+        self,
+    ) -> None:
+        """Appels du 1er décembre 2026 : sur un répondeur, Serge restait en
+        ligne jusqu'à la durée maximale (3 minutes). Son outil
+        « Raccrocher » coupe la ligne une fois sa phrase dite."""
+        self._compose()
+        session = self._session(
+            [
+                [
+                    (
+                        'heard',
+                        'Messagerie Orange, bonjour. Laissez votre message.',
+                    )
+                ],
+                [
+                    ('transcript', 'Bonjour, c’est Serge. Rappelez-moi.'),
+                    ('done', {}),
+                ],
+                [
+                    (
+                        'tool',
+                        {
+                            'call_id': 'o1',
+                            'name': 'raccrocher_appel',
+                            'arguments': '{}',
+                        },
+                    )
+                ],
+            ]
+        )
+        _ouvre, duree = self._decroche(session)
+        self.assertLess(duree, 5)
+        self.assertEqual(
+            json.loads(session.send_tool_output.call_args[0][1]), {'ok': True}
+        )
+        self.assertRegex(
+            self._fil(),
+            r"Rappelez-moi\.\n\(Fin de l'appel après \d+ secondes :"
+            r' Serge a raccroché\.\)$',
+        )
+        # Un répondeur : ni e-mail ni rappel.
+        self.modele.reponse = {'reaction': 'absence', 'reply': ''}
+        self._vider()
+        self.assertEqual((self.composes, self.mails), ([], []))
+        with self.ledger._connect() as journal:
+            texte = journal.execute(
+                "SELECT transcript FROM calls WHERE cdr_id='cdr_t1'"
+            ).fetchone()[0]
+        self.assertIn('Serge a raccroché', texte)
+
+    def test_quand_plus_personne_ne_parle_serge_raccroche(self) -> None:
+        self._compose()
+        self._regler('silence_max_secondes', 1)
+        session = self._session(
+            [[('transcript', 'Vous êtes là ?'), ('done', {})]]
+        )
+        _ouvre, duree = self._decroche(session)
+        self.assertLess(duree, 4)
+        self.assertRegex(
+            self._fil(), r'plus personne ne parlait, Serge a raccroché\.\)$'
+        )
+
+    def test_serge_laisse_dire_allo_avant_de_parler(self) -> None:
+        """Serge parlait dès le décroché, par-dessus le « allô » de la
+        personne. Il lui laisse maintenant « attente_allo_secondes » ; sans
+        un mot d'elle, il commence. Un appel sans un mot ne laisse rien
+        dans le fil."""
+        self._compose()
+        self._regler('attente_allo_secondes', 1)
+        session = self._session([])
+        ouvre, duree = self._decroche(
+            session, lambda: session.inject_text.called
+        )
+        self.assertGreater(duree, 1)
+        debut = session.inject_text.call_args[0][0]
+        self.assertIn('Je vous dérange ?', debut)
+        self.assertIn('assistant IA', debut)
+        # Ce texte est aussi dans ses instructions : il sait quoi répondre
+        # à la personne qui parle la première.
+        self.assertIn(debut, ouvre.call_args[0][1])
+        self.assertEqual(self._fil(), '')
+
+    def test_un_appel_complet_par_la_pompe(self) -> None:
+        self._compose()
         session = mock.Mock()
         session.ws.sock = mock.Mock()
         session.poll.side_effect = [
@@ -543,11 +755,9 @@ class PompeTests(_Appel):
         droite.close()
         consigne = ouvre.call_args[0][1]
         self.assertIn('Présenter les devis dictés', consigne)
-        # Serge appelle : il dit tout de suite pourquoi.
-        self.assertIn(
-            'dis tout de suite pourquoi tu appelles',
-            session.inject_text.call_args[0][0],
-        )
+        # Un fournisseur qui n'écoute pas pendant le bonjour (xAI, OpenAI) :
+        # Serge parle le premier, sans attendre.
+        self.assertIn('Je vous dérange ?', session.inject_text.call_args[0][0])
         sortie = session.send_tool_output.call_args[0]
         self.assertEqual(
             (sortie[0], json.loads(sortie[1])['ok']), ('o1', True)
@@ -562,9 +772,11 @@ class PompeTests(_Appel):
             ).fetchone()[0]
         finally:
             conn.close()
-        self.assertEqual(
+        self.assertRegex(
             body,
-            'Serge : Bonjour Marc, ici Serge.\nContact : Oui, envoyez la doc à marc@exemple.fr.',
+            r'^Serge : Bonjour Marc, ici Serge\.\n'
+            r'Contact : Oui, envoyez la doc à marc@exemple\.fr\.\n'
+            r"\(Fin de l'appel après \d+ secondes : la personne a raccroché\.\)$",
         )
         self.assertEqual(adresse, 'marc@exemple.fr')
         with self.ledger._connect() as journal:

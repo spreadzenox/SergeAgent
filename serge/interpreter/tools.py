@@ -261,6 +261,9 @@ RUNNERS: dict[str, Runner] = {
     'contact_search': contact_search,
     'add_contact': add_contact,
     'add_contact_address': add_contact_address,
+    # Raccrocher : rien à écrire ; le pont téléphonique, qui exécute
+    # l'outil, coupe la ligne une fois la phrase dite (serge/voice/s2s.py).
+    'hang_up': lambda _conn, _tool, _args, _inv: {'ok': True},
     'inform_owners': inform_owners,
     'ask_owners': _ask_owners,
     'pass_link': _pass_link,

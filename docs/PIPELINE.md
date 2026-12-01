@@ -605,7 +605,7 @@ Policy). Le canal appel est branché aussi : un appel part dans les heures
 d'appel de la page Policy (sinon il attend le prochain créneau), l'agent
 vocal sait à qui il parle, et la transcription entre dans le fil ; la
 suite d'un appel part par e-mail si Serge a l'adresse, sinon il rappelle
-(décision Q83). Pour essayer les deux canaux, l'essai total de la page
+une personne qui l'a demandé (décisions Q83 et Q133). Pour essayer les deux canaux, l'essai total de la page
 Système, à partir de l'étape 3, écrit et appelle la personne indiquée ;
 avec la case « Valider chaque brouillon » cochée, chaque message, le
 premier compris, attend un administrateur. Le détail

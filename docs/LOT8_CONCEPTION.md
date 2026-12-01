@@ -370,22 +370,44 @@ plafonds) puis compose. Le canal est branché quand le fichier d'instance a
   appels », page Voix, ferme tout de suite ceux qui restent.
 - **L'agent vocal est une invocation** (« Parler au téléphone », file
   « Appels », qui n'a pas de runner) : son prompt, ses réglages
-  (fournisseurs, modèles, voix, durée maximale), ce qu'il reçoit au
-  décrochage (la fiche du contact, son e-mail, son fil, la fiche du
-  business et la fiche produit, et le but de l'appel), ses outils
-  (« Chercher un contact », « Noter une adresse ») et ses écritures sont en
-  base. Chaque appel est une tâche de cette invocation, menée en direct par
-  le pont. Il parle le premier : le texte de début d'appel dépend du sens
-  (Serge appelle : il dit tout de suite pourquoi ; Serge décroche : il
-  demande en quoi il peut aider), deux textes de la page Pipeline.
+  (fournisseurs, modèles, voix, durée maximale, silence maximal, attente
+  du « allô »), ce qu'il reçoit au décrochage (la fiche du contact, son
+  e-mail, son fil, la fiche du business et la fiche produit, et le but de
+  l'appel), ses outils (« Chercher un contact », « Noter une adresse »,
+  « Raccrocher ») et ses écritures sont en base. Chaque appel est une tâche
+  de cette invocation, menée en direct par le pont. Le texte de début
+  d'appel dépend du sens, deux textes de la page Pipeline. Serge décroche :
+  il parle le premier et demande en quoi il peut aider. Serge appelle : il
+  laisse la personne dire « allô » (3 secondes au plus, réglage
+  `attente_allo_secondes`), puis se présente en une phrase courte, par
+  exemple « Bonjour monsieur Durand, c'est Serge, l'assistant IA de Julien
+  Pesquet. Je vous dérange ? » (décision Q133). Avec xAI ou OpenAI, qui
+  n'écoutent pas pendant le bonjour, il parle le premier.
+- **Serge raccroche lui-même** (décision Q133) dans trois cas : il a
+  appelé son outil « Raccrocher » (après l'au revoir, ou après un message
+  de deux phrases laissé sur un répondeur) et la ligne est coupée une fois
+  sa phrase dite ; plus personne n'a dit un mot depuis 25 secondes
+  (`silence_max_secondes`) ; la durée maximale est atteinte.
+- **Couper la file « Appels »** dans Mission Control arrête les appels :
+  l'agent vocal ne décroche plus, et Serge ne compose plus. Un appel
+  demandé attend 10 minutes et réessaie, jusqu'à ce que la file soit
+  rallumée (« appel reporté : voice_queue_off »).
 - **L'agent sait à qui il parle.** Le plan d'appel d'Asterisk écrit le sens
   et le numéro de l'appel dans l'UUID d'AudioSocket ; le numéro est
   cherché parmi les adresses des contacts. Un appelant inconnu reconnu par
   « Chercher un contact » (une seule fiche trouvée) est rattaché à sa fiche.
 - **Après l'appel**, la transcription des deux voix entre dans le fil
   (`inbound_events`, canal `voice`), ce qui lance « Traiter une réponse ».
+  Elle a une ligne par tour de parole, et sa dernière ligne dit comment
+  l'appel s'est fini, par exemple « (Fin de l'appel après 9 secondes : la
+  personne a raccroché pendant que Serge se présentait.) ». Cette fin-là
+  (un appel passé par Serge, coupé avant la fin de sa première phrase par
+  quelqu'un qui n'a pas dit plus qu'« allô ») est une désinscription :
+  Serge ne l'appelle plus jamais. Un répondeur est une « absence ». Aucun
+  des deux ne reçoit de suite (décision Q133).
   La suite part par e-mail si Serge a l'adresse du contact, sinon Serge
-  rappelle (`channels.voice.reply_by`, décision Q83). Dès qu'un document
+  rappelle (`channels.voice.reply_by`, décision Q83), mais seulement une
+  personne qui a demandé à être rappelée. Dès qu'un document
   doit être envoyé, l'agent propose l'e-mail qu'il a (une personne
   reconnue par son numéro), sinon le demande et le fait épeler ; il ne
   note une adresse qu'une fois confirmée, et celle que la personne corrige

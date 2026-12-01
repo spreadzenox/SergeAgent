@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tomllib
 import urllib.parse
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -23,10 +24,11 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from serge.db.store import default_canon_path  # noqa: E402
+from serge.db.store import default_canon_path, open_db  # noqa: E402
 from serge.e164 import E164_RE  # noqa: E402
 from serge.funnels.contacts import normalise_value  # noqa: E402
 from serge.paths import config_root, system_root  # noqa: E402
+from serge.voice.agent import agent_invocation  # noqa: E402
 from serge.voice.ledger import VoiceLedger  # noqa: E402
 from serge.voice.policy import (  # noqa: E402
     VoiceBrokerDenied,
@@ -200,8 +202,9 @@ def retry_at(reason: str) -> str:
 
     Hors des heures d'appel : le prochain créneau (décision Q83) ; plafond
     du jour : minuit, heure de Paris ; un appel déjà en cours vers ce
-    numéro, ou Serge arrêté : dans 10 minutes ; la ligne prise par un autre
-    appel : dans 2 minutes. Un autre refus est définitif.
+    numéro, Serge arrêté ou la file « Appels » coupée : dans 10 minutes ;
+    la ligne prise par un autre appel : dans 2 minutes. Un autre refus est
+    définitif.
     """
     now = datetime.now(UTC)
     if reason == 'outside_legal_hours':
@@ -215,7 +218,7 @@ def retry_at(reason: str) -> str:
         tomorrow = paris_now(now) + timedelta(days=1)
         start = tomorrow.replace(hour=0, minute=0, second=0, microsecond=0)
         return start.astimezone(UTC).isoformat()
-    if reason in ('already_in_progress', 'serge_arrete'):
+    if reason in ('already_in_progress', 'serge_arrete', 'voice_queue_off'):
         return (now + BUSY_RETRY).isoformat()
     if reason == 'line_busy':
         return (now + LINE_RETRY).isoformat()
@@ -229,7 +232,20 @@ def originate_for_task(payload: dict[str, Any]) -> dict[str, Any]:
     de demandes déjà faites pour lui : ``tou_3f2a.1``, ``tou_3f2a.2``… Le
     numéro de l'interlocuteur est remis en forme E.164. Un refus pour un
     temps dit quand réessayer (``retry_at``).
+
+    La file « Appels » coupée dans Mission Control : aucun agent vocal ne
+    parlerait à qui décroche, donc rien n'est composé et l'appel attend
+    (``voice_queue_off``). Le 1er décembre 2026, un appel composé ainsi a
+    été coupé au décroché.
     """
+    with closing(open_db(default_canon_path())) as canon:
+        if not agent_invocation(canon):
+            reason = 'voice_queue_off'
+            return {
+                'decision': 'denied',
+                'reason': reason,
+                'retry_at': retry_at(reason),
+            }
     ledger = VoiceLedger(default_ledger_path())
     task_id = str(payload.get('task_id') or '')
     request_id = str(payload.get('request_id') or '')
