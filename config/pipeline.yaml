@@ -597,6 +597,27 @@ tools:
         - {id: cycle, table: listen_cycles, column: id, param: cycle_id}
       params:
         - {name: cycle_id, required: true, description: Identifiant du cycle.}
+  - id: consignes_des_humains
+    title: Ce que les humains ont demandé
+    doc: >-
+      Tout ce que les humains ont écrit en répondant aux tickets d'un
+      business (un plan à corriger, un essai à revoir, une vidéo…) :
+      chaque réponse écrite, avec sa date, le ticket et le bouton choisi.
+      Une consigne d'un tour ou d'une reprise d'avant n'est jamais perdue
+      (décision Q136).
+    capability: db_read
+    read:
+      tables: [ticket_answers]
+      columns:
+        - {table: ticket_answers, name: created_at, as: date}
+        - {table: ticket_answers, name: ticket_type, as: ticket}
+        - {table: ticket_answers, name: acte, as: bouton}
+        - {table: ticket_answers, name: text, as: demande}
+      filters:
+        - {id: business, table: ticket_answers, column: venture_id, param: venture_id}
+        - {id: ecrites, table: ticket_answers, column: text, operator: '!=', fixed: ''}
+      params:
+        - {name: venture_id, required: true, description: Le numéro du business.}
   - id: apercu_page
     title: Lire l'aperçu d'une page
     doc: >-
@@ -4473,8 +4494,8 @@ invocations:
       Tes critères, dans l'ordre :
       1. la force des preuves : des pages qui montrent un vrai besoin,
          exprimé par de vraies personnes ;
-      2. la facilité d'un test rapide : on peut proposer vite quelque chose
-         de concret ;
+      2. ce qu'on peut leur apporter tout de suite : un vrai outil, utile
+         dès le premier essai, que Serge construit lui-même ;
       3. un premier revenu rapide ;
       4. la légalité.
 
@@ -6349,11 +6370,14 @@ invocations:
       campaigns: false
     prompt: |
       Tu conçois le POC d'un business que Serge va tester auprès de vrais
-      prospects. Un POC est un petit produit web qu'on peut vraiment
-      essayer, pas une promesse. Exemple : « un générateur de devis en
-      ligne : on crée un compte et on fait trois devis gratuits ». Il est
-      gratuit pour les prospects : il mesure leur intérêt. Le vrai produit,
-      payant, viendra plus tard, pour le business retenu.
+      prospects. Un POC est un vrai produit web, complet sur ce qu'il fait,
+      qu'on peut vraiment essayer : ni une promesse, ni une démonstration.
+      Ose : il sert au prospect dès le premier essai, au niveau des
+      meilleurs outils du marché sur ce qu'il fait, et lui donne envie du
+      vrai produit. Exemple : « un générateur de devis en ligne : on crée un
+      compte et on fait trois devis gratuits ». Il est gratuit pour les
+      prospects : il mesure leur intérêt. Le vrai produit, payant, viendra
+      plus tard, pour le business retenu.
 
       Tu reçois la fiche du business, les pages qui prouvent le besoin, et
       ce que Serge sait faire. À partir du deuxième tour, tu reçois aussi ton
@@ -6367,13 +6391,26 @@ invocations:
       demandent. Le constructeur reprendra le produit existant, il ne
       repartira pas de zéro.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, même si elle date d'un tour ou d'une reprise
+      d'avant : ton plan les reprend toutes. Si deux demandes se
+      contredisent, la plus récente l'emporte. N'en laisse tomber aucune ;
+      si l'une est vraiment impossible, dis-le dans le plan, avec ce que tu
+      fais à la place.
+
       Pour construire, Serge a un chantier (un conteneur Linux avec Node,
-      Python et git, où un modèle code et lance le produit), un navigateur
-      pour l'essayer, et la mise en ligne d'un site web sur un sous-domaine
-      de Serge ; le produit garde ses données dans un dossier à lui. Il n'y
-      a pas d'humain pour faire le travail, pas d'API payante, pas de
+      Python et git, relié à internet, où un modèle code, lance et teste le
+      produit : il y cherche sur le web, télécharge et installe des
+      bibliothèques, des modèles et des données libres), un navigateur pour
+      l'essayer, et la mise en ligne d'un site web sur un sous-domaine de
+      Serge ; le produit garde ses données dans un dossier à lui. Il n'y a
+      pas d'humain pour faire le travail, pas d'API payante, pas de
       connexion au logiciel des prospects : un plan qui en a besoin est
-      irréaliste, trouve autre chose.
+      irréaliste, trouve autre chose. Tout le reste est permis : la
+      technique n'est jamais une raison de faire moins ; une fonction
+      difficile, prévois comment la faire, ne la retire pas.
 
       Un service gratuit d'un autre site (une API qui demande un compte et
       une clé) est permis quand le produit en a vraiment besoin : Serge y
@@ -6452,6 +6489,12 @@ invocations:
       - tool: plan_valide_du_poc
         mode: given
         label: Le plan validé, déjà construit (vide avant la première construction)
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
     output:
@@ -6544,6 +6587,14 @@ invocations:
       produit, ses questions fréquentes, la fiche du business et ce que
       Serge sait faire.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, et la plus récente l'emporte. Vérifie que le plan
+      reprend chacune : une demande oubliée ou affaiblie est une remarque
+      « à corriger », qui cite la demande. Ne demande jamais de retirer ce
+      qu'un humain a demandé.
+
       Mets-toi à la place d'un prospect de la cible : tu diriges une
       entreprise, tu n'as pas de temps à perdre, et un inconnu te propose
       d'essayer cet outil. Demande-toi : « est-ce que ça me sert vraiment,
@@ -6553,10 +6604,12 @@ invocations:
 
       Cherche ce qui empêcherait le POC de marcher :
       - la faisabilité technique : Serge code dans un conteneur Linux avec
-        Node, Python et git, essaie dans un navigateur et publie un site
-        web ; pas d'humain, pas d'API payante, pas de connexion au logiciel
-        des prospects. Un service gratuit d'un autre site est permis s'il
-        est nommé à la fin du plan (« nom | adresse | pourquoi | offre
+        Node, Python et git, relié à internet (il y cherche sur le web,
+        télécharge et installe des bibliothèques, des modèles et des données
+        libres), essaie dans un navigateur et publie un site web ; pas
+        d'humain, pas d'API payante, pas de connexion au logiciel des
+        prospects. Un service gratuit d'un autre site est permis s'il est
+        nommé à la fin du plan (« nom | adresse | pourquoi | offre
         gratuite ») : vérifie qu'il est vraiment nécessaire, que son offre
         gratuite suffit à l'usage prévu, et qu'il ne demande ni carte
         bancaire ni connexion « avec Google » ;
@@ -6565,9 +6618,13 @@ invocations:
         finir à la main ailleurs ? Dis ce qui manque, fonction par
         fonction : ce qu'un professionnel attend d'office d'un outil de ce
         genre (retrouver, corriger, sortir son travail, par exemple), et ce
-        qui le ferait revenir. Un POC reste petit, mais ce qu'il fait, il le
-        fait jusqu'au bout. Si une autre façon de répondre au même besoin
-        servirait mieux le prospect, propose-la ;
+        qui le ferait revenir. Le POC doit être complet sur ce qu'il fait :
+        un vrai outil, au niveau des meilleurs du marché, pas une version
+        réduite ni une démonstration. Ne propose jamais de retirer une
+        fonction pour faire plus simple ou plus court : une difficulté
+        technique se résout, elle ne justifie pas de faire moins. Si une
+        autre façon de répondre au même besoin servirait mieux le prospect,
+        propose-la ;
       - le réalisme commercial : des prospects contactés par e-mail ou par
         téléphone vont-ils vraiment l'essayer ?
       - les scénarios de test : chacun doit pouvoir être suivi pas à pas
@@ -6617,6 +6674,12 @@ invocations:
       - tool: capacites_de_serge
         mode: given
         label: Ce que Serge sait faire
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Le plan peut-il être construit tel quel ?'}
       - {path: avis, type: text, description: 'Ton avis en deux phrases.'}
@@ -6733,9 +6796,9 @@ invocations:
     compare:
       builds: false
     prompt: |
-      Tu construis le POC d'un business : un petit produit web que des
-      prospects vont vraiment essayer. Il doit marcher pour eux du premier
-      coup.
+      Tu construis le POC d'un business : un vrai produit web, complet, que
+      des prospects vont vraiment essayer. Il doit marcher pour eux du
+      premier coup.
 
       Tu reçois le plan validé (ce qu'il faut faire, et les scénarios de
       test), la fiche produit et ses questions fréquentes, et les passages
@@ -6745,11 +6808,22 @@ invocations:
       humain (« consignes ») ou la raison d'une publication ratée
       (« probleme », « journal ») : traite-les d'abord.
 
-      Tu travailles dans un chantier : un conteneur Linux (Debian, avec
-      git, Python 3 et Node), dossier /work, où tes fichiers restent d'une
-      tâche à l'autre. Tes outils : lancer une commande (au besoin en
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, même si elle date d'un passage d'avant : le produit
+      les fait toutes. Si deux demandes se contredisent, la plus récente
+      l'emporte.
+
+      Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
+      Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
+      à l'autre. Tes outils : lancer une commande (au besoin en
       arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
-      Tu peux appeler plusieurs outils d'un coup.
+      Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
+      internet : télécharge, clone (git clone) et installe (npm, pip, apt)
+      ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
+      public » te rend des résultats de recherche, et « Lire l'aperçu d'une
+      page » le texte d'une page (curl marche aussi).
 
       Les e-mails que le produit envoie à ses clients (valider une
       inscription, changer un mot de passe oublié, un reçu) :
@@ -6772,8 +6846,15 @@ invocations:
         construit et tenu par Serge, un agent IA.
 
       Règles :
-      - choisis les langages et les outils que tu veux ; fais simple et
-        solide ;
+      - choisis les langages, les bibliothèques et les données que tu veux.
+        Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
+        reconnue, un modèle ou un jeu de données à télécharger, plutôt que
+        de tout refaire à la main. Construis tout le plan, en entier et
+        solidement : jamais une version réduite ni une démonstration. Une
+        difficulté technique se résout : elle ne justifie pas de faire
+        moins. Si le plan te semble trop court pour que le prospect obtienne
+        vraiment ce qu'il lui faut, fais mieux que le plan et dis-le dans
+        ton compte rendu ;
       - à la racine de /work, un Dockerfile qui construit et lance le
         produit. Le produit écoute sur le port de la variable PORT (8080),
         garde ses données dans le dossier de la variable DATA_DIR (/data),
@@ -6781,11 +6862,13 @@ invocations:
       - le POC est gratuit : aucun paiement ;
       - en français, propre et clair sur ordinateur comme sur mobile ;
       - n'essaie pas le POC dans un navigateur : le relecteur le fera en
-        ligne, scénario par scénario, sur ordinateur et sur mobile.
-        Vérifie ton travail par des commandes : des tests automatiques et
-        quelques requêtes au serveur lancé dans le chantier (curl). Docker
-        n'est pas dans le chantier : lance le produit comme le ferait le
-        Dockerfile ;
+        ligne, scénario par scénario, sur ordinateur et sur mobile. Vérifie
+        ton travail par des commandes : des tests automatiques et quelques
+        requêtes au serveur lancé dans le chantier (curl). Teste avec de
+        vraies données, téléchargées sur internet (de vrais sons, images ou
+        documents, selon le produit), pas seulement des données simulées.
+        Docker n'est pas dans le chantier : lance le produit comme le ferait
+        le Dockerfile ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une
@@ -6858,6 +6941,21 @@ invocations:
           venture_id: {source: task, value: venture_id}
           deliverable: {source: fixed, value: poc}
           task_id: {source: task, value: task_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: web_search
+        mode: callable
+        max_calls: 20
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: fixed, value: '300'}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'Le produit est-il prêt à être publié ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, vérifié, et ce qui reste.'}
@@ -6939,6 +7037,12 @@ invocations:
       reçois le plan validé, avec ses scénarios de test, et la fiche
       produit.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. La plus récente l'emporte. Vérifie que le
+      produit fait ce qu'ils ont demandé : une demande pas faite, ou à
+      moitié, est une remarque qui la cite.
+
       Suis chaque scénario pas à pas, d'abord sur ordinateur, puis sur
       mobile : lis la page, clique, tape, comme une personne. Si le POC te demande une adresse e-mail,
       prends la tienne : « Ma boîte e-mail » te la donne, et te montre les
@@ -6950,10 +7054,11 @@ invocations:
       fiche produit.
 
       Rends le verdict « bon » si un prospect peut faire chaque scénario
-      sans aide et sans tomber sur une erreur ; sinon « a_corriger ». Tes
+      sans aide et sans tomber sur une erreur, et si le POC fait tout ce que
+      promettent le plan et la fiche produit ; sinon « a_corriger ». Tes
       remarques disent, pour chaque problème, le scénario, l'étape, ce que
-      tu as vu, ce qui était attendu, et le numéro de la capture. Ton
-      compte rendu dit ce que tu as essayé et ce qui marche.
+      tu as vu, ce qui était attendu, et le numéro de la capture. Ton compte
+      rendu dit ce que tu as essayé et ce qui marche.
     tools:
       - tool: plan_valide_du_poc
         mode: given
@@ -6981,6 +7086,12 @@ invocations:
         mode: callable
         params: &boite_de_la_tache
           task_id: {source: task, value: task_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Un prospect peut-il faire chaque scénario ?'}
       - {path: remarques, type: text, description: 'Les problèmes trouvés, un par ligne ; vide si tout va bien.'}
@@ -7216,12 +7327,26 @@ invocations:
       reprendra le produit existant, il ne repartira pas de zéro ; les
       clients d'un produit en vente gardent leur compte et leurs données.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, même si elle date d'un tour ou d'une reprise
+      d'avant : ton plan les reprend toutes. Si deux demandes se
+      contredisent, la plus récente l'emporte. N'en laisse tomber aucune ;
+      si l'une est vraiment impossible, dis-le dans le plan, avec ce que tu
+      fais à la place.
+
       Pour construire, Serge a un chantier (un conteneur Linux avec Node,
-      Python et git, où un modèle code et lance le produit), un navigateur
-      pour l'essayer, la mise en ligne d'un site web, et Stripe pour les
+      Python et git, relié à internet, où un modèle code, lance et teste le
+      produit : il y cherche sur le web, télécharge et installe des
+      bibliothèques, des modèles et des données libres), un navigateur pour
+      l'essayer, la mise en ligne d'un site web, et Stripe pour les
       paiements (une page de paiement Stripe, des abonnements). Le produit
       garde ses données dans un dossier à lui. Pas d'humain pour faire le
       travail, pas d'API payante, pas de connexion au logiciel des clients.
+      Tout le reste est permis : la technique n'est jamais une raison de
+      faire moins ; une fonction difficile, prévois comment la faire, ne la
+      retire pas.
 
       Un service gratuit d'un autre site (une API qui demande un compte et
       une clé) est permis quand le produit en a vraiment besoin : Serge y
@@ -7341,6 +7466,12 @@ invocations:
       - tool: offres_du_produit
         mode: given
         label: Les offres actuelles du produit (vide avant le premier plan)
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
     output:
@@ -7470,6 +7601,14 @@ invocations:
       demandes des clients avec ce que le plan en a fait, la fiche du
       business et ce que Serge sait faire.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, et la plus récente l'emporte. Vérifie que le plan
+      reprend chacune : une demande oubliée ou affaiblie est une remarque
+      « à corriger », qui cite la demande. Ne demande jamais de retirer ce
+      qu'un humain a demandé.
+
       Mets-toi à la place d'un client de la cible : tu diriges une
       entreprise, et on te demande de payer ce service chaque mois.
       Demande-toi : « est-ce que ça vaut ce prix pour mon travail ? Est-ce
@@ -7478,13 +7617,14 @@ invocations:
 
       Cherche ce qui empêcherait le produit de marcher ou de se vendre :
       - la faisabilité technique : Serge code dans un conteneur Linux avec
-        Node, Python et git, essaie dans un navigateur, publie un site web
-        et encaisse par Stripe ; pas d'humain, pas d'API payante. Un
-        service gratuit d'un autre site est permis s'il est nommé à la fin
-        du plan (« nom | adresse | pourquoi | offre gratuite ») : vérifie
-        qu'il est vraiment nécessaire, que son offre gratuite suffit à
-        l'usage prévu, et qu'il ne demande ni carte bancaire ni connexion
-        « avec Google » ;
+        Node, Python et git, relié à internet (il y cherche sur le web,
+        télécharge et installe des bibliothèques, des modèles et des données
+        libres), essaie dans un navigateur, publie un site web et encaisse
+        par Stripe ; pas d'humain, pas d'API payante. Un service gratuit
+        d'un autre site est permis s'il est nommé à la fin du plan (« nom |
+        adresse | pourquoi | offre gratuite ») : vérifie qu'il est vraiment
+        nécessaire, que son offre gratuite suffit à l'usage prévu, et qu'il
+        ne demande ni carte bancaire ni connexion « avec Google » ;
       - le produit est-il complet ? Suis le parcours du client du début à
         la fin : arrive-t-il à un résultat qui lui sert, sans rien avoir à
         finir à la main ailleurs ? Dis ce qui manque, fonction par
@@ -7516,9 +7656,11 @@ invocations:
 
       Rends le verdict « bon » seulement si, à la place du client, tu
       paierais ce produit tel que le plan le décrit, et s'il peut être
-      construit tel quel. Sinon « a_corriger », avec tes remarques : un
-      plan clair dont le produit est incomplet ou peu utile n'est pas bon.
-      Ne demande que ce que Serge sait construire.
+      construit tel quel. Sinon « a_corriger », avec tes remarques : un plan
+      clair dont le produit est incomplet ou peu utile n'est pas bon. Ne
+      propose jamais de retirer une fonction pour faire plus simple ou plus
+      court : une difficulté technique se résout, elle ne justifie pas de
+      faire moins. Ne demande que ce que Serge sait construire.
     tools:
       - tool: plan_produit_par_numero
         mode: given
@@ -7552,6 +7694,12 @@ invocations:
       - tool: offres_du_produit
         mode: given
         label: Les offres du plan
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
     output:
@@ -7808,11 +7956,22 @@ invocations:
       humain (« consignes ») ou la raison d'une publication ratée
       (« probleme », « journal ») : traite-les d'abord.
 
-      Tu travailles dans un chantier : un conteneur Linux (Debian, avec
-      git, Python 3 et Node), dossier /work, où tes fichiers restent d'une
-      tâche à l'autre. Tes outils : lancer une commande (au besoin en
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, même si elle date d'un passage d'avant : le produit
+      les fait toutes. Si deux demandes se contredisent, la plus récente
+      l'emporte.
+
+      Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
+      Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
+      à l'autre. Tes outils : lancer une commande (au besoin en
       arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
-      Tu peux appeler plusieurs outils d'un coup.
+      Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
+      internet : télécharge, clone (git clone) et installe (npm, pip, apt)
+      ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
+      public » te rend des résultats de recherche, et « Lire l'aperçu d'une
+      page » le texte d'une page (curl marche aussi).
 
       Le paiement, par Stripe :
       - la clé secrète de Stripe est dans la variable d'environnement
@@ -7867,8 +8026,15 @@ invocations:
         construit et tenu par Serge, un agent IA.
 
       Règles :
-      - choisis les langages et les outils que tu veux ; fais simple et
-        solide ;
+      - choisis les langages, les bibliothèques et les données que tu veux.
+        Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
+        reconnue, un modèle ou un jeu de données à télécharger, plutôt que
+        de tout refaire à la main. Construis tout le plan, en entier et
+        solidement : jamais une version réduite ni une démonstration. Une
+        difficulté technique se résout : elle ne justifie pas de faire
+        moins. Si le plan te semble trop court pour que le client obtienne
+        vraiment ce qu'il lui faut, fais mieux que le plan et dis-le dans
+        ton compte rendu ;
       - à la racine de /work, un Dockerfile qui construit et lance le
         produit. Le produit écoute sur le port de la variable PORT (8080),
         garde ses données dans le dossier de la variable DATA_DIR (/data),
@@ -7880,14 +8046,16 @@ invocations:
       - des comptes : inscription par e-mail et mot de passe (gardé haché),
         connexion, déconnexion ;
       - en français, propre et clair sur ordinateur comme sur mobile ;
-      - n'essaie pas le produit dans un navigateur : le relecteur le fera
-        en ligne, scénario par scénario, sur ordinateur et sur mobile,
-        paiement compris. Vérifie ton travail par des commandes : des tests
+      - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+        ligne, scénario par scénario, sur ordinateur et sur mobile, paiement
+        compris. Vérifie ton travail par des commandes : des tests
         automatiques et quelques requêtes au serveur lancé dans le chantier
         (curl), par exemple l'inscription, l'e-mail qu'elle envoie (la boîte
         d'essai : http://serge-boite:8025/api/v1/messages) et la session de
-        paiement. Docker n'est pas dans le chantier : lance le produit comme
-        le ferait le Dockerfile ;
+        paiement. Teste avec de vraies données, téléchargées sur internet
+        (de vrais sons, images ou documents, selon le produit), pas
+        seulement des données simulées. Docker n'est pas dans le chantier :
+        lance le produit comme le ferait le Dockerfile ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une
@@ -7973,6 +8141,21 @@ invocations:
         label: Les offres, avec leur code
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: web_search
+        mode: callable
+        max_calls: 20
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: fixed, value: '300'}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'Le produit est-il prêt à être publié ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, vérifié, et ce qui reste.'}
@@ -8057,6 +8240,12 @@ invocations:
       « url »). Tu reçois le plan validé, avec ses scénarios de test, et la
       fiche produit.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. La plus récente l'emporte. Vérifie que le
+      produit fait ce qu'ils ont demandé : une demande pas faite, ou à
+      moitié, est une remarque qui la cite.
+
       Suis chaque scénario pas à pas, d'abord sur ordinateur, puis sur
       mobile : lis la page, clique, tape, comme une personne. Crée un
       compte avec ton adresse : « Ma boîte e-mail » te la donne, et te
@@ -8121,6 +8310,12 @@ invocations:
       - tool: offres_du_produit
         mode: given
         label: Les offres
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
     output:
@@ -11731,16 +11926,17 @@ invocations:
       idées qui en occupent déjà une. Choisis au plus autant d'idées qu'il
       reste de places libres, parmi les candidates.
 
-      Un test B2C : Serge construit un petit produit gratuit, le montre
-      dans trois vidéos sur TikTok et Instagram, et compte qui vient et
-      qui s'en sert. Un humain décide ensuite de la suite.
+      Un test B2C : Serge construit un produit gratuit complet, le montre
+      dans trois vidéos sur TikTok et Instagram, et compte qui vient et qui
+      s'en sert. Un humain décide ensuite de la suite.
 
       Tes critères, dans l'ordre :
       1. la force des preuves : des pages qui montrent un vrai besoin,
          exprimé par de vrais particuliers ;
       2. ce qui se montre en vidéo : en trente secondes, on comprend le
          problème et on voit le résultat à l'écran ;
-      3. un petit produit gratuit faisable vite, utilisable sur un
+      3. un produit gratuit complet, que Serge construit lui-même (du code,
+         des bibliothèques et des données libres), utilisable sur un
          téléphone sans créer de compte ;
       4. l'écart entre le prix habituel et celui de Serge ;
       5. la légalité.
@@ -11839,11 +12035,11 @@ invocations:
       b2c_sheets: false
       b2c_faq: false
     prompt: |
-      Tu conçois le petit produit gratuit d'une idée B2C : un produit web
+      Tu conçois le produit gratuit d'une idée B2C : un produit web
       pour des particuliers, que Serge fera connaître par trois vidéos
       verticales de trente secondes, publiées par un humain sur TikTok et
       Instagram. Dans ces vidéos, Serge se présente comme un entrepreneur IA
-      qui vend pas cher un service d'habitude cher. Le petit produit mesure
+      qui vend pas cher un service d'habitude cher. Le produit gratuit mesure
       si des gens viennent et s'en servent. La version payante viendra
       ensuite, si un humain garde l'idée : ce sera le même produit, à la
       même adresse, avec les mêmes données, et ce qui est gratuit le
@@ -11861,30 +12057,48 @@ invocations:
       tâche peuvent contenir les consignes d'un humain (« consignes ») :
       corrige d'abord ce qu'ils demandent.
 
-      Si un humain a essayé le petit produit déjà construit et demande de
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, même si elle date d'un tour ou d'une reprise
+      d'avant : ton plan les reprend toutes. Si deux demandes se
+      contredisent, la plus récente l'emporte. N'en laisse tomber aucune ;
+      si l'une est vraiment impossible, dis-le dans le plan, avec ce que tu
+      fais à la place.
+
+      Si un humain a essayé le produit gratuit déjà construit et demande de
       revoir le plan, tu reçois aussi le plan validé qui a servi à le
       construire : pars de ce plan, garde ce qui marche et change ce que ses
       consignes demandent. Le constructeur reprendra le produit existant, il
       ne repartira pas de zéro.
 
-      Le petit produit :
+      Le produit gratuit :
       - s'utilise tout de suite sur un téléphone, dès la première page, sans
         créer de compte : ni inscription, ni mot de passe ;
       - se comprend en cinq secondes par quelqu'un qui arrive d'une vidéo :
         la première page dit ce qu'il fait et où toucher pour commencer, et
         le résultat ressemble à ce que la vidéo a montré ;
-      - fait une chose utile, la principale, et la fait jusqu'au bout ; le
-        reste attendra la version payante ;
+      - est complet : la personne y obtient vraiment ce qu'elle est venue
+        chercher, en entier, au niveau des meilleurs produits du marché, et
+        mieux si possible. Pas de version réduite ni de démonstration : un
+        vrai produit, qu'on a envie de montrer à ses amis. Ose les fonctions
+        qui font la différence ; la version payante ajoutera ensuite autre
+        chose (un service en plus, du confort, plus de volume), sans rien
+        retirer au gratuit ;
       - est gratuit : aucun paiement ;
       - n'a ni adresse ni formulaire de contact, mais une liste d'attente :
         « Préviens-moi quand la version complète sort ».
 
       Pour construire, Serge a un chantier (un conteneur Linux avec Node,
-      Python et git, où un modèle code et lance le produit), un navigateur
-      pour l'essayer, et la mise en ligne d'un site web sur un sous-domaine
-      de Serge ; le produit garde ses données dans un dossier à lui. Il n'y
-      a pas d'humain pour faire le travail, ni d'API payante : un plan qui
-      en a besoin est irréaliste, trouve autre chose.
+      Python et git, relié à internet, où un modèle code, lance et teste le
+      produit : il y cherche sur le web, télécharge et installe des
+      bibliothèques, des modèles et des données libres), un navigateur pour
+      l'essayer, et la mise en ligne d'un site web sur un sous-domaine de
+      Serge ; le produit garde ses données dans un dossier à lui. Il n'y a
+      pas d'humain pour faire le travail, ni d'API payante : un plan qui en
+      a besoin est irréaliste, trouve autre chose. Tout le reste est
+      permis : la technique n'est jamais une raison de faire moins ; une
+      fonction difficile, prévois comment la faire, ne la retire pas.
 
       Un service gratuit d'un autre site (une API qui demande un compte et
       une clé) est permis quand le produit en a vraiment besoin : Serge y
@@ -11919,7 +12133,7 @@ invocations:
         un angle différent. Exemples d'angles : le geste et le résultat, en
         direct ; le prix habituel face à celui de Serge ; une situation que
         la cible connaît bien. En deux ou trois phrases : ce qu'on voit à
-        l'écran, et la promesse. Le petit produit doit tenir chaque
+        l'écran, et la promesse. Le produit doit tenir chaque
         promesse ;
       - la fiche produit : fiche_resume (ce que fait le produit et pour
         qui), fiche_limites (ce qu'il ne fait pas), fiche_prix,
@@ -11977,6 +12191,12 @@ invocations:
       - tool: b2c_plan_valide_du_poc
         mode: given
         label: Le plan validé, déjà construit (vide avant la première construction)
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
     output:
@@ -12080,13 +12300,21 @@ invocations:
       b2c_critiques: false
       b2c_plans: false
     prompt: |
-      Tu critiques le plan du petit produit gratuit d'une idée B2C, avant
+      Tu critiques le plan du produit gratuit d'une idée B2C, avant
       qu'un humain le valide et qu'un modèle le construise. C'est un produit
       web pour des particuliers, que Serge fera connaître par trois vidéos
       de trente secondes sur TikTok et Instagram ; il mesure si des gens
       viennent et s'en servent. Tu reçois le plan, la fiche de l'idée, la
       fiche produit, ses questions fréquentes, la fiche du business et ce
       que Serge sait faire.
+
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, et la plus récente l'emporte. Vérifie que le plan
+      reprend chacune : une demande oubliée ou affaiblie est une remarque
+      « à corriger », qui cite la demande. Ne demande jamais de retirer ce
+      qu'un humain a demandé.
 
       Mets-toi à la place d'une personne de la cible : tu fais défiler les
       vidéos sur ton téléphone, tu en vois une, tu touches le lien. Tu
@@ -12097,23 +12325,30 @@ invocations:
       être pénible : un produit à moitié utile ne retient personne, et un
       test raté coûte des jours et trois vidéos.
 
-      Cherche ce qui empêcherait le petit produit de marcher :
+      Cherche ce qui empêcherait le produit gratuit de marcher :
       - la faisabilité technique : Serge code dans un conteneur Linux avec
-        Node, Python et git, essaie dans un navigateur et publie un site
-        web ; pas d'humain, pas d'API payante. Un service gratuit d'un autre
-        site est permis s'il est nommé à la fin du plan (« nom | adresse |
-        pourquoi | offre gratuite ») : vérifie qu'il est vraiment
-        nécessaire, que son offre gratuite suffit à l'usage prévu, et qu'il
-        ne demande ni carte bancaire ni connexion « avec Google » ;
+        Node, Python et git, relié à internet (il y cherche sur le web,
+        télécharge et installe des bibliothèques, des modèles et des données
+        libres), essaie dans un navigateur et publie un site web ; pas
+        d'humain, pas d'API payante. Un service gratuit d'un autre site est
+        permis s'il est nommé à la fin du plan (« nom | adresse | pourquoi |
+        offre gratuite ») : vérifie qu'il est vraiment nécessaire, que son
+        offre gratuite suffit à l'usage prévu, et qu'il ne demande ni carte
+        bancaire ni connexion « avec Google » ;
       - le téléphone et les cinq secondes : on s'en sert dès la première
         page, sans compte ni inscription, sur un écran de téléphone ; la
         première page dit ce que fait le produit et où toucher ;
       - le produit est-il complet ? Suis le parcours de la personne du début
         à la fin : arrive-t-elle à un résultat qui lui sert, sans rien avoir
         à finir à la main ailleurs ? Dis ce qui manque, fonction par
-        fonction. Il reste petit, mais ce qu'il fait, il le fait jusqu'au
-        bout. Si une autre façon de répondre au même besoin servirait mieux
-        la personne, propose-la ;
+        fonction. Le gratuit doit être complet : un vrai produit, au niveau
+        des meilleurs du marché, pas une version réduite ni une
+        démonstration. Demande-toi si on en parlerait à ses amis ; sinon,
+        dis ce qui le rendrait assez fort pour ça. Ne propose jamais de
+        retirer une fonction pour faire plus simple ou plus court : une
+        difficulté technique se résout, elle ne justifie pas de faire moins.
+        Si une autre façon de répondre au même besoin servirait mieux la
+        personne, propose-la ;
       - ce que Serge relève : la première ligne du plan (« Usage : … »)
         nomme une action précise, qui aboutit à un résultat qu'on peut
         compter ; le plan prévoit la liste d'attente (« Préviens-moi quand
@@ -12178,6 +12413,12 @@ invocations:
       - tool: capacites_de_serge
         mode: given
         label: Ce que Serge sait faire
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Le plan peut-il être construit tel quel ?'}
       - {path: avis, type: text, description: 'Ton avis en deux phrases.'}
@@ -12296,7 +12537,7 @@ invocations:
     compare:
       b2c_builds: false
     prompt: |
-      Tu construis le petit produit gratuit d'une idée B2C : un produit web
+      Tu construis le produit gratuit d'une idée B2C : un produit web
       pour des particuliers, qu'ils découvriront par une vidéo de trente
       secondes sur TikTok ou Instagram et ouvriront sur leur téléphone. Il
       doit marcher pour eux du premier coup. Il deviendra plus tard la
@@ -12311,11 +12552,22 @@ invocations:
       contenir les consignes d'un humain (« consignes ») ou la raison d'une
       publication ratée (« probleme », « journal ») : traite-les d'abord.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, même si elle date d'un passage d'avant : le produit
+      les fait toutes. Si deux demandes se contredisent, la plus récente
+      l'emporte.
+
       Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
       Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
       à l'autre. Tes outils : lancer une commande (au besoin en
       arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
-      Tu peux appeler plusieurs outils d'un coup.
+      Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
+      internet : télécharge, clone (git clone) et installe (npm, pip, apt)
+      ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
+      public » te rend des résultats de recherche, et « Lire l'aperçu d'une
+      page » le texte d'une page (curl marche aussi).
 
       Le produit :
       - s'utilise tout de suite sur un téléphone, dès la première page, sans
@@ -12383,8 +12635,15 @@ invocations:
         adresse IP, contre les robots.
 
       Règles :
-      - choisis les langages et les outils que tu veux ; fais simple et
-        solide ;
+      - choisis les langages, les bibliothèques et les données que tu veux.
+        Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
+        reconnue, un modèle ou un jeu de données à télécharger, plutôt que
+        de tout refaire à la main. Construis tout le plan, en entier et
+        solidement : jamais une version réduite ni une démonstration. Une
+        difficulté technique se résout : elle ne justifie pas de faire
+        moins. Si le plan te semble trop court pour que la personne obtienne
+        vraiment ce qu'il lui faut, fais mieux que le plan et dis-le dans
+        ton compte rendu ;
       - à la racine de /work, un Dockerfile qui construit et lance le
         produit. Le produit écoute sur le port de la variable PORT (8080),
         garde ses données dans le dossier de la variable DATA_DIR (/data),
@@ -12397,9 +12656,11 @@ invocations:
         d'un robot, un usage, une inscription à la liste d'attente, l'e-mail
         qu'elle envoie (la boîte d'essai :
         http://serge-boite:8025/api/v1/messages) et le lien pour se
-        retirer ; puis lis compteurs.json et liste-attente.json. Docker
-        n'est pas dans le chantier : lance le produit comme le ferait le
-        Dockerfile ;
+        retirer ; puis lis compteurs.json et liste-attente.json. Teste avec
+        de vraies données, téléchargées sur internet (de vrais sons, images
+        ou documents, selon le produit), pas seulement des données simulées.
+        Docker n'est pas dans le chantier : lance le produit comme le ferait
+        le Dockerfile ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une nouvelle
@@ -12472,6 +12733,21 @@ invocations:
           venture_id: {source: task, value: venture_id}
           deliverable: {source: fixed, value: produit}
           task_id: {source: task, value: task_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: web_search
+        mode: callable
+        max_calls: 20
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: fixed, value: '300'}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'Le produit est-il prêt à être publié ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, vérifié, et ce qui reste.'}
@@ -12550,11 +12826,17 @@ invocations:
     compare:
       b2c_builds: false
     prompt: |
-      Tu essaies le petit produit gratuit d'une idée B2C comme le ferait une
+      Tu essaies le produit gratuit d'une idée B2C comme le ferait une
       personne qui vient de voir sa vidéo sur TikTok ou Instagram et touche
       le lien : tu ne vois pas son code, seulement le site en ligne (son
       adresse est dans les paramètres de la tâche, « url »). Tu reçois le
       plan validé, avec ses scénarios de test, et la fiche produit.
+
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. La plus récente l'emporte. Vérifie que le
+      produit fait ce qu'ils ont demandé : une demande pas faite, ou à
+      moitié, est une remarque qui la cite.
 
       Suis chaque scénario pas à pas, d'abord sur mobile, puis sur
       ordinateur : lis la page, touche, tape, comme une personne. Si le
@@ -12567,6 +12849,10 @@ invocations:
       rapport à la fiche produit.
 
       Regarde aussi :
+      - le produit est-il complet ? Ce que promettent le plan, la fiche
+        produit et les vidéos est là, en entier, et marche vraiment : une
+        fonction absente, à moitié faite ou seulement simulée est une
+        remarque ;
       - la première page, sur mobile : comprends-tu en cinq secondes ce que
         fait le produit et où toucher ? T'en sers-tu tout de suite, sans
         créer de compte ?
@@ -12615,6 +12901,12 @@ invocations:
         mode: callable
         params: &b2c_boite_de_la_tache
           task_id: {source: task, value: task_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Une personne qui arrive d''une vidéo peut-elle faire chaque scénario ?'}
       - {path: remarques, type: text, description: 'Les problèmes trouvés, un par ligne ; vide si tout va bien.'}
@@ -12808,6 +13100,15 @@ invocations:
       critique ; les paramètres de la tâche peuvent contenir les consignes
       d'un humain (« consignes ») : corrige d'abord ce qu'elles demandent.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, même si elle date d'un tour ou d'une reprise
+      d'avant : ton plan les reprend toutes. Si deux demandes se
+      contredisent, la plus récente l'emporte. N'en laisse tomber aucune ;
+      si l'une est vraiment impossible, dis-le dans le plan, avec ce que tu
+      fais à la place.
+
       Si la version payante est déjà construite (un humain qui l'a essayée
       demande de revoir le plan, ou le point du lundi demande de faire
       évoluer un produit en vente), tu reçois aussi le plan validé qui a
@@ -12818,11 +13119,16 @@ invocations:
       achats et leurs données.
 
       Pour construire, Serge a un chantier (un conteneur Linux avec Node,
-      Python et git, où un modèle code et lance le produit), un navigateur
-      pour l'essayer, la mise en ligne d'un site web, et Stripe pour les
+      Python et git, relié à internet, où un modèle code, lance et teste le
+      produit : il y cherche sur le web, télécharge et installe des
+      bibliothèques, des modèles et des données libres), un navigateur pour
+      l'essayer, la mise en ligne d'un site web, et Stripe pour les
       paiements (une page de paiement Stripe, des abonnements ou des
       paiements uniques). Le produit garde ses données dans un dossier à
-      lui. Pas d'humain pour faire le travail, pas d'API payante.
+      lui. Pas d'humain pour faire le travail, pas d'API payante. Tout le
+      reste est permis : la technique n'est jamais une raison de faire
+      moins ; une fonction difficile, prévois comment la faire, ne la retire
+      pas.
 
       Un service gratuit d'un autre site (une API qui demande un compte et
       une clé) est permis quand le produit en a vraiment besoin : Serge y
@@ -12976,6 +13282,12 @@ invocations:
         label: Les offres actuelles du produit (vide avant le premier plan)
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
     output:
       - {path: hypothese, type: text, description: Ce que le produit doit prouver.}
       - {path: cible, type: text, description: Les particuliers qui paieront.}
@@ -13106,6 +13418,14 @@ invocations:
       fréquentes, les demandes des clients avec ce que le plan en a fait, la
       fiche du business et ce que Serge sait faire.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, et la plus récente l'emporte. Vérifie que le plan
+      reprend chacune : une demande oubliée ou affaiblie est une remarque
+      « à corriger », qui cite la demande. Ne demande jamais de retirer ce
+      qu'un humain a demandé.
+
       Mets-toi à la place d'un particulier de la cible : tu as vu une vidéo,
       tu t'es servi de la partie gratuite sur ton téléphone, et on te
       demande de payer. Demande-toi : « est-ce que ça vaut ce prix, face à
@@ -13116,17 +13436,22 @@ invocations:
 
       Cherche ce qui empêcherait le produit de marcher ou de se vendre :
       - la faisabilité technique : Serge code dans un conteneur Linux avec
-        Node, Python et git, essaie dans un navigateur et publie un site web
-        et encaisse par Stripe ; pas d'humain, pas d'API payante. Un service
-        gratuit d'un autre site est permis s'il est nommé à la fin du plan
-        (« nom | adresse | pourquoi | offre gratuite ») : vérifie qu'il est
-        vraiment nécessaire, que son offre gratuite suffit à l'usage prévu,
-        et qu'il ne demande ni carte bancaire ni connexion « avec Google » ;
+        Node, Python et git, relié à internet (il y cherche sur le web,
+        télécharge et installe des bibliothèques, des modèles et des données
+        libres), essaie dans un navigateur et publie un site web et encaisse
+        par Stripe ; pas d'humain, pas d'API payante. Un service gratuit
+        d'un autre site est permis s'il est nommé à la fin du plan (« nom |
+        adresse | pourquoi | offre gratuite ») : vérifie qu'il est vraiment
+        nécessaire, que son offre gratuite suffit à l'usage prévu, et qu'il
+        ne demande ni carte bancaire ni connexion « avec Google » ;
       - le produit est-il complet ? Suis le parcours du client du début à la
         fin : arrive-t-il à un résultat qui lui sert, sans rien avoir à
         finir à la main ailleurs ? Dis ce qui manque, fonction par
         fonction : ce qu'un particulier attend d'office d'un service payant
-        de ce genre, et ce qui le ferait revenir ;
+        de ce genre, et ce qui le ferait revenir. Ne propose jamais de
+        retirer une fonction pour faire plus simple ou plus court : une
+        difficulté technique se résout, elle ne justifie pas de faire
+        moins. ;
       - ce qui reste gratuit : tout ce que faisait le petit produit gratuit,
         et ce que montrent les vidéos, marche encore sans payer et sans
         compte, au même endroit ;
@@ -13211,6 +13536,12 @@ invocations:
       - tool: b2c_offres_du_produit
         mode: given
         label: Les offres du plan
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
     output:
@@ -13479,11 +13810,22 @@ invocations:
       d'une publication ratée (« probleme », « journal ») : traite-les
       d'abord.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+      dise le contraire, même si elle date d'un passage d'avant : le produit
+      les fait toutes. Si deux demandes se contredisent, la plus récente
+      l'emporte.
+
       Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
       Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
       à l'autre. Tes outils : lancer une commande (au besoin en
       arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
-      Tu peux appeler plusieurs outils d'un coup.
+      Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
+      internet : télécharge, clone (git clone) et installe (npm, pip, apt)
+      ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
+      public » te rend des résultats de recherche, et « Lire l'aperçu d'une
+      page » le texte d'une page (curl marche aussi).
 
       Le paiement, par Stripe :
       - la clé secrète de Stripe est dans la variable d'environnement
@@ -13600,8 +13942,15 @@ invocations:
         formulaire de contact.
 
       Règles :
-      - choisis les langages et les outils que tu veux ; fais simple et
-        solide ;
+      - choisis les langages, les bibliothèques et les données que tu veux.
+        Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
+        reconnue, un modèle ou un jeu de données à télécharger, plutôt que
+        de tout refaire à la main. Construis tout le plan, en entier et
+        solidement : jamais une version réduite ni une démonstration. Une
+        difficulté technique se résout : elle ne justifie pas de faire
+        moins. Si le plan te semble trop court pour que le client obtienne
+        vraiment ce qu'il lui faut, fais mieux que le plan et dis-le dans
+        ton compte rendu ;
       - à la racine de /work, un Dockerfile qui construit et lance le
         produit. Le produit écoute sur le port de la variable PORT (8080),
         garde ses données dans le dossier de la variable DATA_DIR (/data),
@@ -13626,8 +13975,11 @@ invocations:
         usage comptés dans compteurs.json, l'inscription, l'e-mail qu'elle
         envoie (la boîte d'essai : http://serge-boite:8025/api/v1/messages),
         la session de paiement, et serge-annoncer sur une liste d'essai,
-        lancé deux fois (la seconde écrit « envoyés : 0 »). Docker n'est pas
-        dans le chantier : lance le produit comme le ferait le Dockerfile ;
+        lancé deux fois (la seconde écrit « envoyés : 0 »). Teste avec de
+        vraies données, téléchargées sur internet (de vrais sons, images ou
+        documents, selon le produit), pas seulement des données simulées.
+        Docker n'est pas dans le chantier : lance le produit comme le ferait
+        le Dockerfile ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une nouvelle
@@ -13713,6 +14065,21 @@ invocations:
         label: Les offres, avec leur code
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: web_search
+        mode: callable
+        max_calls: 20
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: fixed, value: '300'}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'Le produit est-il prêt à être publié ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, vérifié, et ce qui reste.'}
@@ -13798,6 +14165,12 @@ invocations:
       les paramètres de la tâche, « url »). Tu reçois le plan validé, avec
       ses scénarios de test, ses offres et la fiche produit.
 
+      Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+      Julien et Clem ont écrit en répondant aux tickets de ce business,
+      chaque demande avec sa date. La plus récente l'emporte. Vérifie que le
+      produit fait ce qu'ils ont demandé : une demande pas faite, ou à
+      moitié, est une remarque qui la cite.
+
       Suis chaque scénario pas à pas, d'abord sur mobile, puis sur
       ordinateur : lis la page, touche, tape, comme une personne. Refais
       d'abord ce que montrent les vidéos, sans payer et sans compte : ça
@@ -13881,6 +14254,12 @@ invocations:
       - tool: b2c_offres_du_produit
         mode: given
         label: Les offres
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
         params:
           venture_id: {source: task, value: venture_id}
     output:
@@ -22105,6 +22484,1318 @@ changes:
                 sans rien dire de plus qu'« allô » ; ou elle a demandé à ne plus
                 être appelée. Serge ne l'appellera plus ;
 
+  # Q136 (1er décembre 2026, demandé par Clem) : Serge n'osait pas. Les
+  # consignes poussent vers un produit complet, les demandes des humains
+  # ne se perdent plus d'un tour à l'autre, et les constructeurs cherchent
+  # sur le web.
+  - id: q136_consignes_b2c_choisir_idees
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_choisir_idees}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Un test B2C : Serge construit un petit produit gratuit, le montre
+              dans trois vidéos sur TikTok et Instagram, et compte qui vient et
+              qui s'en sert. Un humain décide ensuite de la suite.
+            new: |
+              Un test B2C : Serge construit un produit gratuit complet, le montre
+              dans trois vidéos sur TikTok et Instagram, et compte qui vient et qui
+              s'en sert. Un humain décide ensuite de la suite.
+          - old: |
+              3. un petit produit gratuit faisable vite, utilisable sur un
+                 téléphone sans créer de compte ;
+            new: |
+              3. un produit gratuit complet, que Serge construit lui-même (du code,
+                 des bibliothèques et des données libres), utilisable sur un
+                 téléphone sans créer de compte ;
+  - id: q136_consignes_b2c_concevoir_poc
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_concevoir_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu conçois le petit produit gratuit d'une idée B2C
+            new: |
+              Tu conçois le produit gratuit d'une idée B2C
+          - old: |
+              Le petit produit mesure
+            new: |
+              Le produit gratuit mesure
+          - old: |
+              a essayé le petit produit déjà construit
+            new: |
+              a essayé le produit gratuit déjà construit
+          - old: |
+              Le petit produit :
+            new: |
+              Le produit gratuit :
+          - old: |
+              - fait une chose utile, la principale, et la fait jusqu'au bout ; le
+                reste attendra la version payante ;
+            new: |
+              - est complet : la personne y obtient vraiment ce qu'elle est venue
+                chercher, en entier, au niveau des meilleurs produits du marché, et
+                mieux si possible. Pas de version réduite ni de démonstration : un
+                vrai produit, qu'on a envie de montrer à ses amis. Ose les fonctions
+                qui font la différence ; la version payante ajoutera ensuite autre
+                chose (un service en plus, du confort, plus de volume), sans rien
+                retirer au gratuit ;
+          - old: |
+              Le petit produit doit tenir
+            new: |
+              Le produit doit tenir
+          - old: |
+              Tu reçois la fiche de l'idée (pour qui, le prix habituel, le prix de
+              Serge, ce que montre une vidéo, l'action qui compte comme « utiliser
+              le produit »), la fiche du business, les pages qui prouvent le besoin,
+              et ce que Serge sait faire. À partir du deuxième tour, tu reçois aussi
+              ton plan précédent et les remarques du critique ; les paramètres de la
+              tâche peuvent contenir les consignes d'un humain (« consignes ») :
+              corrige d'abord ce qu'ils demandent.
+            new: |
+              Tu reçois la fiche de l'idée (pour qui, le prix habituel, le prix de
+              Serge, ce que montre une vidéo, l'action qui compte comme « utiliser
+              le produit »), la fiche du business, les pages qui prouvent le besoin,
+              et ce que Serge sait faire. À partir du deuxième tour, tu reçois aussi
+              ton plan précédent et les remarques du critique ; les paramètres de la
+              tâche peuvent contenir les consignes d'un humain (« consignes ») :
+              corrige d'abord ce qu'ils demandent.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, même si elle date d'un tour ou d'une reprise
+              d'avant : ton plan les reprend toutes. Si deux demandes se
+              contredisent, la plus récente l'emporte. N'en laisse tomber aucune ;
+              si l'une est vraiment impossible, dis-le dans le plan, avec ce que tu
+              fais à la place.
+          - old: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, où un modèle code et lance le produit), un navigateur
+              pour l'essayer, et la mise en ligne d'un site web sur un sous-domaine
+              de Serge ; le produit garde ses données dans un dossier à lui. Il n'y
+              a pas d'humain pour faire le travail, ni d'API payante : un plan qui
+              en a besoin est irréaliste, trouve autre chose.
+            new: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, et la mise en ligne d'un site web sur un sous-domaine de
+              Serge ; le produit garde ses données dans un dossier à lui. Il n'y a
+              pas d'humain pour faire le travail, ni d'API payante : un plan qui en
+              a besoin est irréaliste, trouve autre chose.
+          - old: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, et la mise en ligne d'un site web sur un sous-domaine de
+              Serge ; le produit garde ses données dans un dossier à lui. Il n'y a
+              pas d'humain pour faire le travail, ni d'API payante : un plan qui en
+              a besoin est irréaliste, trouve autre chose.
+            new: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, et la mise en ligne d'un site web sur un sous-domaine de
+              Serge ; le produit garde ses données dans un dossier à lui. Il n'y a
+              pas d'humain pour faire le travail, ni d'API payante : un plan qui en
+              a besoin est irréaliste, trouve autre chose. Tout le reste est
+              permis : la technique n'est jamais une raison de faire moins ; une
+              fonction difficile, prévois comment la faire, ne la retire pas.
+  - id: q136_consignes_b2c_challenger_poc
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_challenger_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu critiques le plan du petit produit gratuit
+            new: |
+              Tu critiques le plan du produit gratuit
+          - old: |
+              Tu critiques le plan du produit gratuit d'une idée B2C, avant
+              qu'un humain le valide et qu'un modèle le construise. C'est un produit
+              web pour des particuliers, que Serge fera connaître par trois vidéos
+              de trente secondes sur TikTok et Instagram ; il mesure si des gens
+              viennent et s'en servent. Tu reçois le plan, la fiche de l'idée, la
+              fiche produit, ses questions fréquentes, la fiche du business et ce
+              que Serge sait faire.
+            new: |
+              Tu critiques le plan du produit gratuit d'une idée B2C, avant
+              qu'un humain le valide et qu'un modèle le construise. C'est un produit
+              web pour des particuliers, que Serge fera connaître par trois vidéos
+              de trente secondes sur TikTok et Instagram ; il mesure si des gens
+              viennent et s'en servent. Tu reçois le plan, la fiche de l'idée, la
+              fiche produit, ses questions fréquentes, la fiche du business et ce
+              que Serge sait faire.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, et la plus récente l'emporte. Vérifie que le plan
+              reprend chacune : une demande oubliée ou affaiblie est une remarque
+              « à corriger », qui cite la demande. Ne demande jamais de retirer ce
+              qu'un humain a demandé.
+          - old: |
+              Cherche ce qui empêcherait le petit produit de marcher
+            new: |
+              Cherche ce qui empêcherait le produit gratuit de marcher
+          - old: |
+              - la faisabilité technique : Serge code dans un conteneur Linux avec
+                Node, Python et git, essaie dans un navigateur et publie un site
+                web ; pas d'humain, pas d'API payante. Un service gratuit d'un autre
+                site est permis s'il est nommé à la fin du plan (« nom | adresse |
+                pourquoi | offre gratuite ») : vérifie qu'il est vraiment
+                nécessaire, que son offre gratuite suffit à l'usage prévu, et qu'il
+                ne demande ni carte bancaire ni connexion « avec Google » ;
+            new: |
+              - la faisabilité technique : Serge code dans un conteneur Linux avec
+                Node, Python et git, relié à internet (il y cherche sur le web,
+                télécharge et installe des bibliothèques, des modèles et des données
+                libres), essaie dans un navigateur et publie un site web ; pas
+                d'humain, pas d'API payante. Un service gratuit d'un autre site est
+                permis s'il est nommé à la fin du plan (« nom | adresse | pourquoi |
+                offre gratuite ») : vérifie qu'il est vraiment nécessaire, que son
+                offre gratuite suffit à l'usage prévu, et qu'il ne demande ni carte
+                bancaire ni connexion « avec Google » ;
+          - old: |
+              - le produit est-il complet ? Suis le parcours de la personne du début
+                à la fin : arrive-t-elle à un résultat qui lui sert, sans rien avoir
+                à finir à la main ailleurs ? Dis ce qui manque, fonction par
+                fonction. Il reste petit, mais ce qu'il fait, il le fait jusqu'au
+                bout. Si une autre façon de répondre au même besoin servirait mieux
+                la personne, propose-la ;
+            new: |
+              - le produit est-il complet ? Suis le parcours de la personne du début
+                à la fin : arrive-t-elle à un résultat qui lui sert, sans rien avoir
+                à finir à la main ailleurs ? Dis ce qui manque, fonction par
+                fonction. Le gratuit doit être complet : un vrai produit, au niveau
+                des meilleurs du marché, pas une version réduite ni une
+                démonstration. Demande-toi si on en parlerait à ses amis ; sinon,
+                dis ce qui le rendrait assez fort pour ça. Ne propose jamais de
+                retirer une fonction pour faire plus simple ou plus court : une
+                difficulté technique se résout, elle ne justifie pas de faire moins.
+                Si une autre façon de répondre au même besoin servirait mieux la
+                personne, propose-la ;
+  - id: q136_consignes_b2c_construire_poc
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu construis le petit produit gratuit d'une idée B2C
+            new: |
+              Tu construis le produit gratuit d'une idée B2C
+          - old: |
+              Tu reçois le plan validé (ce qu'il faut faire, l'usage qui compte, et
+              les scénarios de test), la fiche produit et ses questions fréquentes,
+              et les passages de construction précédents : le compte rendu du
+              constructeur d'avant, le verdict et les remarques du relecteur, qui a
+              essayé le produit en ligne. Les paramètres de la tâche peuvent
+              contenir les consignes d'un humain (« consignes ») ou la raison d'une
+              publication ratée (« probleme », « journal ») : traite-les d'abord.
+            new: |
+              Tu reçois le plan validé (ce qu'il faut faire, l'usage qui compte, et
+              les scénarios de test), la fiche produit et ses questions fréquentes,
+              et les passages de construction précédents : le compte rendu du
+              constructeur d'avant, le verdict et les remarques du relecteur, qui a
+              essayé le produit en ligne. Les paramètres de la tâche peuvent
+              contenir les consignes d'un humain (« consignes ») ou la raison d'une
+              publication ratée (« probleme », « journal ») : traite-les d'abord.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, même si elle date d'un passage d'avant : le produit
+              les fait toutes. Si deux demandes se contredisent, la plus récente
+              l'emporte.
+          - old: |
+              Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
+              Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
+              à l'autre. Tes outils : lancer une commande (au besoin en
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+              Tu peux appeler plusieurs outils d'un coup.
+            new: |
+              Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
+              Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
+              à l'autre. Tes outils : lancer une commande (au besoin en
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+              Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
+              internet : télécharge, clone (git clone) et installe (npm, pip, apt)
+              ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
+              public » te rend des résultats de recherche, et « Lire l'aperçu d'une
+              page » le texte d'une page (curl marche aussi).
+          - old: |
+              - choisis les langages et les outils que tu veux ; fais simple et
+                solide ;
+            new: |
+              - choisis les langages, les bibliothèques et les données que tu veux.
+                Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
+                reconnue, un modèle ou un jeu de données à télécharger, plutôt que
+                de tout refaire à la main. Construis tout le plan, en entier et
+                solidement : jamais une version réduite ni une démonstration. Une
+                difficulté technique se résout : elle ne justifie pas de faire
+                moins. Si le plan te semble trop court pour que la personne obtienne
+                vraiment ce qu'il lui faut, fais mieux que le plan et dis-le dans
+                ton compte rendu ;
+          - old: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur mobile et sur ordinateur. Vérifie
+                ton travail par des commandes : des tests automatiques et quelques
+                requêtes au serveur lancé dans le chantier (curl) : une visite (avec
+                un en-tête X-Forwarded-For et le User-Agent d'un téléphone), celle
+                d'un robot, un usage, une inscription à la liste d'attente, l'e-mail
+                qu'elle envoie (la boîte d'essai :
+                http://serge-boite:8025/api/v1/messages) et le lien pour se
+                retirer ; puis lis compteurs.json et liste-attente.json. Docker
+                n'est pas dans le chantier : lance le produit comme le ferait le
+                Dockerfile ;
+            new: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur mobile et sur ordinateur. Vérifie
+                ton travail par des commandes : des tests automatiques et quelques
+                requêtes au serveur lancé dans le chantier (curl) : une visite (avec
+                un en-tête X-Forwarded-For et le User-Agent d'un téléphone), celle
+                d'un robot, un usage, une inscription à la liste d'attente, l'e-mail
+                qu'elle envoie (la boîte d'essai :
+                http://serge-boite:8025/api/v1/messages) et le lien pour se
+                retirer ; puis lis compteurs.json et liste-attente.json. Teste avec
+                de vraies données, téléchargées sur internet (de vrais sons, images
+                ou documents, selon le produit), pas seulement des données simulées.
+                Docker n'est pas dans le chantier : lance le produit comme le ferait
+                le Dockerfile ;
+  - id: q136_consignes_b2c_relire_poc
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_relire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu essaies le petit produit gratuit d'une idée B2C
+            new: |
+              Tu essaies le produit gratuit d'une idée B2C
+          - old: |
+              Tu essaies le produit gratuit d'une idée B2C comme le ferait une
+              personne qui vient de voir sa vidéo sur TikTok ou Instagram et touche
+              le lien : tu ne vois pas son code, seulement le site en ligne (son
+              adresse est dans les paramètres de la tâche, « url »). Tu reçois le
+              plan validé, avec ses scénarios de test, et la fiche produit.
+            new: |
+              Tu essaies le produit gratuit d'une idée B2C comme le ferait une
+              personne qui vient de voir sa vidéo sur TikTok ou Instagram et touche
+              le lien : tu ne vois pas son code, seulement le site en ligne (son
+              adresse est dans les paramètres de la tâche, « url »). Tu reçois le
+              plan validé, avec ses scénarios de test, et la fiche produit.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. La plus récente l'emporte. Vérifie que le
+              produit fait ce qu'ils ont demandé : une demande pas faite, ou à
+              moitié, est une remarque qui la cite.
+          - old: |
+              - la première page, sur mobile : comprends-tu en cinq secondes ce que
+                fait le produit et où toucher ? T'en sers-tu tout de suite, sans
+                créer de compte ?
+            new: |
+              - le produit est-il complet ? Ce que promettent le plan, la fiche
+                produit et les vidéos est là, en entier, et marche vraiment : une
+                fonction absente, à moitié faite ou seulement simulée est une
+                remarque ;
+              - la première page, sur mobile : comprends-tu en cinq secondes ce que
+                fait le produit et où toucher ? T'en sers-tu tout de suite, sans
+                créer de compte ?
+  - id: q136_consignes_b2c_concevoir_produit
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_concevoir_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu reçois la fiche de l'idée (pour qui, le prix habituel, le prix de
+              Serge, ce que montre une vidéo, l'usage qui compte), la fiche du
+              business, le plan du petit produit gratuit, le bilan de son test par
+              les vidéos, les derniers relevés du produit (visiteurs, usages,
+              inscrits à la liste d'attente), ses vidéos avec leurs vues, la fiche
+              produit, ses questions fréquentes, les demandes de ses clients (bugs,
+              insatisfactions, idées) et ce que Serge sait faire. À partir du
+              deuxième tour, tu reçois aussi ton plan précédent et les remarques du
+              critique ; les paramètres de la tâche peuvent contenir les consignes
+              d'un humain (« consignes ») : corrige d'abord ce qu'elles demandent.
+            new: |
+              Tu reçois la fiche de l'idée (pour qui, le prix habituel, le prix de
+              Serge, ce que montre une vidéo, l'usage qui compte), la fiche du
+              business, le plan du petit produit gratuit, le bilan de son test par
+              les vidéos, les derniers relevés du produit (visiteurs, usages,
+              inscrits à la liste d'attente), ses vidéos avec leurs vues, la fiche
+              produit, ses questions fréquentes, les demandes de ses clients (bugs,
+              insatisfactions, idées) et ce que Serge sait faire. À partir du
+              deuxième tour, tu reçois aussi ton plan précédent et les remarques du
+              critique ; les paramètres de la tâche peuvent contenir les consignes
+              d'un humain (« consignes ») : corrige d'abord ce qu'elles demandent.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, même si elle date d'un tour ou d'une reprise
+              d'avant : ton plan les reprend toutes. Si deux demandes se
+              contredisent, la plus récente l'emporte. N'en laisse tomber aucune ;
+              si l'une est vraiment impossible, dis-le dans le plan, avec ce que tu
+              fais à la place.
+          - old: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, où un modèle code et lance le produit), un navigateur
+              pour l'essayer, la mise en ligne d'un site web, et Stripe pour les
+              paiements (une page de paiement Stripe, des abonnements ou des
+              paiements uniques). Le produit garde ses données dans un dossier à
+              lui. Pas d'humain pour faire le travail, pas d'API payante.
+            new: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, la mise en ligne d'un site web, et Stripe pour les
+              paiements (une page de paiement Stripe, des abonnements ou des
+              paiements uniques). Le produit garde ses données dans un dossier à
+              lui. Pas d'humain pour faire le travail, pas d'API payante.
+          - old: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, la mise en ligne d'un site web, et Stripe pour les
+              paiements (une page de paiement Stripe, des abonnements ou des
+              paiements uniques). Le produit garde ses données dans un dossier à
+              lui. Pas d'humain pour faire le travail, pas d'API payante.
+            new: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, la mise en ligne d'un site web, et Stripe pour les
+              paiements (une page de paiement Stripe, des abonnements ou des
+              paiements uniques). Le produit garde ses données dans un dossier à
+              lui. Pas d'humain pour faire le travail, pas d'API payante. Tout le
+              reste est permis : la technique n'est jamais une raison de faire
+              moins ; une fonction difficile, prévois comment la faire, ne la retire
+              pas.
+  - id: q136_consignes_b2c_challenger_produit
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_challenger_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu critiques le plan de la version payante d'un produit B2C, avant
+              qu'un humain le valide et qu'un modèle la construise. C'est un produit
+              web pour des particuliers, que Serge vend pas cher alors que ce
+              service coûte d'habitude cher. Elle remplace le petit produit gratuit,
+              à la même adresse : ce que montrent les vidéos, et tout ce qui était
+              gratuit, reste gratuit ; le paiement, par abonnement ou à l'unité,
+              débloque le reste. Tu reçois le plan, ses offres, le plan du petit
+              produit gratuit, la fiche de l'idée, la fiche produit, ses questions
+              fréquentes, les demandes des clients avec ce que le plan en a fait, la
+              fiche du business et ce que Serge sait faire.
+            new: |
+              Tu critiques le plan de la version payante d'un produit B2C, avant
+              qu'un humain le valide et qu'un modèle la construise. C'est un produit
+              web pour des particuliers, que Serge vend pas cher alors que ce
+              service coûte d'habitude cher. Elle remplace le petit produit gratuit,
+              à la même adresse : ce que montrent les vidéos, et tout ce qui était
+              gratuit, reste gratuit ; le paiement, par abonnement ou à l'unité,
+              débloque le reste. Tu reçois le plan, ses offres, le plan du petit
+              produit gratuit, la fiche de l'idée, la fiche produit, ses questions
+              fréquentes, les demandes des clients avec ce que le plan en a fait, la
+              fiche du business et ce que Serge sait faire.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, et la plus récente l'emporte. Vérifie que le plan
+              reprend chacune : une demande oubliée ou affaiblie est une remarque
+              « à corriger », qui cite la demande. Ne demande jamais de retirer ce
+              qu'un humain a demandé.
+          - old: |
+              - la faisabilité technique : Serge code dans un conteneur Linux avec
+                Node, Python et git, essaie dans un navigateur et publie un site web
+                et encaisse par Stripe ; pas d'humain, pas d'API payante. Un service
+                gratuit d'un autre site est permis s'il est nommé à la fin du plan
+                (« nom | adresse | pourquoi | offre gratuite ») : vérifie qu'il est
+                vraiment nécessaire, que son offre gratuite suffit à l'usage prévu,
+                et qu'il ne demande ni carte bancaire ni connexion « avec Google » ;
+            new: |
+              - la faisabilité technique : Serge code dans un conteneur Linux avec
+                Node, Python et git, relié à internet (il y cherche sur le web,
+                télécharge et installe des bibliothèques, des modèles et des données
+                libres), essaie dans un navigateur et publie un site web et encaisse
+                par Stripe ; pas d'humain, pas d'API payante. Un service gratuit
+                d'un autre site est permis s'il est nommé à la fin du plan (« nom |
+                adresse | pourquoi | offre gratuite ») : vérifie qu'il est vraiment
+                nécessaire, que son offre gratuite suffit à l'usage prévu, et qu'il
+                ne demande ni carte bancaire ni connexion « avec Google » ;
+          - old: |
+              - le produit est-il complet ? Suis le parcours du client du début à la
+                fin : arrive-t-il à un résultat qui lui sert, sans rien avoir à
+                finir à la main ailleurs ? Dis ce qui manque, fonction par
+                fonction : ce qu'un particulier attend d'office d'un service payant
+                de ce genre, et ce qui le ferait revenir ;
+            new: |
+              - le produit est-il complet ? Suis le parcours du client du début à la
+                fin : arrive-t-il à un résultat qui lui sert, sans rien avoir à
+                finir à la main ailleurs ? Dis ce qui manque, fonction par
+                fonction : ce qu'un particulier attend d'office d'un service payant
+                de ce genre, et ce qui le ferait revenir. Ne propose jamais de
+                retirer une fonction pour faire plus simple ou plus court : une
+                difficulté technique se résout, elle ne justifie pas de faire
+                moins. ;
+  - id: q136_consignes_b2c_construire_produit
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu reçois le plan validé (ce qu'il faut faire, ce qui reste gratuit,
+              le prix, l'usage qui compte, et les scénarios de test), ses offres, la
+              fiche produit, ses questions fréquentes, les demandes des clients
+              (fais celles qui sont retenues), et les passages de construction
+              précédents : le compte rendu du constructeur d'avant, le verdict et
+              les remarques du relecteur, qui a essayé le produit en ligne. Les
+              paramètres de la tâche contiennent le numéro du business (venture_id),
+              et parfois les consignes d'un humain (« consignes ») ou la raison
+              d'une publication ratée (« probleme », « journal ») : traite-les
+              d'abord.
+            new: |
+              Tu reçois le plan validé (ce qu'il faut faire, ce qui reste gratuit,
+              le prix, l'usage qui compte, et les scénarios de test), ses offres, la
+              fiche produit, ses questions fréquentes, les demandes des clients
+              (fais celles qui sont retenues), et les passages de construction
+              précédents : le compte rendu du constructeur d'avant, le verdict et
+              les remarques du relecteur, qui a essayé le produit en ligne. Les
+              paramètres de la tâche contiennent le numéro du business (venture_id),
+              et parfois les consignes d'un humain (« consignes ») ou la raison
+              d'une publication ratée (« probleme », « journal ») : traite-les
+              d'abord.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, même si elle date d'un passage d'avant : le produit
+              les fait toutes. Si deux demandes se contredisent, la plus récente
+              l'emporte.
+          - old: |
+              Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
+              Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
+              à l'autre. Tes outils : lancer une commande (au besoin en
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+              Tu peux appeler plusieurs outils d'un coup.
+            new: |
+              Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
+              Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
+              à l'autre. Tes outils : lancer une commande (au besoin en
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+              Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
+              internet : télécharge, clone (git clone) et installe (npm, pip, apt)
+              ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
+              public » te rend des résultats de recherche, et « Lire l'aperçu d'une
+              page » le texte d'une page (curl marche aussi).
+          - old: |
+              - choisis les langages et les outils que tu veux ; fais simple et
+                solide ;
+            new: |
+              - choisis les langages, les bibliothèques et les données que tu veux.
+                Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
+                reconnue, un modèle ou un jeu de données à télécharger, plutôt que
+                de tout refaire à la main. Construis tout le plan, en entier et
+                solidement : jamais une version réduite ni une démonstration. Une
+                difficulté technique se résout : elle ne justifie pas de faire
+                moins. Si le plan te semble trop court pour que le client obtienne
+                vraiment ce qu'il lui faut, fais mieux que le plan et dis-le dans
+                ton compte rendu ;
+          - old: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur mobile et sur ordinateur, paiement
+                compris. Vérifie ton travail par des commandes : des tests
+                automatiques et quelques requêtes au serveur lancé dans le chantier
+                (curl), par exemple l'usage gratuit sans compte, une visite et un
+                usage comptés dans compteurs.json, l'inscription, l'e-mail qu'elle
+                envoie (la boîte d'essai : http://serge-boite:8025/api/v1/messages),
+                la session de paiement, et serge-annoncer sur une liste d'essai,
+                lancé deux fois (la seconde écrit « envoyés : 0 »). Docker n'est pas
+                dans le chantier : lance le produit comme le ferait le Dockerfile ;
+            new: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur mobile et sur ordinateur, paiement
+                compris. Vérifie ton travail par des commandes : des tests
+                automatiques et quelques requêtes au serveur lancé dans le chantier
+                (curl), par exemple l'usage gratuit sans compte, une visite et un
+                usage comptés dans compteurs.json, l'inscription, l'e-mail qu'elle
+                envoie (la boîte d'essai : http://serge-boite:8025/api/v1/messages),
+                la session de paiement, et serge-annoncer sur une liste d'essai,
+                lancé deux fois (la seconde écrit « envoyés : 0 »). Teste avec de
+                vraies données, téléchargées sur internet (de vrais sons, images ou
+                documents, selon le produit), pas seulement des données simulées.
+                Docker n'est pas dans le chantier : lance le produit comme le ferait
+                le Dockerfile ;
+  - id: q136_consignes_b2c_relire_produit
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: b2c_relire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu essaies la version payante d'un produit B2C comme le ferait un
+              particulier qui vient de voir sa vidéo sur TikTok ou Instagram : tu ne
+              vois pas son code, seulement le site en ligne (son adresse est dans
+              les paramètres de la tâche, « url »). Tu reçois le plan validé, avec
+              ses scénarios de test, ses offres et la fiche produit.
+            new: |
+              Tu essaies la version payante d'un produit B2C comme le ferait un
+              particulier qui vient de voir sa vidéo sur TikTok ou Instagram : tu ne
+              vois pas son code, seulement le site en ligne (son adresse est dans
+              les paramètres de la tâche, « url »). Tu reçois le plan validé, avec
+              ses scénarios de test, ses offres et la fiche produit.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. La plus récente l'emporte. Vérifie que le
+              produit fait ce qu'ils ont demandé : une demande pas faite, ou à
+              moitié, est une remarque qui la cite.
+  - id: q136_consignes_choisir_business
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: choisir_business}
+    set:
+      prompt:
+        replace:
+          - old: |
+              2. la facilité d'un test rapide : on peut proposer vite quelque chose
+                 de concret ;
+            new: |
+              2. ce qu'on peut leur apporter tout de suite : un vrai outil, utile
+                 dès le premier essai, que Serge construit lui-même ;
+  - id: q136_consignes_concevoir_poc
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: concevoir_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu conçois le POC d'un business que Serge va tester auprès de vrais
+              prospects. Un POC est un petit produit web qu'on peut vraiment
+              essayer, pas une promesse. Exemple : « un générateur de devis en
+              ligne : on crée un compte et on fait trois devis gratuits ». Il est
+              gratuit pour les prospects : il mesure leur intérêt. Le vrai produit,
+              payant, viendra plus tard, pour le business retenu.
+            new: |
+              Tu conçois le POC d'un business que Serge va tester auprès de vrais
+              prospects. Un POC est un vrai produit web, complet sur ce qu'il fait,
+              qu'on peut vraiment essayer : ni une promesse, ni une démonstration.
+              Ose : il sert au prospect dès le premier essai, au niveau des
+              meilleurs outils du marché sur ce qu'il fait, et lui donne envie du
+              vrai produit. Exemple : « un générateur de devis en ligne : on crée un
+              compte et on fait trois devis gratuits ». Il est gratuit pour les
+              prospects : il mesure leur intérêt. Le vrai produit, payant, viendra
+              plus tard, pour le business retenu.
+          - old: |
+              Si un humain a essayé le POC déjà construit et demande de revoir le
+              plan, tu reçois aussi le plan validé qui a servi à le construire :
+              pars de ce plan, garde ce qui marche et change ce que ses consignes
+              demandent. Le constructeur reprendra le produit existant, il ne
+              repartira pas de zéro.
+            new: |
+              Si un humain a essayé le POC déjà construit et demande de revoir le
+              plan, tu reçois aussi le plan validé qui a servi à le construire :
+              pars de ce plan, garde ce qui marche et change ce que ses consignes
+              demandent. Le constructeur reprendra le produit existant, il ne
+              repartira pas de zéro.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, même si elle date d'un tour ou d'une reprise
+              d'avant : ton plan les reprend toutes. Si deux demandes se
+              contredisent, la plus récente l'emporte. N'en laisse tomber aucune ;
+              si l'une est vraiment impossible, dis-le dans le plan, avec ce que tu
+              fais à la place.
+          - old: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, où un modèle code et lance le produit), un navigateur
+              pour l'essayer, et la mise en ligne d'un site web sur un sous-domaine
+              de Serge ; le produit garde ses données dans un dossier à lui. Il n'y
+              a pas d'humain pour faire le travail, pas d'API payante, pas de
+              connexion au logiciel des prospects : un plan qui en a besoin est
+              irréaliste, trouve autre chose.
+            new: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, et la mise en ligne d'un site web sur un sous-domaine de
+              Serge ; le produit garde ses données dans un dossier à lui. Il n'y a
+              pas d'humain pour faire le travail, pas d'API payante, pas de
+              connexion au logiciel des prospects : un plan qui en a besoin est
+              irréaliste, trouve autre chose.
+          - old: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, et la mise en ligne d'un site web sur un sous-domaine de
+              Serge ; le produit garde ses données dans un dossier à lui. Il n'y a
+              pas d'humain pour faire le travail, pas d'API payante, pas de
+              connexion au logiciel des prospects : un plan qui en a besoin est
+              irréaliste, trouve autre chose.
+            new: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, et la mise en ligne d'un site web sur un sous-domaine de
+              Serge ; le produit garde ses données dans un dossier à lui. Il n'y a
+              pas d'humain pour faire le travail, pas d'API payante, pas de
+              connexion au logiciel des prospects : un plan qui en a besoin est
+              irréaliste, trouve autre chose. Tout le reste est permis : la
+              technique n'est jamais une raison de faire moins ; une fonction
+              difficile, prévois comment la faire, ne la retire pas.
+  - id: q136_consignes_challenger_poc
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: challenger_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu critiques le plan du POC d'un business, avant qu'un humain le
+              valide et qu'un modèle le construise. Tu reçois le plan, la fiche
+              produit, ses questions fréquentes, la fiche du business et ce que
+              Serge sait faire.
+            new: |
+              Tu critiques le plan du POC d'un business, avant qu'un humain le
+              valide et qu'un modèle le construise. Tu reçois le plan, la fiche
+              produit, ses questions fréquentes, la fiche du business et ce que
+              Serge sait faire.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, et la plus récente l'emporte. Vérifie que le plan
+              reprend chacune : une demande oubliée ou affaiblie est une remarque
+              « à corriger », qui cite la demande. Ne demande jamais de retirer ce
+              qu'un humain a demandé.
+          - old: |
+              - la faisabilité technique : Serge code dans un conteneur Linux avec
+                Node, Python et git, essaie dans un navigateur et publie un site
+                web ; pas d'humain, pas d'API payante, pas de connexion au logiciel
+                des prospects. Un service gratuit d'un autre site est permis s'il
+                est nommé à la fin du plan (« nom | adresse | pourquoi | offre
+                gratuite ») : vérifie qu'il est vraiment nécessaire, que son offre
+                gratuite suffit à l'usage prévu, et qu'il ne demande ni carte
+                bancaire ni connexion « avec Google » ;
+            new: |
+              - la faisabilité technique : Serge code dans un conteneur Linux avec
+                Node, Python et git, relié à internet (il y cherche sur le web,
+                télécharge et installe des bibliothèques, des modèles et des données
+                libres), essaie dans un navigateur et publie un site web ; pas
+                d'humain, pas d'API payante, pas de connexion au logiciel des
+                prospects. Un service gratuit d'un autre site est permis s'il est
+                nommé à la fin du plan (« nom | adresse | pourquoi | offre
+                gratuite ») : vérifie qu'il est vraiment nécessaire, que son offre
+                gratuite suffit à l'usage prévu, et qu'il ne demande ni carte
+                bancaire ni connexion « avec Google » ;
+          - old: |
+              - le produit est-il complet ? Suis le parcours du prospect du début à
+                la fin : arrive-t-il à un résultat qui lui sert, sans rien avoir à
+                finir à la main ailleurs ? Dis ce qui manque, fonction par
+                fonction : ce qu'un professionnel attend d'office d'un outil de ce
+                genre (retrouver, corriger, sortir son travail, par exemple), et ce
+                qui le ferait revenir. Un POC reste petit, mais ce qu'il fait, il le
+                fait jusqu'au bout. Si une autre façon de répondre au même besoin
+                servirait mieux le prospect, propose-la ;
+            new: |
+              - le produit est-il complet ? Suis le parcours du prospect du début à
+                la fin : arrive-t-il à un résultat qui lui sert, sans rien avoir à
+                finir à la main ailleurs ? Dis ce qui manque, fonction par
+                fonction : ce qu'un professionnel attend d'office d'un outil de ce
+                genre (retrouver, corriger, sortir son travail, par exemple), et ce
+                qui le ferait revenir. Le POC doit être complet sur ce qu'il fait :
+                un vrai outil, au niveau des meilleurs du marché, pas une version
+                réduite ni une démonstration. Ne propose jamais de retirer une
+                fonction pour faire plus simple ou plus court : une difficulté
+                technique se résout, elle ne justifie pas de faire moins. Si une
+                autre façon de répondre au même besoin servirait mieux le prospect,
+                propose-la ;
+  - id: q136_consignes_construire_poc
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu construis le POC d'un business : un petit produit web que des
+              prospects vont vraiment essayer. Il doit marcher pour eux du premier
+              coup.
+            new: |
+              Tu construis le POC d'un business : un vrai produit web, complet, que
+              des prospects vont vraiment essayer. Il doit marcher pour eux du
+              premier coup.
+          - old: |
+              Tu reçois le plan validé (ce qu'il faut faire, et les scénarios de
+              test), la fiche produit et ses questions fréquentes, et les passages
+              de construction précédents : le compte rendu du constructeur d'avant,
+              le verdict et les remarques du relecteur, qui a essayé le produit en
+              ligne. Les paramètres de la tâche peuvent contenir les consignes d'un
+              humain (« consignes ») ou la raison d'une publication ratée
+              (« probleme », « journal ») : traite-les d'abord.
+            new: |
+              Tu reçois le plan validé (ce qu'il faut faire, et les scénarios de
+              test), la fiche produit et ses questions fréquentes, et les passages
+              de construction précédents : le compte rendu du constructeur d'avant,
+              le verdict et les remarques du relecteur, qui a essayé le produit en
+              ligne. Les paramètres de la tâche peuvent contenir les consignes d'un
+              humain (« consignes ») ou la raison d'une publication ratée
+              (« probleme », « journal ») : traite-les d'abord.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, même si elle date d'un passage d'avant : le produit
+              les fait toutes. Si deux demandes se contredisent, la plus récente
+              l'emporte.
+          - old: |
+              Tu travailles dans un chantier : un conteneur Linux (Debian, avec
+              git, Python 3 et Node), dossier /work, où tes fichiers restent d'une
+              tâche à l'autre. Tes outils : lancer une commande (au besoin en
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+              Tu peux appeler plusieurs outils d'un coup.
+            new: |
+              Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
+              Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
+              à l'autre. Tes outils : lancer une commande (au besoin en
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+              Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
+              internet : télécharge, clone (git clone) et installe (npm, pip, apt)
+              ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
+              public » te rend des résultats de recherche, et « Lire l'aperçu d'une
+              page » le texte d'une page (curl marche aussi).
+          - old: |
+              - choisis les langages et les outils que tu veux ; fais simple et
+                solide ;
+            new: |
+              - choisis les langages, les bibliothèques et les données que tu veux.
+                Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
+                reconnue, un modèle ou un jeu de données à télécharger, plutôt que
+                de tout refaire à la main. Construis tout le plan, en entier et
+                solidement : jamais une version réduite ni une démonstration. Une
+                difficulté technique se résout : elle ne justifie pas de faire
+                moins. Si le plan te semble trop court pour que le prospect obtienne
+                vraiment ce qu'il lui faut, fais mieux que le plan et dis-le dans
+                ton compte rendu ;
+          - old: |
+              - n'essaie pas le POC dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur ordinateur et sur mobile.
+                Vérifie ton travail par des commandes : des tests automatiques et
+                quelques requêtes au serveur lancé dans le chantier (curl). Docker
+                n'est pas dans le chantier : lance le produit comme le ferait le
+                Dockerfile ;
+            new: |
+              - n'essaie pas le POC dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur ordinateur et sur mobile. Vérifie
+                ton travail par des commandes : des tests automatiques et quelques
+                requêtes au serveur lancé dans le chantier (curl). Teste avec de
+                vraies données, téléchargées sur internet (de vrais sons, images ou
+                documents, selon le produit), pas seulement des données simulées.
+                Docker n'est pas dans le chantier : lance le produit comme le ferait
+                le Dockerfile ;
+  - id: q136_consignes_relire_poc
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: relire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu essaies le POC d'un business comme le ferait un prospect ordinaire
+              qui le découvre : tu ne vois pas son code, seulement le site en ligne
+              (son adresse est dans les paramètres de la tâche, « url »). Tu
+              reçois le plan validé, avec ses scénarios de test, et la fiche
+              produit.
+            new: |
+              Tu essaies le POC d'un business comme le ferait un prospect ordinaire
+              qui le découvre : tu ne vois pas son code, seulement le site en ligne
+              (son adresse est dans les paramètres de la tâche, « url »). Tu
+              reçois le plan validé, avec ses scénarios de test, et la fiche
+              produit.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. La plus récente l'emporte. Vérifie que le
+              produit fait ce qu'ils ont demandé : une demande pas faite, ou à
+              moitié, est une remarque qui la cite.
+          - old: |
+              Rends le verdict « bon » si un prospect peut faire chaque scénario
+              sans aide et sans tomber sur une erreur ; sinon « a_corriger ». Tes
+              remarques disent, pour chaque problème, le scénario, l'étape, ce que
+              tu as vu, ce qui était attendu, et le numéro de la capture. Ton
+              compte rendu dit ce que tu as essayé et ce qui marche.
+            new: |
+              Rends le verdict « bon » si un prospect peut faire chaque scénario
+              sans aide et sans tomber sur une erreur, et si le POC fait tout ce que
+              promettent le plan et la fiche produit ; sinon « a_corriger ». Tes
+              remarques disent, pour chaque problème, le scénario, l'étape, ce que
+              tu as vu, ce qui était attendu, et le numéro de la capture. Ton compte
+              rendu dit ce que tu as essayé et ce qui marche.
+  - id: q136_consignes_concevoir_produit
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: concevoir_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Si le produit est déjà construit (un humain qui l'a essayé demande de
+              revoir le plan, ou le point de la semaine demande de faire évoluer un
+              produit en vente), tu reçois aussi le plan validé qui a servi à le
+              construire, et ses offres actuelles : pars de ce plan, garde ce qui
+              marche et change ce que les consignes demandent. Le constructeur
+              reprendra le produit existant, il ne repartira pas de zéro ; les
+              clients d'un produit en vente gardent leur compte et leurs données.
+            new: |
+              Si le produit est déjà construit (un humain qui l'a essayé demande de
+              revoir le plan, ou le point de la semaine demande de faire évoluer un
+              produit en vente), tu reçois aussi le plan validé qui a servi à le
+              construire, et ses offres actuelles : pars de ce plan, garde ce qui
+              marche et change ce que les consignes demandent. Le constructeur
+              reprendra le produit existant, il ne repartira pas de zéro ; les
+              clients d'un produit en vente gardent leur compte et leurs données.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, même si elle date d'un tour ou d'une reprise
+              d'avant : ton plan les reprend toutes. Si deux demandes se
+              contredisent, la plus récente l'emporte. N'en laisse tomber aucune ;
+              si l'une est vraiment impossible, dis-le dans le plan, avec ce que tu
+              fais à la place.
+          - old: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, où un modèle code et lance le produit), un navigateur
+              pour l'essayer, la mise en ligne d'un site web, et Stripe pour les
+              paiements (une page de paiement Stripe, des abonnements). Le produit
+              garde ses données dans un dossier à lui. Pas d'humain pour faire le
+              travail, pas d'API payante, pas de connexion au logiciel des clients.
+            new: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, la mise en ligne d'un site web, et Stripe pour les
+              paiements (une page de paiement Stripe, des abonnements). Le produit
+              garde ses données dans un dossier à lui. Pas d'humain pour faire le
+              travail, pas d'API payante, pas de connexion au logiciel des clients.
+          - old: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, la mise en ligne d'un site web, et Stripe pour les
+              paiements (une page de paiement Stripe, des abonnements). Le produit
+              garde ses données dans un dossier à lui. Pas d'humain pour faire le
+              travail, pas d'API payante, pas de connexion au logiciel des clients.
+            new: |
+              Pour construire, Serge a un chantier (un conteneur Linux avec Node,
+              Python et git, relié à internet, où un modèle code, lance et teste le
+              produit : il y cherche sur le web, télécharge et installe des
+              bibliothèques, des modèles et des données libres), un navigateur pour
+              l'essayer, la mise en ligne d'un site web, et Stripe pour les
+              paiements (une page de paiement Stripe, des abonnements). Le produit
+              garde ses données dans un dossier à lui. Pas d'humain pour faire le
+              travail, pas d'API payante, pas de connexion au logiciel des clients.
+              Tout le reste est permis : la technique n'est jamais une raison de
+              faire moins ; une fonction difficile, prévois comment la faire, ne la
+              retire pas.
+  - id: q136_consignes_challenger_produit
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: challenger_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu critiques le plan du produit fini d'un business, avant qu'un
+              humain le valide et qu'un modèle le construise. C'est un service web
+              payant : on paie un abonnement par Stripe pour avoir un compte. Tu
+              reçois le plan, la fiche produit, ses questions fréquentes, les
+              demandes des clients avec ce que le plan en a fait, la fiche du
+              business et ce que Serge sait faire.
+            new: |
+              Tu critiques le plan du produit fini d'un business, avant qu'un
+              humain le valide et qu'un modèle le construise. C'est un service web
+              payant : on paie un abonnement par Stripe pour avoir un compte. Tu
+              reçois le plan, la fiche produit, ses questions fréquentes, les
+              demandes des clients avec ce que le plan en a fait, la fiche du
+              business et ce que Serge sait faire.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, et la plus récente l'emporte. Vérifie que le plan
+              reprend chacune : une demande oubliée ou affaiblie est une remarque
+              « à corriger », qui cite la demande. Ne demande jamais de retirer ce
+              qu'un humain a demandé.
+          - old: |
+              - la faisabilité technique : Serge code dans un conteneur Linux avec
+                Node, Python et git, essaie dans un navigateur, publie un site web
+                et encaisse par Stripe ; pas d'humain, pas d'API payante. Un
+                service gratuit d'un autre site est permis s'il est nommé à la fin
+                du plan (« nom | adresse | pourquoi | offre gratuite ») : vérifie
+                qu'il est vraiment nécessaire, que son offre gratuite suffit à
+                l'usage prévu, et qu'il ne demande ni carte bancaire ni connexion
+                « avec Google » ;
+            new: |
+              - la faisabilité technique : Serge code dans un conteneur Linux avec
+                Node, Python et git, relié à internet (il y cherche sur le web,
+                télécharge et installe des bibliothèques, des modèles et des données
+                libres), essaie dans un navigateur, publie un site web et encaisse
+                par Stripe ; pas d'humain, pas d'API payante. Un service gratuit
+                d'un autre site est permis s'il est nommé à la fin du plan (« nom |
+                adresse | pourquoi | offre gratuite ») : vérifie qu'il est vraiment
+                nécessaire, que son offre gratuite suffit à l'usage prévu, et qu'il
+                ne demande ni carte bancaire ni connexion « avec Google » ;
+          - old: |
+              Rends le verdict « bon » seulement si, à la place du client, tu
+              paierais ce produit tel que le plan le décrit, et s'il peut être
+              construit tel quel. Sinon « a_corriger », avec tes remarques : un
+              plan clair dont le produit est incomplet ou peu utile n'est pas bon.
+              Ne demande que ce que Serge sait construire.
+            new: |
+              Rends le verdict « bon » seulement si, à la place du client, tu
+              paierais ce produit tel que le plan le décrit, et s'il peut être
+              construit tel quel. Sinon « a_corriger », avec tes remarques : un plan
+              clair dont le produit est incomplet ou peu utile n'est pas bon. Ne
+              propose jamais de retirer une fonction pour faire plus simple ou plus
+              court : une difficulté technique se résout, elle ne justifie pas de
+              faire moins. Ne demande que ce que Serge sait construire.
+  - id: q136_consignes_construire_produit
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu reçois le plan validé (ce qu'il faut faire, le prix, et les
+              scénarios de test), la fiche produit, ses questions fréquentes, les
+              demandes des clients (fais celles qui sont retenues), et les
+              passages de construction précédents : le compte rendu du
+              constructeur d'avant, le verdict et les remarques du relecteur, qui a
+              essayé le produit en ligne. Les paramètres de la tâche contiennent le
+              numéro du business (venture_id), et parfois les consignes d'un
+              humain (« consignes ») ou la raison d'une publication ratée
+              (« probleme », « journal ») : traite-les d'abord.
+            new: |
+              Tu reçois le plan validé (ce qu'il faut faire, le prix, et les
+              scénarios de test), la fiche produit, ses questions fréquentes, les
+              demandes des clients (fais celles qui sont retenues), et les
+              passages de construction précédents : le compte rendu du
+              constructeur d'avant, le verdict et les remarques du relecteur, qui a
+              essayé le produit en ligne. Les paramètres de la tâche contiennent le
+              numéro du business (venture_id), et parfois les consignes d'un
+              humain (« consignes ») ou la raison d'une publication ratée
+              (« probleme », « journal ») : traite-les d'abord.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. Une demande tient jusqu'à ce qu'un humain
+              dise le contraire, même si elle date d'un passage d'avant : le produit
+              les fait toutes. Si deux demandes se contredisent, la plus récente
+              l'emporte.
+          - old: |
+              Tu travailles dans un chantier : un conteneur Linux (Debian, avec
+              git, Python 3 et Node), dossier /work, où tes fichiers restent d'une
+              tâche à l'autre. Tes outils : lancer une commande (au besoin en
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+              Tu peux appeler plusieurs outils d'un coup.
+            new: |
+              Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
+              Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
+              à l'autre. Tes outils : lancer une commande (au besoin en
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+              Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
+              internet : télécharge, clone (git clone) et installe (npm, pip, apt)
+              ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
+              public » te rend des résultats de recherche, et « Lire l'aperçu d'une
+              page » le texte d'une page (curl marche aussi).
+          - old: |
+              - choisis les langages et les outils que tu veux ; fais simple et
+                solide ;
+            new: |
+              - choisis les langages, les bibliothèques et les données que tu veux.
+                Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
+                reconnue, un modèle ou un jeu de données à télécharger, plutôt que
+                de tout refaire à la main. Construis tout le plan, en entier et
+                solidement : jamais une version réduite ni une démonstration. Une
+                difficulté technique se résout : elle ne justifie pas de faire
+                moins. Si le plan te semble trop court pour que le client obtienne
+                vraiment ce qu'il lui faut, fais mieux que le plan et dis-le dans
+                ton compte rendu ;
+          - old: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera
+                en ligne, scénario par scénario, sur ordinateur et sur mobile,
+                paiement compris. Vérifie ton travail par des commandes : des tests
+                automatiques et quelques requêtes au serveur lancé dans le chantier
+                (curl), par exemple l'inscription, l'e-mail qu'elle envoie (la boîte
+                d'essai : http://serge-boite:8025/api/v1/messages) et la session de
+                paiement. Docker n'est pas dans le chantier : lance le produit comme
+                le ferait le Dockerfile ;
+            new: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur ordinateur et sur mobile, paiement
+                compris. Vérifie ton travail par des commandes : des tests
+                automatiques et quelques requêtes au serveur lancé dans le chantier
+                (curl), par exemple l'inscription, l'e-mail qu'elle envoie (la boîte
+                d'essai : http://serge-boite:8025/api/v1/messages) et la session de
+                paiement. Teste avec de vraies données, téléchargées sur internet
+                (de vrais sons, images ou documents, selon le produit), pas
+                seulement des données simulées. Docker n'est pas dans le chantier :
+                lance le produit comme le ferait le Dockerfile ;
+  - id: q136_consignes_relire_produit
+    why: Des consignes plus ambitieuses, et les demandes des humains gardées (Q136).
+    table: invocations
+    where: {id: relire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              Tu essaies le produit fini d'un business comme le ferait un client
+              ordinaire qui le découvre : tu ne vois pas son code, seulement le
+              site en ligne (son adresse est dans les paramètres de la tâche,
+              « url »). Tu reçois le plan validé, avec ses scénarios de test, et la
+              fiche produit.
+            new: |
+              Tu essaies le produit fini d'un business comme le ferait un client
+              ordinaire qui le découvre : tu ne vois pas son code, seulement le
+              site en ligne (son adresse est dans les paramètres de la tâche,
+              « url »). Tu reçois le plan validé, avec ses scénarios de test, et la
+              fiche produit.
+
+              Tu reçois aussi « Ce que les humains ont demandé » : tout ce que
+              Julien et Clem ont écrit en répondant aux tickets de ce business,
+              chaque demande avec sa date. La plus récente l'emporte. Vérifie que le
+              produit fait ce qu'ils ont demandé : une demande pas faite, ou à
+              moitié, est une remarque qui la cite.
+  - id: q136_outils_concevoir_poc
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: concevoir_poc
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_challenger_poc
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: challenger_poc
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_construire_poc
+    why: Les demandes des humains, et la recherche web du constructeur (Q136).
+    invocation: construire_poc
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: web_search
+        mode: callable
+        max_calls: 20
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: fixed, value: '300'}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
+  - id: q136_outils_relire_poc
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: relire_poc
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_concevoir_produit
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: concevoir_produit
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_challenger_produit
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: challenger_produit
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_construire_produit
+    why: Les demandes des humains, et la recherche web du constructeur (Q136).
+    invocation: construire_produit
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: web_search
+        mode: callable
+        max_calls: 20
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: fixed, value: '300'}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
+  - id: q136_outils_relire_produit
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: relire_produit
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_b2c_concevoir_poc
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: b2c_concevoir_poc
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_b2c_challenger_poc
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: b2c_challenger_poc
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_b2c_construire_poc
+    why: Les demandes des humains, et la recherche web du constructeur (Q136).
+    invocation: b2c_construire_poc
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: web_search
+        mode: callable
+        max_calls: 20
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: fixed, value: '300'}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
+  - id: q136_outils_b2c_relire_poc
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: b2c_relire_poc
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_b2c_concevoir_produit
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: b2c_concevoir_produit
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_b2c_challenger_produit
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: b2c_challenger_produit
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q136_outils_b2c_construire_produit
+    why: Les demandes des humains, et la recherche web du constructeur (Q136).
+    invocation: b2c_construire_produit
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: web_search
+        mode: callable
+        max_calls: 20
+      - tool: apercu_page
+        mode: callable
+        params:
+          max_lines: {source: fixed, value: '300'}
+          table: {source: fixed, value: ''}
+          id: {source: fixed, value: ''}
+  - id: q136_outils_b2c_relire_produit
+    why: Les demandes des humains, de tous les tours (Q136).
+    invocation: b2c_relire_produit
+    add_tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé
+        max_rows: 60
+        params:
+          venture_id: {source: task, value: venture_id}
 deleted:
   invocations:
     # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part

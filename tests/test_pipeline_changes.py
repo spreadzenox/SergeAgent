@@ -1288,6 +1288,26 @@ class InstanceDuLot10Tests(unittest.TestCase):
         ]
         self.yaml = {i['id']: i for i in data['invocations']}
         c = self.conn
+        # Les consignes de Q136 reprennent des passages écrits par le lot 11 :
+        # on les défait d'abord, et le serveur les reçoit après le lot 11.
+        q136 = [
+            ch
+            for ch in data['changes']
+            if ch['id'].startswith('q136_consignes_')
+        ]
+        for change in reversed(q136):
+            inv = change['where']['id']
+            texte = c.execute(
+                'SELECT prompt FROM invocations WHERE id=?', (inv,)
+            ).fetchone()[0]
+            for pair in reversed(change['set']['prompt']['replace']):
+                texte = texte.replace(
+                    pair['new'].strip(), pair['old'].strip(), 1
+                )
+            c.execute(
+                'UPDATE invocations SET prompt=? WHERE id=?', (texte, inv)
+            )
+        c.execute("DELETE FROM pipeline_changes WHERE id LIKE 'q136_%'")
         for change in self.lot11:
             regles = change.get('set') or {}
             inv = (change.get('where') or {}).get('id')
