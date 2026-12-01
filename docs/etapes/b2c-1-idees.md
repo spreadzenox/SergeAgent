@@ -47,8 +47,8 @@ consignes. Elle n'est pas encore essayée sur le serveur.
    analyse de bail lancée ».
 5. **Choisir les idées B2C à tester** (niveau moyen) en prend au plus
    autant qu'il reste de places, d'après la force des preuves, ce qui se
-   montre en vidéo, un petit produit gratuit faisable vite, l'écart de
-   prix et la légalité ; puis le cycle est fermé.
+   montre en vidéo, un produit gratuit complet que Serge construit
+   lui-même (décision Q136), l'écart de prix et la légalité ; puis le cycle est fermé.
 
 Deux boutons de plus : « Abandonner le cycle B2C en cours » (page Écoute),
 et « Arrêter cette idée B2C », sur la fiche d'une idée : elle passe à

@@ -4,7 +4,8 @@ Identifiant : `conception_poc`.
 
 **Rôle.** Pour chaque business choisi à l'étape 1, écrire un plan de test
 complet, le faire critiquer, le faire valider par Julien, puis construire
-et mettre en ligne un petit livrable d'essai.
+et mettre en ligne un vrai produit d'essai, complet sur ce qu'il fait
+(décision Q136).
 
 **Entrée.** Un business au statut `POC_SELECTED`.
 
@@ -55,6 +56,12 @@ tickets sont dans `config/pipeline.yaml` et `config/ticket-types.yaml`.
    « Revoir le plan » renvoie à la conception avec les consignes, puis au
    critique et au ticket « Plan » (une fonctionnalité à changer, décision
    Q116) ; « Arrêter le business » l'arrête.
+
+Le concepteur, le critique, le constructeur et le relecteur reçoivent
+d'office « Ce que les humains ont demandé » : chaque réponse écrite aux
+tickets du business, de tous les tours et de toutes les reprises
+(décision Q136). Le constructeur cherche sur le web et teste avec de
+vraies données téléchargées.
 
 Un produit peut se brancher à un service gratuit d'un autre site, qui
 demande un compte et une clé (décision Q118) : le plan le nomme, le
