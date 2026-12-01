@@ -381,12 +381,14 @@ plafonds) puis compose. Le canal est branché quand le fichier d'instance a
   laisse la personne dire « allô » (3 secondes au plus, réglage
   `attente_allo_secondes`), puis se présente en une phrase courte, par
   exemple « Bonjour monsieur Durand, c'est Serge, l'assistant IA de Julien
-  Pesquet. Je vous dérange ? » (décision Q133). Avec xAI ou OpenAI, qui
-  n'écoutent pas pendant le bonjour, il parle le premier.
+  Pesquet. Vous avez une minute ? » (décisions Q133 et Q135). Avec xAI ou
+  OpenAI, qui n'écoutent pas pendant le bonjour, il parle le premier.
 - **Serge raccroche lui-même** (décision Q133) dans trois cas : il a
   appelé son outil « Raccrocher » (après l'au revoir, ou après un message
-  de deux phrases laissé sur un répondeur) et la ligne est coupée une fois
-  sa phrase dite ; plus personne n'a dit un mot depuis 25 secondes
+  de deux phrases laissé sur un répondeur) et la ligne est coupée quand
+  plus personne n'a dit un mot depuis 2 secondes
+  (`silence_au_revoir_secondes`, décision Q135) : il finit toujours sa
+  phrase ; plus personne n'a dit un mot depuis 25 secondes
   (`silence_max_secondes`) ; la durée maximale est atteinte.
 - **Couper la file « Appels »** dans Mission Control arrête les appels :
   l'agent vocal ne décroche plus, et Serge ne compose plus. Un appel

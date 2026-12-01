@@ -1169,12 +1169,100 @@ class AppelsQuiSePassentBienTests(unittest.TestCase):
         self.assertEqual(self._etat(conn), neuf)
         apres = dict((ligne[0], ligne[2]) for ligne in neuf)
         self.assertEqual(apres['outil'], 'callable')
-        self.assertIn('Je vous dérange ?', apres['texte'])
+        self.assertIn('Vous avez une minute ?', apres['texte'])
         self.assertIn('appelle « Raccrocher »', apres['parler_au_telephone'])
         self.assertIn('La question à poser en premier', apres['premier_appel'])
         self.assertIn(
             "n'en écris une que si la personne a\ndemandé à être rappelée",
             apres['traiter_reponse'],
+        )
+        # Une seconde fois ne change rien.
+        seed_pipeline(conn, data)
+        self.assertEqual(self._etat(conn), neuf)
+
+
+class ScriptDAppelCorrigeTests(unittest.TestCase):
+    """Le serveur du 1er décembre 2026 à 14 h : le script d'appel de Q133,
+    dont la question « je vous dérange ? » et la règle qui désinscrivait
+    une ligne restée muette. Il reçoit les corrections de la décision
+    Q135, sans rien d'autre de changé."""
+
+    REGLAGE = (
+        "invocation_id='parler_au_telephone'"
+        " AND name='silence_au_revoir_secondes'"
+    )
+
+    def _etat(self, conn: sqlite3.Connection) -> list[tuple]:
+        return [
+            tuple(row)
+            for row in conn.execute(
+                "SELECT 'texte', body FROM serge_texts"
+                " WHERE id='voice_opening_outbound'"
+                ' UNION ALL SELECT id, prompt FROM invocations WHERE id IN'
+                " ('parler_au_telephone', 'traiter_reponse')"
+                " UNION ALL SELECT 'reglage', value FROM invocation_settings"
+                f' WHERE {self.REGLAGE} ORDER BY 1'
+            )
+        ]
+
+    def test_il_recoit_le_script_corrige(self) -> None:
+        conn = sqlite3.connect(':memory:')
+        self.addCleanup(conn.close)
+        init_schema(conn)
+        data = read_yaml_file(config_dir() / 'pipeline.yaml')
+        changes = [c for c in data['changes'] if c['id'].startswith('q135_')]
+        self.assertEqual(len(changes), 3)
+        neuf = self._etat(conn)
+        # Le serveur d'avant : les passages de Q133, pas le réglage.
+        for change in changes:
+            table, cle = change['table'], change['where']['id']
+            for colonne, valeur in change['set'].items():
+                texte = conn.execute(
+                    f'SELECT {colonne} FROM {table} WHERE id=?', (cle,)
+                ).fetchone()[0]
+                for passage in valeur['replace']:
+                    self.assertEqual(texte.count(passage['new'].strip()), 1)
+                    texte = texte.replace(
+                        passage['new'].strip(), passage['old'].strip()
+                    )
+                conn.execute(
+                    f'UPDATE {table} SET {colonne}=? WHERE id=?', (texte, cle)
+                )
+        conn.execute(f'DELETE FROM invocation_settings WHERE {self.REGLAGE}')
+        conn.executemany(
+            'DELETE FROM pipeline_changes WHERE id=?',
+            [(c['id'],) for c in changes],
+        )
+        avant = dict(self._etat(conn))
+        self.assertNotIn('reglage', avant)
+        self.assertEqual(avant['texte'].count('je vous dérange ?'), 2)
+        self.assertIn('Je vous dérange ? »', avant['parler_au_telephone'])
+        self.assertIn(
+            '« absence » : un répondeur, ou personne au bout du fil ;',
+            avant['traiter_reponse'],
+        )
+        seed_pipeline(conn, data)
+        self.assertEqual(self._etat(conn), neuf)
+        apres = dict(neuf)
+        self.assertEqual(apres['reglage'], '2')
+        for texte in (apres['texte'], apres['parler_au_telephone']):
+            self.assertNotIn('dérange ?', texte)
+            self.assertIn('Vous avez une minute ?', texte)
+        self.assertIn(
+            'plus personne ne parlait est une absence',
+            apres['traiter_reponse'],
+        )
+        resultats = dict(
+            conn.execute(
+                "SELECT id, result FROM pipeline_changes WHERE id LIKE 'q135_%'"
+            ).fetchall()
+        )
+        self.assertEqual(
+            set(resultats.values()),
+            {
+                'body : 1 passage(s) remplacé(s)',
+                'prompt : 1 passage(s) remplacé(s)',
+            },
         )
         # Une seconde fois ne change rien.
         seed_pipeline(conn, data)

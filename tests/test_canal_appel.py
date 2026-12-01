@@ -85,6 +85,11 @@ VOIX = base64.b64encode(b'\x00\x40\x00\xc0' * 80).decode()
 MARDI_MIDI = '2026-09-08T10:30:00+00:00'
 DIMANCHE = '2026-09-06T10:30:00+00:00'
 SUITE = 'Voici la documentation promise.'
+# Serge demande à raccrocher, comme Phonic le transmet au pont.
+RACCROCHER = (
+    'tool',
+    {'call_id': 'o1', 'name': 'raccrocher_appel', 'arguments': '{}'},
+)
 
 
 def _asterisk(direction: str, phone: str) -> tuple[bytes, Path]:
@@ -604,19 +609,30 @@ class PompeTests(_Appel):
     def _decroche(
         self, session: mock.Mock, raccroche: Any = None, max_s: float = 8
     ) -> tuple[mock.Mock, float]:
-        """Marc décroche l'appel de Serge. Il raccroche quand ``raccroche``
-        devient vrai ; sans lui, c'est Serge qui met fin à l'appel. Rend
-        l'ouverture de la session et la durée de l'appel."""
+        """Marc décroche l'appel de Serge et écoute. Il raccroche quand
+        ``raccroche`` devient vrai ; sans lui, c'est Serge qui met fin à
+        l'appel. Rend l'ouverture de la session et la durée de l'appel."""
         gauche, droite = socket.socketpair()
 
         def marc() -> None:
             droite.sendall(encode('uuid', _uuid('outbound', MARC)))
-            if raccroche is None:
-                return
+            droite.settimeout(0.02)
             fin = time.monotonic() + 5
-            while not raccroche() and time.monotonic() < fin:
-                time.sleep(0.02)
-            droite.sendall(encode('hangup'))
+            while True:
+                # Le téléphone lit le son de Serge : sans lecture, la ligne
+                # se remplit et plus rien n'est joué.
+                try:
+                    if not droite.recv(4096):
+                        return
+                except TimeoutError:
+                    pass
+                except OSError:
+                    return
+                if raccroche is not None and (
+                    raccroche() or time.monotonic() >= fin
+                ):
+                    droite.sendall(encode('hangup'))
+                    return
 
         threading.Thread(target=marc, daemon=True).start()
         debut = time.monotonic()
@@ -692,8 +708,13 @@ class PompeTests(_Appel):
     ) -> None:
         """Appels du 1er décembre 2026 : sur un répondeur, Serge restait en
         ligne jusqu'à la durée maximale (3 minutes). Son outil
-        « Raccrocher » coupe la ligne une fois sa phrase dite."""
+        « Raccrocher » coupe la ligne une fois son message dit. Phonic
+        demande l'outil au début du message : la ligne était coupée huit
+        secondes après, au milieu d'une phrase (« vous pouvez me rappeler
+        à… »). Elle l'est maintenant quand plus personne n'a dit un mot
+        depuis « silence_au_revoir_secondes » (décision Q135)."""
         self._compose()
+        self._regler('silence_au_revoir_secondes', 1)
         session = self._session(
             [
                 [
@@ -702,23 +723,17 @@ class PompeTests(_Appel):
                         'Messagerie Orange, bonjour. Laissez votre message.',
                     )
                 ],
+                [RACCROCHER],
+                # Le message dure une seconde et demie après la demande.
+                *[[('transcript_delta', 'mot '), ('audio', VOIX)]] * 30,
                 [
                     ('transcript', 'Bonjour, c’est Serge. Rappelez-moi.'),
                     ('done', {}),
                 ],
-                [
-                    (
-                        'tool',
-                        {
-                            'call_id': 'o1',
-                            'name': 'raccrocher_appel',
-                            'arguments': '{}',
-                        },
-                    )
-                ],
             ]
         )
         _ouvre, duree = self._decroche(session)
+        self.assertGreater(duree, 2.4)
         self.assertLess(duree, 5)
         self.assertEqual(
             json.loads(session.send_tool_output.call_args[0][1]), {'ok': True}
@@ -738,17 +753,63 @@ class PompeTests(_Appel):
             ).fetchone()[0]
         self.assertIn('Serge a raccroché', texte)
 
+    def test_serge_dit_au_revoir_apres_avoir_demande_a_raccrocher(
+        self,
+    ) -> None:
+        """La demande de raccrocher peut arriver avant l'au revoir, après
+        un temps de réflexion du modèle : la ligne n'est coupée qu'une fois
+        l'au revoir dit."""
+        self._compose()
+        self._regler('silence_au_revoir_secondes', 1)
+        session = self._session(
+            [
+                [('heard', 'Non merci.')],
+                *[[]] * 25,
+                [RACCROCHER],
+                *[[]] * 5,
+                *[[('transcript_delta', 'mot '), ('audio', VOIX)]] * 5,
+                [('transcript', 'Très bien, bonne journée.'), ('done', {})],
+            ]
+        )
+        self._decroche(session)
+        self.assertRegex(
+            self._fil(),
+            r'^Contact : Non merci\.\nSerge : Très bien, bonne journée\.\n'
+            r"\(Fin de l'appel après \d+ secondes : Serge a raccroché\.\)$",
+        )
+
     def test_quand_plus_personne_ne_parle_serge_raccroche(self) -> None:
+        """Appels du 1er décembre 2026 : trois lignes restées muettes après
+        la présentation de Serge ont fait désinscrire la personne, alors
+        que rien ne dit qu'elle l'a entendu. C'est une absence : elle reste
+        dans la prospection (décision Q135)."""
         self._compose()
         self._regler('silence_max_secondes', 1)
         session = self._session(
-            [[('transcript', 'Vous êtes là ?'), ('done', {})]]
+            [[('transcript', 'Vous avez une minute ?'), ('done', {})]]
         )
         _ouvre, duree = self._decroche(session)
         self.assertLess(duree, 4)
         self.assertRegex(
             self._fil(), r'plus personne ne parlait, Serge a raccroché\.\)$'
         )
+        consigne = self._un(
+            "SELECT prompt FROM invocations WHERE id='traiter_reponse'"
+        )[0]
+        self.assertIn(
+            'Un appel\n  fini parce que plus personne ne parlait est une'
+            ' absence',
+            consigne,
+        )
+        self.assertIn("c'est elle qui a raccroché", consigne)
+        self.modele.reponse = {'reaction': 'absence', 'reply': ''}
+        self._vider()
+        self.assertEqual(
+            self._un("SELECT funnel_state FROM contacts WHERE id='c1'"),
+            ('CONTACTING',),
+        )
+        self.assertEqual(self._un('SELECT COUNT(*) FROM blocklist'), (0,))
+        self.assertEqual((self.composes, self.mails), ([], []))
 
     def test_serge_laisse_dire_allo_avant_de_parler(self) -> None:
         """Serge parlait dès le décroché, par-dessus le « allô » de la
@@ -763,7 +824,7 @@ class PompeTests(_Appel):
         )
         self.assertGreater(duree, 1)
         debut = session.inject_text.call_args[0][0]
-        self.assertIn('Je vous dérange ?', debut)
+        self.assertIn('Vous avez une minute ?', debut)
         self.assertIn('assistant IA', debut)
         # Ce texte est aussi dans ses instructions : il sait quoi répondre
         # à la personne qui parle la première.
@@ -816,7 +877,9 @@ class PompeTests(_Appel):
         self.assertIn('Présenter les devis dictés', consigne)
         # Un fournisseur qui n'écoute pas pendant le bonjour (xAI, OpenAI) :
         # Serge parle le premier, sans attendre.
-        self.assertIn('Je vous dérange ?', session.inject_text.call_args[0][0])
+        self.assertIn(
+            'Vous avez une minute ?', session.inject_text.call_args[0][0]
+        )
         sortie = session.send_tool_output.call_args[0]
         self.assertEqual(
             (sortie[0], json.loads(sortie[1])['ok']), ('o1', True)

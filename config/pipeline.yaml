@@ -397,13 +397,13 @@ serge_texts:
       courte : bonjour, son nom (« monsieur » ou « madame » et son nom de
       famille ; dans le doute, son prénom et son nom ; jamais son prénom
       seul), ton prénom, que tu es un assistant IA, et que tu appelles pour
-      Julien Pesquet. Finis par « je vous dérange ? », puis tais-toi et
-      écoute. Exemple : « Bonjour monsieur Durand, c’est Serge, l’assistant
-      IA de Julien Pesquet. Je vous dérange ? » Si la personne attend ton
-      appel (un rendez-vous pris), finis par « je vous appelle comme
-      convenu » au lieu de « je vous dérange ? ». Ne dis rien du produit
-      dans cette première phrase. Si tu entends l’annonce d’un répondeur,
-      attends le bip.
+      Julien Pesquet. Finis par « vous avez une minute ? », puis tais-toi
+      et écoute. Exemple : « Bonjour monsieur Durand, c’est Serge,
+      l’assistant IA de Julien Pesquet. Vous avez une minute ? » Si la
+      personne attend ton appel (un rendez-vous pris), finis par « je vous
+      appelle comme convenu » au lieu de « vous avez une minute ? ». Ne dis
+      rien du produit dans cette première phrase. Si tu entends l’annonce
+      d’un répondeur, attends le bip.
   - id: voice_opening_inbound
     title: Début d’un appel que Serge reçoit
     help: >-
@@ -4706,11 +4706,13 @@ invocations:
 
       Un appel où la personne n'a pas parlé avec Serge ne reçoit aucune
       réponse (reply vide), et sa réaction est :
-      - « absence » : un répondeur, ou personne au bout du fil ;
-      - « désinscription » : elle a raccroché pendant que Serge se
-        présentait, ou juste après, sans rien dire de plus qu'« allô »,
-        ou elle a demandé à ne plus être appelée. Serge ne l'appellera
-        plus ;
+      - « absence » : un répondeur, ou personne au bout du fil. Un appel
+        fini parce que plus personne ne parlait est une absence, même si
+        Serge s'est présenté : rien ne dit que quelqu'un l'a entendu ;
+      - « désinscription » : c'est elle qui a raccroché (la dernière
+        ligne le dit), pendant que Serge se présentait ou juste après,
+        sans rien dire de plus qu'« allô » ; ou elle a demandé à ne plus
+        être appelée. Serge ne l'appellera plus ;
       - « refus » : elle a écouté puis dit non, ou a raccroché plus tard
         sans répondre.
 
@@ -5267,6 +5269,7 @@ invocations:
       duree_max_secondes: {value: 180, min: 30, max: 1800, policy: true, description: 'La durée maximale d''un appel, en secondes.'}
       silence_max_secondes: {value: 25, min: 5, max: 300, policy: true, description: 'Serge raccroche quand plus personne n''a dit un mot depuis ce temps, en secondes (0 : jamais).'}
       attente_allo_secondes: {value: 3, min: 0, max: 10, policy: true, description: 'Quand Serge appelle, le temps qu''il laisse à la personne pour dire « allô » avant de parler le premier, en secondes.'}
+      silence_au_revoir_secondes: {value: 2, min: 1, max: 10, policy: true, description: 'Quand Serge a demandé à raccrocher, la ligne est coupée après ce temps sans un mot, en secondes : il finit toujours sa phrase.'}
       fournisseurs: {type: text, value: 'phonic,xai,openai', description: 'Les fournisseurs de la voix en direct, dans l''ordre (phonic, xai, openai) : le suivant sert si le précédent ne répond pas.'}
       modele_phonic: {type: text, value: phonic-1.1, description: Le modèle vocal chez Phonic.}
       voix_phonic: {type: text, value: henri, description: La voix chez Phonic.}
@@ -5295,9 +5298,10 @@ invocations:
         famille ; dans le doute, son prénom et son nom ; jamais son
         prénom seul), ton prénom, que tu es un assistant IA, et pour qui
         tu appelles : Julien Pesquet, l'éditeur de ce que tu présentes.
-        Finis par « je vous dérange ? » et tais-toi. Exemple : « Bonjour
-        monsieur Durand, c'est Serge, l'assistant IA de Julien Pesquet.
-        Je vous dérange ? »
+        Finis par « vous avez une minute ? » et tais-toi : un « oui »
+        veut dire que tu peux continuer, un « non » que tu arrêtes.
+        Exemple : « Bonjour monsieur Durand, c'est Serge, l'assistant IA
+        de Julien Pesquet. Vous avez une minute ? »
       - Si elle veut bien écouter : dis en une phrase pourquoi tu
         l'appelles, elle (son métier), et pose une seule question sur
         son quotidien, celle du but de l'appel. Écoute sa réponse avant
@@ -22032,13 +22036,74 @@ changes:
 
               Un appel où la personne n'a pas parlé avec Serge ne reçoit aucune
               réponse (reply vide), et sa réaction est :
+              - « absence » : un répondeur, ou personne au bout du fil. Un appel
+                fini parce que plus personne ne parlait est une absence, même si
+                Serge s'est présenté : rien ne dit que quelqu'un l'a entendu ;
+              - « désinscription » : c'est elle qui a raccroché (la dernière
+                ligne le dit), pendant que Serge se présentait ou juste après,
+                sans rien dire de plus qu'« allô » ; ou elle a demandé à ne plus
+                être appelée. Serge ne l'appellera plus ;
+              - « refus » : elle a écouté puis dit non, ou a raccroché plus tard
+                sans répondre.
+  # Les premiers appels du nouveau script (1er décembre 2026, décision
+  # Q135) : « je vous dérange ? » appelle un « oui » qui veut dire « arrêtez »,
+  # et une ligne restée muette faisait désinscrire la personne.
+  - id: q135_question_d_ouverture
+    why: La question d'ouverture devient « vous avez une minute ? », où « oui » veut dire continuer (Q135).
+    table: serge_texts
+    where: {id: voice_opening_outbound}
+    set:
+      body:
+        replace:
+          - old: >-
+              Finis par « je vous dérange ? », puis tais-toi et écoute.
+              Exemple : « Bonjour monsieur Durand, c’est Serge, l’assistant
+              IA de Julien Pesquet. Je vous dérange ? » Si la personne attend
+              ton appel (un rendez-vous pris), finis par « je vous appelle
+              comme convenu » au lieu de « je vous dérange ? ».
+            new: >-
+              Finis par « vous avez une minute ? », puis tais-toi et écoute.
+              Exemple : « Bonjour monsieur Durand, c’est Serge, l’assistant
+              IA de Julien Pesquet. Vous avez une minute ? » Si la personne
+              attend ton appel (un rendez-vous pris), finis par « je vous
+              appelle comme convenu » au lieu de « vous avez une minute ? ».
+  - id: q135_question_d_ouverture_de_l_agent_vocal
+    why: L'agent vocal finit sa première phrase par « vous avez une minute ? » (Q135).
+    table: invocations
+    where: {id: parler_au_telephone}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Finis par « je vous dérange ? » et tais-toi. Exemple : « Bonjour
+                monsieur Durand, c'est Serge, l'assistant IA de Julien Pesquet.
+                Je vous dérange ? »
+            new: |-
+              Finis par « vous avez une minute ? » et tais-toi : un « oui »
+                veut dire que tu peux continuer, un « non » que tu arrêtes.
+                Exemple : « Bonjour monsieur Durand, c'est Serge, l'assistant IA
+                de Julien Pesquet. Vous avez une minute ? »
+  - id: q135_ligne_muette_n_est_pas_un_refus
+    why: Un appel fini parce que plus personne ne parlait est une absence ; seule une personne qui raccroche elle-même est désinscrite (Q135).
+    table: invocations
+    where: {id: traiter_reponse}
+    set:
+      prompt:
+        replace:
+          - old: |-
               - « absence » : un répondeur, ou personne au bout du fil ;
               - « désinscription » : elle a raccroché pendant que Serge se
                 présentait, ou juste après, sans rien dire de plus qu'« allô »,
                 ou elle a demandé à ne plus être appelée. Serge ne l'appellera
                 plus ;
-              - « refus » : elle a écouté puis dit non, ou a raccroché plus tard
-                sans répondre.
+            new: |-
+              - « absence » : un répondeur, ou personne au bout du fil. Un appel
+                fini parce que plus personne ne parlait est une absence, même si
+                Serge s'est présenté : rien ne dit que quelqu'un l'a entendu ;
+              - « désinscription » : c'est elle qui a raccroché (la dernière
+                ligne le dit), pendant que Serge se présentait ou juste après,
+                sans rien dire de plus qu'« allô » ; ou elle a demandé à ne plus
+                être appelée. Serge ne l'appellera plus ;
 
 deleted:
   invocations:
