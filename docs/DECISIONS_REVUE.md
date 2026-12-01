@@ -3707,3 +3707,38 @@ Ce qui n'est pas fait : les titres des invocations et de l'étape gardent
 « petit produit » ; Kaggle et les services qui demandent un compte
 passent toujours par « Brancher un service gratuit » (ni carte bancaire,
 ni connexion « avec Google »).
+
+### Q137 — Un faux micro pour essayer un produit qui écoute (demandé par le relecteur de Piano Une Fois, validé par Clem, 1er décembre 2026)
+
+Le relecteur de « Piano Une Fois », un jeu de piano qui écoute les notes
+au micro, ne pouvait pas jouer une partie : toucher « Jouer maintenant »
+le ramenait à l'écran d'accueil. Il a demandé « un navigateur de test avec
+un faux micro », le moyen de choisir le son entendu, et d'accorder ou de
+refuser le micro. Essais sur le serveur, dans des conteneurs jetables :
+le navigateur sans écran (« headless-shell ») n'a pas de micro du tout
+(« Not supported ») ; un Chromium complet, lancé avec un faux micro qui
+joue un fichier WAV, entend ce fichier (441 Hz mesurés pour un son de
+440 Hz), et le relit chaque fois qu'une page ouvre le micro.
+
+Décidé :
+
+1. **Le vrai Chrome a un faux micro.** Il est lancé avec
+   `--use-fake-device-for-media-stream` et
+   `--use-file-for-fake-audio-capture=/tmp/serge-micro.wav` (au départ, un
+   silence), et `--deny-permission-prompts` : une demande de permission
+   est refusée d'office, au lieu d'attendre un clic que personne ne fera.
+2. **« Brancher un faux micro »** (`navigateur_micro`, capacité
+   `fake_microphone`, `serge/sandbox/micro.py`) fait passer la session au
+   vrai Chrome, à la même adresse, y pose le fichier WAV voulu (un chemin
+   du site ouvert, lu par la page elle-même, ou l'adresse d'un autre site
+   public ; sans fichier, du silence), et accorde le micro au site de la
+   page, ou le lui retire. Les quatre relecteurs l'ont, et leurs consignes
+   disent de changer de son pour chaque cas et d'essayer le micro refusé.
+3. **Les constructeurs laissent des sons de test** : un produit qui se
+   sert du micro met sous `/test/` quelques fichiers WAV (un bon usage,
+   des erreurs, du bruit ou une voix, du silence).
+
+Les modifications `q137_*` de `config/pipeline.yaml` portent ces
+changements sur une instance existante. L'image du vrai Chrome change :
+elle est reconstruite au premier usage, et le conteneur refait (son
+profil reste).
