@@ -38,7 +38,10 @@ def _real_columns(conn: sqlite3.Connection, table: str) -> set[str]:
     _quote(table)
     if (
         conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+            # Une vue se lit comme une table : « Ce que les humains ont
+            # demandé » lit réponses aux tickets et consignes (Q138).
+            "SELECT 1 FROM sqlite_master WHERE type IN ('table', 'view')"
+            ' AND name=?',
             (table,),
         ).fetchone()
         is None

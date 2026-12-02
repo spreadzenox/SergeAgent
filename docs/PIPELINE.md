@@ -218,6 +218,16 @@ Le runner tourne en continu, en deux copies, une par file
   relever les boîtes et les messages entrants, 50 pour les envois et les
   relances, 30 pour la construction, 10 pour l'écoute, la veille et la
   consolidation.
+- Une **consigne d'un humain** arrive à tout instant (décision Q138) :
+  envoyée depuis la fiche du business dans Mission Control (« Envoyer à
+  Serge », avec des fichiers si on veut), elle est ajoutée à la fin de
+  l'historique de la tâche qui travaille sur ce business, avant son
+  prochain appel au modèle. La tâche ne s'arrête pas, et le début de son
+  historique reste en cache. Les tâches suivantes la lisent dans « Ce que
+  les humains ont demandé » ; ses fichiers sont copiés dans les chantiers
+  du business (`/work/fichiers-des-humains/`). Un constructeur a 300 tours
+  d'outils par passage, et chacune de ses commandes rend la main en moins
+  de quatre minutes, pour que son historique reste en cache.
 - Dans une boucle d'outils, tout l'historique repart au modèle à chaque tour.
   Pour les modèles d'Anthropic, qui n'ont pas de cache automatique, le client
   demande à OpenRouter de le garder en cache (`cache_control`) dès que

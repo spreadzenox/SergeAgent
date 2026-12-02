@@ -117,6 +117,14 @@ d'un business donne son total de points, ce qu'il a dépensé (modèles et
 minutes d'appel) et ses points par euro, et ses prospects avec leurs
 points ; son dernier plan et les remarques du critique, ses passages de construction avec le verdict du relecteur, les dernières captures, ses publications (staging et prod : version, adresse, état) et ses versions (lot 10) ; son bouton « Valider chaque brouillon » fait attendre chaque
 brouillon de ce business jusqu'à ce qu'un humain le valide (Q85) ;
+son bouton « Envoyer à Serge » (décision Q138) envoie une consigne, avec
+des fichiers si on veut (100 Mo au plus chacun) : la tâche qui travaille
+sur ce business la reçoit avant son prochain appel au modèle, sans
+s'arrêter, les tâches suivantes la lisent dans « Ce que les humains ont
+demandé », et les fichiers sont copiés dans chaque chantier du business
+(`/work/fichiers-des-humains/`). Chaque fichier part seul, brut, par
+`POST /owner/api/business/fichier`, puis la consigne les nomme par
+`POST /owner/api/business/consigne` ;
 ses boutons « Supprimer de Stripe (mode test) » et « Supprimer de Stripe
 (vrai mode) », qui archivent ses prix et ses produits, après confirmation,
 « Faire le point sur ce produit maintenant », qui lance sans attendre

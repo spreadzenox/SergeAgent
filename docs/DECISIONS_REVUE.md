@@ -3742,3 +3742,43 @@ Les modifications `q137_*` de `config/pipeline.yaml` portent ces
 changements sur une instance existante. L'image du vrai Chrome change :
 elle est reconstruite au premier usage, et le conteneur refait (son
 profil reste).
+
+### Q138 — Des consignes et des fichiers à tout instant ; des constructeurs à 300 tours et aux commandes courtes (demandé par Clem, 2 décembre 2026)
+
+Pendant les constructions de « Piano Une Fois », Clem voulait corriger
+Serge sans attendre la fin d'un passage, et lui donner des fichiers (un
+enregistrement de son piano, dont le Sol 4 est faux). Une construction
+s'est aussi arrêtée à ses 200 tours d'outils, et des commandes de plus de
+cinq minutes faisaient perdre le cache du modèle : tout l'historique,
+environ 270 000 jetons, était relu au prix fort.
+
+Décidé (choix de Clem du 2 décembre) :
+
+1. **« Envoyer à Serge »**, sur la fiche de chaque business dans Mission
+   Control : une consigne, avec des fichiers si on veut (100 Mo au plus
+   chacun, tous types). Elle est notée dans `consignes` (version 68), les
+   fichiers dans `files/<business>/fichiers-des-humains/`.
+2. **La tâche en cours la reçoit tout de suite** : avant son prochain
+   appel au modèle, à la fin de son historique, précédée d'un texte réglé
+   en base (« Un humain vient de t'envoyer une consigne… »,
+   `consigne_humaine` ; les fichiers, `consigne_fichiers`). Elle ne
+   s'arrête pas, et le début de son historique reste en cache.
+3. **Les tâches suivantes la lisent** : « Ce que les humains ont demandé »
+   lit la vue `demandes_des_humains`, qui réunit les réponses aux tickets
+   et les consignes. Une modification d'un genre nouveau,
+   `retarget_read_tool`, fait changer de table un outil de lecture déjà en
+   base.
+4. **Les fichiers arrivent dans les chantiers** du business, dans
+   `/work/fichiers-des-humains/`, copiés quand un chantier s'allume s'ils
+   ont changé.
+5. **Les quatre constructeurs** (POC et produit, B2B et B2C) ont 300 tours
+   d'outils par passage, au lieu de 200, et une règle : chaque commande
+   rend la main en moins de quatre minutes ; un calcul plus long tourne en
+   arrière-plan, sa sortie dans un fichier, et se suit par des commandes
+   courtes. Cette règle avait été ajoutée à la main sur le serveur au
+   constructeur du B2C ; elle est maintenant dans le dépôt, pour les quatre.
+
+Les constructeurs n'ont toujours pas de navigateur (lot 11), à la demande
+de Clem : seulement la recherche web et la lecture d'une page par une
+simple requête (Q136). Sur le serveur, « Dépense maximale d'une tâche » et
+« Modèles, par jour » sont passés à 30 € (réglages, page Policy).

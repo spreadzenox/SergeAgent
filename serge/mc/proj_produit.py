@@ -220,7 +220,8 @@ def _passages(
 def boutons_du_business(
     conn: sqlite3.Connection, venture_id: str
 ) -> list[dict[str, Any]]:
-    """Les boutons déclarés en base dont le formulaire attend un business.
+    """« Envoyer à Serge » (une consigne, des fichiers), puis les boutons
+    déclarés en base dont le formulaire attend un business.
 
     Ils s'affichent sur la fiche de chaque business, son numéro déjà
     rempli. Exemple : « Supprimer de Stripe (mode test) ». Les autres
@@ -246,7 +247,16 @@ def boutons_du_business(
             )
         ]
 
-    return [
+    # « Envoyer à Serge » : une consigne, avec des fichiers, que la tâche
+    # en cours de ce business reçoit tout de suite (décision Q138).
+    consigne = {
+        'libelle': 'Envoyer à Serge',
+        'route': '/owner/api/business/consigne',
+        'route_fichier': '/owner/api/business/fichier',
+        'charge': {'venture_id': venture_id},
+        'consigne': True,
+    }
+    return [consigne] + [
         {
             'libelle': str(titre),
             'route': '/owner/api/bouton',

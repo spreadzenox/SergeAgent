@@ -23,6 +23,7 @@ from serge.mc.auth import (
     client_ip,
     origine_permise,
 )
+from serge.mc.consigne_actions import ConsigneActionsMixin
 from serge.mc.coupe_actions import CoupeActionsMixin
 from serge.mc.discord_actions import DiscordActionsMixin
 from serge.mc.ecran_actions import PREFIXE as ECRAN
@@ -84,6 +85,7 @@ class McHandler(
     PolicyActionsMixin,
     CoupeActionsMixin,
     DiscordActionsMixin,
+    ConsigneActionsMixin,
     EcranMixin,
     EtapeActionsMixin,
     PipelineActionsMixin,
@@ -374,6 +376,11 @@ class McHandler(
         if path == '/owner/logout':
             self._logout()
             return
+        if path == '/owner/api/business/fichier':
+            # Un fichier envoyé à Serge : jusqu'à 100 Mo, lu par morceaux
+            # (décision Q138) ; les autres requêtes ne portent que du JSON.
+            self._api_recevoir_fichier()
+            return
         if not self._json_size_ok():
             return
         apis = {
@@ -384,6 +391,7 @@ class McHandler(
             '/owner/api/discord/admin': self._api_discord_admin,
             '/owner/api/discord/forum': self._api_discord_forum,
             '/owner/api/business/validation': self._api_business_validation,
+            '/owner/api/business/consigne': self._api_consigne,
             '/owner/api/memory/lesson': self._api_memory_lesson,
             '/owner/api/reglage': self._api_reglage,
             '/owner/api/reglage/precedent': self._api_reglage_precedent,

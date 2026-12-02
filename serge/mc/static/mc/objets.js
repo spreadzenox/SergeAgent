@@ -260,6 +260,59 @@ async function agir(action) {
   return res.ok;
 }
 
+// « Envoyer à Serge » (décision Q138) : une consigne et des fichiers. Chaque
+// fichier part seul, brut (100 Mo au plus), puis la consigne les nomme.
+async function envoyerConsigne(action) {
+  const valeurs = await promptModal(document.body, {
+    title: action.libelle,
+    message:
+      'La tâche qui travaille sur ce business la reçoit tout de suite, et les'
+      + ' suivantes la liront. Les fichiers (100 Mo au plus chacun) sont copiés'
+      + ' dans son chantier, dans /work/fichiers-des-humains/.',
+    fields: [
+      {nom: 'texte', label: 'Ta consigne', multiligne: true, lignes: 8},
+      {nom: 'fichiers', label: 'Fichiers à joindre', fichiers: true},
+    ],
+    confirm: 'Envoyer',
+  });
+  if (!valeurs) {
+    return false;
+  }
+  if (!valeurs.texte.trim() && !valeurs.fichiers.length) {
+    toast(document.body, 'Écris une consigne ou joins un fichier.', 'erreur');
+    return false;
+  }
+  const venture = action.charge.venture_id;
+  const noms = [];
+  for (const fichier of valeurs.fichiers) {
+    const adresse = `${action.route_fichier}?venture_id=${encodeURIComponent(venture)}`
+      + `&nom=${encodeURIComponent(fichier.name)}`;
+    const res = await fetch(adresse, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/octet-stream'},
+      body: fichier,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(document.body, `${fichier.name} : ${data.erreur || 'refusé.'}`, 'erreur');
+      return false;
+    }
+    noms.push(data.nom);
+  }
+  const res = await fetch(action.route, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({venture_id: venture, texte: valeurs.texte, fichiers: noms}),
+  });
+  const data = await res.json().catch(() => ({}));
+  toast(
+    document.body,
+    res.ok ? 'Consigne envoyée à Serge.' : data.erreur || 'Consigne refusée.',
+    res.ok ? 'succes' : 'erreur',
+  );
+  return res.ok;
+}
+
 function renderActions(actions, apres) {
   const barre = el('div', 'barre-policy');
   for (const action of actions) {
@@ -268,7 +321,8 @@ function renderActions(actions, apres) {
     btn.addEventListener('click', async () => {
       btn.disabled = true;
       try {
-        if ((await agir(action)) && apres) {
+        const fait = action.consigne ? await envoyerConsigne(action) : await agir(action);
+        if (fait && apres) {
           apres();
         }
       } catch {

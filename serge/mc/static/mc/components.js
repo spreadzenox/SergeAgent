@@ -197,6 +197,11 @@ export function promptModal(
       const input = document.createElement(
         field.options ? 'select' : field.multiligne ? 'textarea' : 'input',
       );
+      if (field.fichiers) {
+        // Des fichiers à joindre (« Envoyer à Serge ») : rendus tels quels.
+        input.type = 'file';
+        input.multiple = true;
+      }
       if (field.multiligne) {
         input.rows = field.lignes || 10;
         if (field.lignes) {
@@ -211,7 +216,9 @@ export function promptModal(
         const node = document.createElement('option'); node.value = option; node.textContent = option; input.append(node);
       }
       input.name = field.nom;
-      input.value = field.defaut || '';
+      if (!field.fichiers) {
+        input.value = field.defaut || '';
+      }
       label.append(input);
       etiquettes.push(label);
       inputs[field.nom] = {input, requis: field.requis || false};
@@ -243,7 +250,7 @@ export function promptModal(
           input.focus();
           return;
         }
-        valeurs[nom] = input.value;
+        valeurs[nom] = input.type === 'file' ? [...input.files] : input.value;
       }
       done(valeurs);
     });
