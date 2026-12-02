@@ -25,6 +25,7 @@ import uuid
 from collections.abc import Mapping
 from typing import Any
 
+from serge.consignes import deposer_dans_le_chantier
 from serge.db.store import append_event, utcnow
 from serge.policy_store import policy_en_vigueur
 from serge.sandbox.courriel import ensure_boite
@@ -200,6 +201,8 @@ def ensure_chantier(
     # Control et l'autre file, qui écrivent aussi, attendent puis échouent
     # (« database is locked », vu le 30 novembre 2026).
     conn.commit()
+    # Les fichiers envoyés par un humain (décision Q138).
+    deposer_dans_le_chantier(name, venture_id)
     return chantier, name, profile
 
 

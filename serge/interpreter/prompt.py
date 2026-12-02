@@ -20,6 +20,8 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from serge.consignes import consignes_arrivees
+from serge.db.store import utcnow
 from serge.interpreter.halt import TaskFrozen, check_halt
 from serge.interpreter.intro import lessons_block, serge_intro, serge_text
 from serge.interpreter.output import Field, describe_format
@@ -296,6 +298,7 @@ def converse(
     calls: dict[str, int] = {}
     history = [dict(m) for m in messages]
     turns = 0
+    depuis = utcnow()
     while True:
         force_text = (
             not schemas
@@ -386,6 +389,12 @@ def converse(
                 for image in images
             ]
             history.append({'role': 'user', 'content': parts})
+        # Une consigne d'un humain arrivée pendant la tâche (fiche du
+        # business, Mission Control) : à la fin de l'historique, avant le
+        # prochain appel, pour garder le début en cache (décision Q138).
+        consigne, depuis = consignes_arrivees(conn, task, depuis)
+        if consigne:
+            history.append({'role': 'user', 'content': consigne})
         turns += 1
         # Les outils ont pu écrire (un ticket, une demande) : on enregistre
         # avant de rappeler le modèle, pour ne pas bloquer la base pendant
