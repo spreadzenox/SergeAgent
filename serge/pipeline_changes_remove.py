@@ -6,7 +6,8 @@ Les sortes de modification ``remove_*`` de la section ``changes`` de
 la réponse d'une invocation, une valeur d'une de ses écritures, une
 colonne lue par un outil de lecture, un outil d'une invocation, ou une
 condition d'un déclencheur. Exemple : le navigateur du constructeur, quand
-seul le relecteur essaie le produit (lot 11).
+seul le relecteur essaie le produit (lot 11). Et ``retarget_read_tool`` :
+un outil de lecture qui change de table (décision Q138).
 """
 
 from __future__ import annotations
@@ -147,3 +148,42 @@ def remove_trigger_conditions(
         ).rowcount
         parts.append(f'{quota} retiré' if retires else f'{quota} déjà absent')
     return ' ; '.join(parts)
+
+
+def retarget_read_tool(conn: sqlite3.Connection, tool: str, raw: Any) -> str:
+    """Un outil de lecture déjà en base lit une autre table : ses tables,
+    colonnes, filtres et jointures qui lisaient ``from`` lisent ``to``, une
+    table ou une vue qui a les mêmes colonnes. Exemple : « Ce que les
+    humains ont demandé » passe des réponses aux tickets à la vue qui y
+    ajoute les consignes (décision Q138)."""
+    if (
+        not isinstance(raw, Mapping)
+        or not raw.get('from')
+        or not raw.get('to')
+    ):
+        raise PipelineSeedError('changes : retarget_read_tool, {from, to}')
+    ancienne, nouvelle = str(raw['from']), str(raw['to'])
+    if not conn.execute('SELECT 1 FROM tools WHERE id=?', (tool,)).fetchone():
+        return 'objet absent'
+    if not conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE name=? AND type IN ('table', 'view')",
+        (nouvelle,),
+    ).fetchone():
+        raise PipelineSeedError(
+            f'changes : retarget_read_tool, {nouvelle} absente'
+        )
+    lignes = 0
+    for table, colonne in (
+        ('tool_db_tables', 'table_name'),
+        ('tool_db_columns', 'table_name'),
+        ('tool_db_filters', 'table_name'),
+        ('tool_db_joins', 'left_table'),
+        ('tool_db_joins', 'right_table'),
+    ):
+        lignes += conn.execute(
+            f'UPDATE {table} SET {colonne}=? WHERE tool_id=? AND {colonne}=?',
+            (nouvelle, tool, ancienne),
+        ).rowcount
+    if not lignes:
+        return f'lit déjà {nouvelle}'
+    return f'{lignes} ligne(s) du catalogue passées de {ancienne} à {nouvelle}'

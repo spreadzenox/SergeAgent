@@ -28,7 +28,8 @@ valeur nouvelle d'une de ses écritures (``add_write_values``, avec le rang
 (``add_trigger_params``, avec ``trigger``). À l'inverse, un champ de la
 réponse (``remove_outputs``), une valeur d'une écriture
 (``remove_write_values``) ou une colonne lue par un outil de lecture
-(``remove_tool_columns``, avec ``tool``) se retirent une seule fois :
+(``remove_tool_columns``, avec ``tool``) se retirent une seule fois
+(un outil de lecture change de table : ``retarget_read_tool``, Q138) :
 exemple, le rythme des relances, sorti du plan d'un POC (Q37, corrigée
 par Q92). Un outil d'une invocation aussi (``remove_tools``) : le
 navigateur du constructeur (``serge/pipeline_changes_remove.py``). Dans un
@@ -72,6 +73,7 @@ from serge.pipeline_changes_remove import (
     remove_tools,
     remove_trigger_conditions,
     remove_write_values,
+    retarget_read_tool,
 )
 from serge.pipeline_changes_writes import add_writes
 from serge.seed_base import PipelineSeedError, seed_tool_link
@@ -400,6 +402,7 @@ _AUTRES = (
     'set_tool_params',
     'add_tool_params',
     'remove_tool_columns',
+    'retarget_read_tool',
 )
 
 
@@ -466,8 +469,13 @@ def apply_changes(conn: sqlite3.Connection, raw: Any, only: str = '') -> None:
             result = fonction(
                 conn, invocation, str(change.get('tool') or ''), change[kind]
             )
-        elif kind == 'remove_tool_columns':
-            result = remove_tool_columns(
+        elif kind in ('remove_tool_columns', 'retarget_read_tool'):
+            fonction = (
+                remove_tool_columns
+                if kind == 'remove_tool_columns'
+                else retarget_read_tool
+            )
+            result = fonction(
                 conn, str(change.get('tool') or ''), change[kind]
             )
         else:

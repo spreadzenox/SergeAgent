@@ -312,6 +312,24 @@ serge_texts:
       chercher ce que disent les gens et à vérifier une idée, pas à
       prospecter des entreprises. Serge prospecte par e-mail, sur LinkedIn
       et sur Instagram.
+  - id: consigne_humaine
+    title: Une consigne d'un humain arrive pendant une tâche
+    help: >-
+      Ajouté à la fin de l'historique d'une tâche quand Julien ou Clem
+      envoie une consigne sur son business, depuis sa fiche dans Mission
+      Control (décision Q138). La consigne suit.
+    body: >-
+      Un humain vient de t'envoyer une consigne sur ce business. Suis-la
+      dès maintenant : elle s'ajoute à ce qu'on t'a demandé, et l'emporte
+      en cas de désaccord.
+  - id: consigne_fichiers
+    title: Les fichiers joints à une consigne
+    help: >-
+      Suit une consigne qui a des fichiers joints. {fichiers} : leurs
+      noms ; {dossier} : où ils sont dans un chantier.
+    body: >-
+      Fichiers joints : {fichiers}. Dans un chantier, ils sont dans
+      {dossier}/.
   - id: tools_exhausted
     title: Quand le modèle ne peut plus appeler d’outils
     help: >-
@@ -607,15 +625,15 @@ tools:
       (décision Q136).
     capability: db_read
     read:
-      tables: [ticket_answers]
+      tables: [demandes_des_humains]
       columns:
-        - {table: ticket_answers, name: created_at, as: date}
-        - {table: ticket_answers, name: ticket_type, as: ticket}
-        - {table: ticket_answers, name: acte, as: bouton}
-        - {table: ticket_answers, name: text, as: demande}
+        - {table: demandes_des_humains, name: created_at, as: date}
+        - {table: demandes_des_humains, name: ticket_type, as: ticket}
+        - {table: demandes_des_humains, name: acte, as: bouton}
+        - {table: demandes_des_humains, name: text, as: demande}
       filters:
-        - {id: business, table: ticket_answers, column: venture_id, param: venture_id}
-        - {id: ecrites, table: ticket_answers, column: text, operator: '!=', fixed: ''}
+        - {id: business, table: demandes_des_humains, column: venture_id, param: venture_id}
+        - {id: ecrites, table: demandes_des_humains, column: text, operator: '!=', fixed: ''}
       params:
         - {name: venture_id, required: true, description: Le numéro du business.}
   - id: apercu_page
@@ -6801,7 +6819,7 @@ invocations:
     model_tier: code
     queue: works
     priority: 30
-    max_tool_turns: 200
+    max_tool_turns: 300
     compare:
       builds: false
     prompt: |
@@ -6882,6 +6900,14 @@ invocations:
         WAV pour le relecteur, qui les fait entendre à son navigateur par un
         faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
         silence ;
+      - chaque commande rend la main en moins de quatre minutes : entre
+        deux de tes appels, ton historique reste en cache cinq minutes ;
+        au-delà, il est relu en entier et coûte une quinzaine de fois plus
+        cher. Un calcul plus long (des tests sur beaucoup
+        d'enregistrements, une installation, une compilation) : lance-le
+        en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+        commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+        découpe-le en morceaux plus courts ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une
@@ -7963,7 +7989,7 @@ invocations:
     model_tier: code
     queue: works
     priority: 30
-    max_tool_turns: 200
+    max_tool_turns: 300
     compare:
       builds: false
     prompt: |
@@ -8085,6 +8111,14 @@ invocations:
         WAV pour le relecteur, qui les fait entendre à son navigateur par un
         faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
         silence ;
+      - chaque commande rend la main en moins de quatre minutes : entre
+        deux de tes appels, ton historique reste en cache cinq minutes ;
+        au-delà, il est relu en entier et coûte une quinzaine de fois plus
+        cher. Un calcul plus long (des tests sur beaucoup
+        d'enregistrements, une installation, une compilation) : lance-le
+        en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+        commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+        découpe-le en morceaux plus courts ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une
@@ -12574,7 +12608,7 @@ invocations:
     model_tier: code
     queue: works
     priority: 30
-    max_tool_turns: 200
+    max_tool_turns: 300
     compare:
       b2c_builds: false
     prompt: |
@@ -12706,6 +12740,14 @@ invocations:
         WAV pour le relecteur, qui les fait entendre à son navigateur par un
         faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
         silence ;
+      - chaque commande rend la main en moins de quatre minutes : entre
+        deux de tes appels, ton historique reste en cache cinq minutes ;
+        au-delà, il est relu en entier et coûte une quinzaine de fois plus
+        cher. Un calcul plus long (des tests sur beaucoup
+        d'enregistrements, une installation, une compilation) : lance-le
+        en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+        commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+        découpe-le en morceaux plus courts ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une nouvelle
@@ -13841,7 +13883,7 @@ invocations:
     model_tier: code
     queue: works
     priority: 30
-    max_tool_turns: 200
+    max_tool_turns: 300
     compare:
       b2c_builds: false
     prompt: |
@@ -14041,6 +14083,14 @@ invocations:
         WAV pour le relecteur, qui les fait entendre à son navigateur par un
         faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
         silence ;
+      - chaque commande rend la main en moins de quatre minutes : entre
+        deux de tes appels, ton historique reste en cache cinq minutes ;
+        au-delà, il est relu en entier et coûte une quinzaine de fois plus
+        cher. Un calcul plus long (des tests sur beaucoup
+        d'enregistrements, une installation, une compilation) : lance-le
+        en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+        commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+        découpe-le en morceaux plus courts ;
       - vérifie toujours les certificats TLS, du SMTP comme des API : ne
         désactive jamais leur vérification ;
       - s'il te manque un outil ou un accès, appelle « Demander une nouvelle
@@ -24054,6 +24104,14 @@ changes:
                 WAV pour le relecteur, qui les fait entendre à son navigateur par un
                 faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
                 silence ;
+              - chaque commande rend la main en moins de quatre minutes : entre
+                deux de tes appels, ton historique reste en cache cinq minutes ;
+                au-delà, il est relu en entier et coûte une quinzaine de fois plus
+                cher. Un calcul plus long (des tests sur beaucoup
+                d'enregistrements, une installation, une compilation) : lance-le
+                en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+                commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+                découpe-le en morceaux plus courts ;
               - vérifie toujours les certificats TLS, du SMTP comme des API : ne
                 désactive jamais leur vérification ;
   - id: q137_micro_construire_produit
@@ -24071,6 +24129,14 @@ changes:
                 WAV pour le relecteur, qui les fait entendre à son navigateur par un
                 faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
                 silence ;
+              - chaque commande rend la main en moins de quatre minutes : entre
+                deux de tes appels, ton historique reste en cache cinq minutes ;
+                au-delà, il est relu en entier et coûte une quinzaine de fois plus
+                cher. Un calcul plus long (des tests sur beaucoup
+                d'enregistrements, une installation, une compilation) : lance-le
+                en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+                commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+                découpe-le en morceaux plus courts ;
               - vérifie toujours les certificats TLS, du SMTP comme des API : ne
                 désactive jamais leur vérification ;
   - id: q137_micro_b2c_construire_poc
@@ -24088,6 +24154,14 @@ changes:
                 WAV pour le relecteur, qui les fait entendre à son navigateur par un
                 faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
                 silence ;
+              - chaque commande rend la main en moins de quatre minutes : entre
+                deux de tes appels, ton historique reste en cache cinq minutes ;
+                au-delà, il est relu en entier et coûte une quinzaine de fois plus
+                cher. Un calcul plus long (des tests sur beaucoup
+                d'enregistrements, une installation, une compilation) : lance-le
+                en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+                commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+                découpe-le en morceaux plus courts ;
               - vérifie toujours les certificats TLS, du SMTP comme des API : ne
                 désactive jamais leur vérification ;
   - id: q137_micro_b2c_construire_produit
@@ -24105,6 +24179,14 @@ changes:
                 WAV pour le relecteur, qui les fait entendre à son navigateur par un
                 faux micro : un bon usage, des erreurs, du bruit ou une voix, et du
                 silence ;
+              - chaque commande rend la main en moins de quatre minutes : entre
+                deux de tes appels, ton historique reste en cache cinq minutes ;
+                au-delà, il est relu en entier et coûte une quinzaine de fois plus
+                cher. Un calcul plus long (des tests sur beaucoup
+                d'enregistrements, une installation, une compilation) : lance-le
+                en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+                commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+                découpe-le en morceaux plus courts ;
               - vérifie toujours les certificats TLS, du SMTP comme des API : ne
                 désactive jamais leur vérification ;
   - id: q137_outil_micro_relire_poc
@@ -24139,6 +24221,117 @@ changes:
         mode: callable
         params:
           task_id: {source: task, value: task_id}
+  # Q138 (2 décembre 2026, demandé par Clem) : des consignes et des
+  # fichiers à tout instant ; 300 tours et des commandes courtes pour
+  # les constructeurs.
+  - id: q138_commandes_courtes_construire_poc
+    why: Une commande rend la main en moins de quatre minutes, pour garder le cache du modèle (Q138).
+    table: invocations
+    where: {id: construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+            new: |
+              - chaque commande rend la main en moins de quatre minutes : entre
+                deux de tes appels, ton historique reste en cache cinq minutes ;
+                au-delà, il est relu en entier et coûte une quinzaine de fois plus
+                cher. Un calcul plus long (des tests sur beaucoup
+                d'enregistrements, une installation, une compilation) : lance-le
+                en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+                commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+                découpe-le en morceaux plus courts ;
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+  - id: q138_300_tours_construire_poc
+    why: Un constructeur a 300 tours d'outils par passage (Q138).
+    table: invocations
+    where: {id: construire_poc}
+    set: {max_tool_turns: {from: 200, to: 300}}
+  - id: q138_commandes_courtes_construire_produit
+    why: Une commande rend la main en moins de quatre minutes, pour garder le cache du modèle (Q138).
+    table: invocations
+    where: {id: construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+            new: |
+              - chaque commande rend la main en moins de quatre minutes : entre
+                deux de tes appels, ton historique reste en cache cinq minutes ;
+                au-delà, il est relu en entier et coûte une quinzaine de fois plus
+                cher. Un calcul plus long (des tests sur beaucoup
+                d'enregistrements, une installation, une compilation) : lance-le
+                en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+                commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+                découpe-le en morceaux plus courts ;
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+  - id: q138_300_tours_construire_produit
+    why: Un constructeur a 300 tours d'outils par passage (Q138).
+    table: invocations
+    where: {id: construire_produit}
+    set: {max_tool_turns: {from: 200, to: 300}}
+  - id: q138_commandes_courtes_b2c_construire_poc
+    why: Une commande rend la main en moins de quatre minutes, pour garder le cache du modèle (Q138).
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+            new: |
+              - chaque commande rend la main en moins de quatre minutes : entre
+                deux de tes appels, ton historique reste en cache cinq minutes ;
+                au-delà, il est relu en entier et coûte une quinzaine de fois plus
+                cher. Un calcul plus long (des tests sur beaucoup
+                d'enregistrements, une installation, une compilation) : lance-le
+                en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+                commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+                découpe-le en morceaux plus courts ;
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+  - id: q138_300_tours_b2c_construire_poc
+    why: Un constructeur a 300 tours d'outils par passage (Q138).
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set: {max_tool_turns: {from: 200, to: 300}}
+  - id: q138_commandes_courtes_b2c_construire_produit
+    why: Une commande rend la main en moins de quatre minutes, pour garder le cache du modèle (Q138).
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+            new: |
+              - chaque commande rend la main en moins de quatre minutes : entre
+                deux de tes appels, ton historique reste en cache cinq minutes ;
+                au-delà, il est relu en entier et coûte une quinzaine de fois plus
+                cher. Un calcul plus long (des tests sur beaucoup
+                d'enregistrements, une installation, une compilation) : lance-le
+                en arrière-plan, sa sortie dans un fichier, puis suis-le par des
+                commandes courtes (exemple : sleep 120; tail -n 20 le-fichier), ou
+                découpe-le en morceaux plus courts ;
+              - vérifie toujours les certificats TLS, du SMTP comme des API : ne
+                désactive jamais leur vérification ;
+  - id: q138_300_tours_b2c_construire_produit
+    why: Un constructeur a 300 tours d'outils par passage (Q138).
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set: {max_tool_turns: {from: 200, to: 300}}
+  - id: q138_demandes_lisent_les_consignes
+    why: « Ce que les humains ont demandé » lit aussi les consignes envoyées depuis Mission Control (Q138).
+    tool: consignes_des_humains
+    retarget_read_tool: {from: ticket_answers, to: demandes_des_humains}
 deleted:
   invocations:
     # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part
