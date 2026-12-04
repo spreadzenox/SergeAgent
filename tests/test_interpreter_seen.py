@@ -25,6 +25,7 @@ sys.path.insert(0, str(ROOT))
 
 from serge.coupe_circuit import set_heartbeat  # noqa: E402
 from serge.db.boot import init_schema  # noqa: E402
+from serge.interpreter.intro import serge_text  # noqa: E402
 from serge.interpreter.queue import process_one  # noqa: E402
 from serge.interpreter.seen import read_seen_table, row_history  # noqa: E402
 from serge.interpreter.tasks import enqueue_task  # noqa: E402
@@ -180,8 +181,12 @@ class CeQueVoitUneInvocationTests(unittest.TestCase):
         self._lancer(modele)
         user = modele.recu['A']['user']
         lecons = user.split('## Tes leçons (les plus fiables d’abord)\n')[1]
+        # La consigne de les appliquer, puis les leçons (Q139).
         self.assertEqual(
-            lecons.splitlines()[:3],
+            lecons.splitlines()[0], serge_text(self.conn, 'lecons_entete')
+        )
+        self.assertEqual(
+            lecons.splitlines()[1:4],
             [
                 '- Pour moi (pour toi, fiabilité 0.3)',
                 '- Pour l’étape (pour ton étape, fiabilité 0.4)',

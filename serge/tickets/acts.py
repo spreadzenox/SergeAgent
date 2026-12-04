@@ -33,6 +33,8 @@ REJECT = frozenset(
 # en discuter sans le trancher (« Réécrire » : Serge réécrit, puis le
 # nouveau brouillon revient dans le même ticket, décision Q85).
 # « Publiée » : un humain a publié la vidéo, et donne ses adresses (Q132).
+# « Réécrire la leçon » : Serge la reformule d'après les précisions, et la
+# nouvelle leçon ouvre son propre ticket (Q139).
 EDITER = frozenset(
     {
         'editer',
@@ -41,6 +43,7 @@ EDITER = frozenset(
         'revoir_plan',
         'choisir_autre',
         'publiee',
+        'reecrire_lecon',
     }
 )
 REPONDRE = frozenset({'reponse_libre'})
@@ -62,5 +65,6 @@ BOUTONS = frozenset(
         'revoir_plan',
         'choisir_autre',
         'publiee',
+        'reecrire_lecon',
     }
 )

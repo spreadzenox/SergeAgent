@@ -14,8 +14,10 @@ Scénarios :
   ticket « Vidéo » s'ouvre, avec le fichier joint ;
 - Discord reçoit le fichier dans le fil du ticket, Mission Control le
   montre dans la carte ;
-- « À corriger » garde les remarques d'un humain et relance le montage ;
-  « Valider » note la vidéo acceptée ; « Abandonner » la laisse de côté ;
+- « À corriger » garde les remarques d'un humain : l'auteur réécrit la
+  fiche d'après toutes ses remarques (Q139), puis le montage reprend ;
+  chaque correction propose une leçon ; « Valider » note la vidéo
+  acceptée ; « Abandonner » la laisse de côté ;
 - les passages de montage sont comptés : au-delà, la vidéo va telle
   qu'elle est à un humain ;
 - un envoi de fichier à Discord part en plusieurs parties, avec son nom ;
@@ -53,6 +55,7 @@ from serge.tickets.reponses import noter_reponse  # noqa: E402
 from tests.test_chantier import faux_docker  # noqa: E402
 
 SCRIPT = 'Une calculette à dix euros ? Moi, je te la fais gratuite. Va sur calc.exemple.fr.'
+SCRIPT_REECRIT = 'Dix euros pour une calculette ? Sérieux ? Moi, je la code en cinq minutes. calc.exemple.fr.'
 SON = b'ID3' + b'\x07' * 3000
 MP4 = b'\x00\x00\x00\x18ftypmp42' + b'\x01' * 5000
 
@@ -83,6 +86,7 @@ class FauxModeles:
         ('Tu écris une vidéo verticale', 'ecrire'),
         ('Tu montes une vidéo verticale', 'monter'),
         ('Tu relis une vidéo verticale', 'relire'),
+        ('vient de corriger Serge', 'lecon'),
     )
 
     def __init__(self, verdicts: list[str]) -> None:
@@ -108,12 +112,31 @@ class FauxModeles:
             r'vid_[0-9a-f]{12}', json.dumps(messages, ensure_ascii=False)
         ).group(0)
 
-    def _ecrire(self, _messages, _outils) -> ChatResult:
+    def _lecon(self, _messages, _outils) -> ChatResult:
+        return self._json(
+            {
+                'lecons': [
+                    {
+                        'lecon': 'Une vidéo dit ce que demandent les humains dès le premier jet.',
+                        'pour': 'invocation:ecrire_video',
+                    }
+                ]
+            }
+        )
+
+    def _ecrire(self, messages, _outils) -> ChatResult:
+        # Réécrite après la remarque d'un humain, le texte change ; après
+        # celles du relecteur seul, l'auteur le recopie.
+        vu = '\n'.join(str(m.get('content') or '') for m in messages)
+        reecrire = (
+            'La vidéo à réécrire' in vu
+            and '"remarques_d_un_humain": ""' not in vu
+        )
         return self._json(
             {
                 'angle': 'Une calculette gratuite contre celles à dix euros',
                 'accroche': 'Une calculette à dix euros ?',
-                'script': SCRIPT,
+                'script': SCRIPT_REECRIT if reecrire else SCRIPT,
                 'plans': 'Phrase 1 : une étiquette de prix.\nPhrase 2 : la capture du site.',
                 'legende': 'Gratuit, et mieux. calc.exemple.fr',
                 'mots_diese': '#calculatrice #gratuit',
@@ -321,7 +344,13 @@ class VideoTests(unittest.TestCase):
         self.assertIn('"ok": true', ligne[9])
         self.assertEqual(len(modeles.par_role['monter']), 2)
         self.assertEqual(len(modeles.par_role['relire']), 2)
-        # Le second passage reçoit les remarques du relecteur.
+        # Le second passage reçoit les remarques du relecteur, d'abord
+        # chez l'auteur, qui réécrit la fiche (Q139), puis au montage.
+        self.assertEqual(len(modeles.par_role['ecrire']), 2)
+        self.assertIn(
+            'le remonter de 60 px',
+            json.dumps(modeles.par_role['ecrire'][1], ensure_ascii=False),
+        )
         self.assertIn(
             'le remonter de 60 px',
             json.dumps(modeles.par_role['monter'][1], ensure_ascii=False),
@@ -372,7 +401,7 @@ class VideoTests(unittest.TestCase):
         self.assertEqual(envois[0][0][1:], ('fil_1', 'video.mp4', MP4))
 
     def test_un_humain_renvoie_la_video_puis_la_valide(self) -> None:
-        modeles = FauxModeles(['bon', 'bon'])
+        modeles = FauxModeles(['bon', 'bon', 'bon'])
         video = self._lancer(modeles)
         self.assertEqual(
             self._un('SELECT status, pass FROM videos WHERE id=?', video),
@@ -385,18 +414,25 @@ class VideoTests(unittest.TestCase):
         self.assertEqual(self._echecs(), [])
         self.assertEqual(
             self._un(
-                'SELECT status, owner_notes FROM videos WHERE id=?', video
+                'SELECT status, owner_notes, script FROM videos WHERE id=?',
+                video,
             ),
             (
                 'to_validate',
                 'La fin est trop longue, coupe la dernière phrase.',
+                SCRIPT_REECRIT,
             ),
         )
-        # Le monteur a repris avec la remarque de l'humain, et un nouveau ticket attend.
-        self.assertIn(
-            'coupe la dernière phrase',
-            json.dumps(modeles.par_role['monter'][1], ensure_ascii=False),
+        # L'auteur a réécrit la fiche d'après la remarque, avant le monteur
+        # (Q139) ; le monteur a repris avec le texte réécrit et la remarque.
+        reecriture = json.dumps(
+            modeles.par_role['ecrire'][1], ensure_ascii=False
         )
+        self.assertIn('La vidéo à réécrire', reecriture)
+        self.assertIn('coupe la dernière phrase', reecriture)
+        montage = json.dumps(modeles.par_role['monter'][1], ensure_ascii=False)
+        self.assertIn('coupe la dernière phrase', montage)
+        self.assertIn(SCRIPT_REECRIT, montage)
         self.assertEqual(
             self._un("SELECT COUNT(*) FROM tickets WHERE type='VIDEO'"), (2,)
         )
@@ -406,6 +442,30 @@ class VideoTests(unittest.TestCase):
             ),
             (1,),
         )
+        # La correction propose une leçon, qui attend un humain.
+        self.assertEqual(
+            self._un(
+                'SELECT scope, status, created_by, venture_id FROM lessons'
+            ),
+            (
+                'invocation:ecrire_video',
+                'candidate',
+                'tirer_lecon_d_une_reprise',
+                'ven_calc',
+            ),
+        )
+        self.assertEqual(
+            self._un("SELECT COUNT(*) FROM tickets WHERE type='LECON'"), (1,)
+        )
+        # Une seconde remarque : l'auteur reçoit aussi la première.
+        self._repondre('a_corriger', 'Sois plus drôle, ose.')
+        self._vider(modeles)
+        self.assertEqual(self._echecs(), [])
+        reecriture = json.dumps(
+            modeles.par_role['ecrire'][2], ensure_ascii=False
+        )
+        self.assertIn('coupe la dernière phrase', reecriture)
+        self.assertIn('Sois plus drôle', reecriture)
         self._repondre('valider')
         self._vider(modeles)
         self.assertEqual(

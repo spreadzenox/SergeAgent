@@ -61,6 +61,7 @@ BUTTONS: dict[str, dict[str, Any]] = {
     'pret': {'label': 'Je suis prêt', 'style': 3, 'emoji': '🙋'},
     # Une leçon proposée : la garder la donne aux invocations.
     'garder': {'label': 'Garder', 'style': 3, 'emoji': '✅'},
+    'reecrire_lecon': {'label': 'Réécrire', 'style': 1, 'emoji': '🔁'},
     'jeter': {'label': 'Jeter', 'style': 4, 'emoji': '🗑️'},
     # L'adresse de connexion d'un compte web, à valider par un humain.
     'cest_sa_connexion': {

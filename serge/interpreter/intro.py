@@ -148,15 +148,21 @@ def lessons_block(
     step_id: str,
     task_id: str,
     limit: int,
+    peut_noter: bool = False,
 ) -> str:
-    """Ses leçons, données d'office, les plus fiables d'abord.
+    """Ses leçons, données d'office, les plus fiables d'abord, puis
+    l'invitation à noter ce qu'elle apprend (décision Q139).
 
-    Le nombre de leçons données et laissées de côté est noté dans
-    ``task_seen_tables`` (table ``lessons``), pour la fiche de la tâche.
+    ``peut_noter`` : l'invocation peut appeler des outils, donc « Noter une
+    leçon » ; elle reçoit alors l'invitation (texte ``lecons_a_noter``),
+    même sans leçon. Le nombre de leçons données et laissées de côté est
+    noté dans ``task_seen_tables`` (table ``lessons``), pour la fiche de la
+    tâche.
     """
+    noter = serge_text(conn, 'lecons_a_noter') if peut_noter else ''
     rows, total = lessons_for(conn, invocation_id, step_id, limit)
     if not total:
-        return ''
+        return f'## Tes leçons\n{noter}' if noter else ''
     left = max(0, total - len(rows))
     conn.execute(
         'INSERT OR REPLACE INTO task_seen_tables(task_id, table_name,'
@@ -169,4 +175,12 @@ def lessons_block(
     ]
     if left:
         lines.append(f'({left} autres leçons ne sont pas montrées.)')
-    return '## Tes leçons (les plus fiables d’abord)\n' + '\n'.join(lines)
+    entete = serge_text(conn, 'lecons_entete')
+    return '\n'.join(
+        [
+            '## Tes leçons (les plus fiables d’abord)',
+            *([entete] if entete else []),
+            *lines,
+            *(['', noter] if noter else []),
+        ]
+    )

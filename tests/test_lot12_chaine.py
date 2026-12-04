@@ -642,9 +642,13 @@ class ChaineTests(ChaineCase):
             [t[1:4] for t in tickets], [('OPEN', '', 'v1'), ('OPEN', '', 'v1')]
         )
         cartes = [json.loads(t[4]) for t in tickets]
+        # La leçon, à qui elle va et qui la propose (Q139).
         self.assertEqual(
             sorted(c['La leçon'] for c in cartes),
-            sorted(e[0] for e in lecons()),
+            sorted(
+                f'lecon : {e[0]}\npour : global\nproposee par : tirer_lecon'
+                for e in lecons()
+            ),
         )
         self.assertIn('Devis v1', cartes[0]["Le business d'où elle vient"])
         self.assertEqual(
@@ -662,7 +666,7 @@ class ChaineTests(ChaineCase):
             ticket = next(
                 t[0]
                 for t, carte in zip(tickets, cartes, strict=True)
-                if carte['La leçon'] == lecon
+                if carte['La leçon'].startswith(f'lecon : {lecon}\n')
             )
             decide(self.conn, ticket, ACTES_TICKET[acte], actor='owner')
             noter_reponse(self.conn, ticket, acte, '', 'owner')

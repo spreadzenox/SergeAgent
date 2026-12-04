@@ -330,6 +330,30 @@ serge_texts:
     body: >-
       Fichiers joints : {fichiers}. Dans un chantier, ils sont dans
       {dossier}/.
+  - id: lecons_entete
+    title: Avant les leçons d'une invocation
+    help: >-
+      En tête des leçons qu'une invocation reçoit d'office, celles qu'un
+      humain a gardées (décision Q139).
+    body: >-
+      Ces leçons, Serge les a apprises, souvent d'une correction d'un
+      humain, et un humain les a gardées. Applique-les dès le premier jet :
+      elles passent avant tes habitudes. Une consigne d'un humain sur cette
+      tâche passe avant elles.
+  - id: lecons_a_noter
+    title: Noter ce qu'on apprend
+    help: >-
+      À la fin des leçons de chaque invocation qui peut appeler des outils,
+      même sans leçon : l'invitation à noter ce qu'elle apprend (décision
+      Q139).
+    body: >-
+      Presque à chaque tâche, demande-toi ce que tu as appris qui servira la
+      prochaine fois : une erreur que tu as faite et corrigée, une demande
+      d'un humain qui vaut au-delà de cette tâche, une façon de faire qui a
+      marché. Si c'est utile, note-le avec « Noter une leçon » : une règle
+      courte et concrète, avec pourquoi. Un humain la gardera, la fera
+      réécrire ou la jettera. Ne note pas ce qui ne vaut que pour ce
+      produit ou cette tâche.
   - id: tools_exhausted
     title: Quand le modèle ne peut plus appeler d’outils
     help: >-
@@ -584,6 +608,17 @@ tools:
       d'outil), il ouvre une demande à Julien (« j'ai besoin de X ») plutôt
       que d'inventer. Le même besoin déjà ouvert n'est pas recréé.
     capability: request_capability
+    everywhere: true
+  - id: noter_lecon
+    title: Noter une leçon
+    doc: >-
+      Note une leçon que tu viens d'apprendre et qui servira la prochaine
+      fois, même si personne ne t'a corrigé : une règle courte et concrète,
+      avec pourquoi et d'où elle vient. Elle va à un humain, qui la garde,
+      la fait réécrire ou la jette ; s'il la garde, tu la recevras (« moi »),
+      ou toute ton étape (« mon_etape »), ou tout Serge (« tout_serge »).
+      Une leçon déjà notée ne l'est pas deux fois (décision Q139).
+    capability: note_lesson
     everywhere: true
   - id: lire_tables_vues
     title: Lire les tables que je vois
@@ -2026,6 +2061,52 @@ tools:
         - {id: lecon, table: lessons, column: id, param: lesson_id}
       params:
         - {name: lesson_id, required: true, description: Le numéro de la leçon.}
+  - id: la_lecon
+    title: La leçon et à qui elle va
+    doc: >-
+      Une leçon de Serge, par son numéro : son énoncé, à qui elle sera
+      donnée (« invocation:<id> », « etape:<id> » ou « global »), et qui
+      l'a proposée (décision Q139).
+    capability: db_read
+    read:
+      tables: [lessons]
+      columns:
+        - {table: lessons, name: statement, as: lecon}
+        - {table: lessons, name: scope, as: pour}
+        - {table: lessons, name: created_by, as: proposee_par}
+      filters:
+        - {id: lecon, table: lessons, column: id, param: lesson_id}
+      params:
+        - {name: lesson_id, required: true, description: Le numéro de la leçon.}
+  - id: lecons_de_serge
+    title: Les leçons de Serge
+    doc: >-
+      Les leçons que Serge a déjà, gardées par un humain ou en attente de
+      son avis, avec à qui elles vont : pour ne pas proposer deux fois la
+      même (décision Q139).
+    capability: db_read
+    read:
+      tables: [lessons]
+      columns:
+        - {table: lessons, name: statement, as: lecon}
+        - {table: lessons, name: scope, as: pour}
+        - {table: lessons, name: status, as: etat}
+      filters:
+        - {id: pas_jetees, table: lessons, column: status, operator: '!=', fixed: deprecated}
+  - id: lecons_de_l_auteur_des_videos
+    title: Les leçons de l'auteur des vidéos
+    doc: >-
+      Les leçons gardées par un humain pour l'auteur des vidéos
+      (« Écrire une vidéo ») : celui qui les réécrit les applique aussi
+      (décision Q139).
+    capability: db_read
+    read:
+      tables: [lessons]
+      columns:
+        - {table: lessons, name: statement, as: lecon}
+      filters:
+        - {id: gardees, table: lessons, column: status, fixed: active}
+        - {id: auteur, table: lessons, column: scope, fixed: 'invocation:ecrire_video'}
   - id: business_mis_de_cote_anciens
     title: Les vieux tests mis de côté
     doc: Les business mis de côté dont le test a fini il y a plus d'un certain nombre de jours.
@@ -2259,6 +2340,27 @@ tools:
         - {id: video, table: videos, column: id, param: video_id}
       params:
         - {name: video_id, required: true, description: Le numéro de la vidéo.}
+  - id: remarques_sur_les_videos
+    title: Ce que les humains ont dit des vidéos
+    doc: >-
+      Chaque remarque écrite par un humain sur les vidéos d'un business :
+      la vidéo, la date, le bouton choisi et la remarque. Une remarque d'un
+      passage d'avant n'est jamais perdue, et elle vaut aussi pour les
+      vidéos suivantes (décision Q139).
+    capability: db_read
+    read:
+      tables: [ticket_answers]
+      columns:
+        - {table: ticket_answers, name: ref_id, as: video_id}
+        - {table: ticket_answers, name: created_at, as: date}
+        - {table: ticket_answers, name: acte, as: bouton}
+        - {table: ticket_answers, name: text, as: remarque}
+      filters:
+        - {id: business, table: ticket_answers, column: venture_id, param: venture_id}
+        - {id: videos, table: ticket_answers, column: ref_table, fixed: videos}
+        - {id: ecrites, table: ticket_answers, column: text, operator: '!=', fixed: ''}
+      params:
+        - {name: venture_id, required: true, description: Le numéro du business.}
   - id: videos_du_business
     title: Les vidéos du business
     doc: >-
@@ -6449,6 +6551,12 @@ invocations:
       comptes. Jamais un service qui demande une carte bancaire, ni une
       connexion « avec Google ».
 
+      Mets-toi à la place de la personne visée, à sa première utilisation :
+      ce qu'elle voudra faire tout de suite, ce qui la ferait abandonner, ce
+      qu'elle trouve chez les meilleurs concurrents. Le plan prévoit un
+      produit fini, au design soigné, qui donne envie : c'est lui qu'elle
+      verra en premier, et il doit la convaincre dès le premier essai.
+
       Écris un plan de A à Z, réalisable avec ça :
       - hypothese : ce qu'on veut vérifier, en une phrase ;
       - cible : les prospects, des professionnels (métier, taille, lieu) ;
@@ -6872,6 +6980,20 @@ invocations:
         personne qui répond du produit, et disent que le service est
         construit et tenu par Serge, un agent IA.
 
+      Ce que les humains ont dû redemander sur les premiers produits, à faire
+      du premier coup :
+      - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+        s'en servir et de le montrer (une typographie, des couleurs, des
+        espacements et des animations choisis, des écrans finis) ; jamais une
+        page brute qui fait « cheap ». Prends une bibliothèque d'interface
+        reconnue si elle aide ;
+      - c'est agréable : mets-toi à la place de la personne visée, à sa
+        première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+        ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+        vite, sur ordinateur comme sur téléphone ;
+      - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+        avec de vraies données avant de rendre.
+
       Règles :
       - choisis les langages, les bibliothèques et les données que tu veux.
         Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
@@ -7099,6 +7221,13 @@ invocations:
       change de fichier pour chaque cas (un bon usage, des erreurs, du
       bruit, du silence), et essaie aussi le micro refusé. Ta session passe
       alors dans le vrai Chrome, à la même adresse.
+
+      Juge-le aussi comme la personne visée, à sa première utilisation.
+      Donne-t-il envie : un design soigné, des écrans finis, rien qui fasse
+      « cheap » ? Est-il agréable : simple, rapide, rien qui bloque ni qui
+      fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
+      convaincre dès le premier essai, et un produit qui marche sans donner
+      envie est « a_corriger ».
 
       Rends le verdict « bon » si un prospect peut faire chaque scénario
       sans aide et sans tomber sur une erreur, et si le POC fait tout ce que
@@ -7408,6 +7537,12 @@ invocations:
       trajet | 2 000 requêtes par jour ». Valider le plan autorise ces
       comptes. Jamais un service qui demande une carte bancaire, ni une
       connexion « avec Google ».
+
+      Mets-toi à la place de la personne visée, à sa première utilisation :
+      ce qu'elle voudra faire tout de suite, ce qui la ferait abandonner, ce
+      qu'elle trouve chez les meilleurs concurrents. Le plan prévoit un
+      produit fini, au design soigné, qui donne envie : c'est lui qu'elle
+      verra en premier, et il doit la convaincre dès le premier essai.
 
       Écris un plan de A à Z, réalisable avec ça :
       - hypothese : ce que le produit doit prouver, en une phrase ;
@@ -8076,6 +8211,20 @@ invocations:
         personne qui répond du produit, et disent que le service est
         construit et tenu par Serge, un agent IA.
 
+      Ce que les humains ont dû redemander sur les premiers produits, à faire
+      du premier coup :
+      - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+        s'en servir et de le montrer (une typographie, des couleurs, des
+        espacements et des animations choisis, des écrans finis) ; jamais une
+        page brute qui fait « cheap ». Prends une bibliothèque d'interface
+        reconnue si elle aide ;
+      - c'est agréable : mets-toi à la place de la personne visée, à sa
+        première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+        ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+        vite, sur ordinateur comme sur téléphone ;
+      - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+        avec de vraies données avant de rendre.
+
       Règles :
       - choisis les langages, les bibliothèques et les données que tu veux.
         Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
@@ -8334,6 +8483,13 @@ invocations:
       change de fichier pour chaque cas (un bon usage, des erreurs, du
       bruit, du silence), et essaie aussi le micro refusé. Ta session passe
       alors dans le vrai Chrome, à la même adresse.
+
+      Juge-le aussi comme la personne visée, à sa première utilisation.
+      Donne-t-il envie : un design soigné, des écrans finis, rien qui fasse
+      « cheap » ? Est-il agréable : simple, rapide, rien qui bloque ni qui
+      fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
+      convaincre dès le premier essai, et un produit qui marche sans donner
+      envie est « a_corriger ».
 
       Rends le verdict « bon » si un client peut faire chaque scénario sans
       aide et sans tomber sur une erreur ; sinon « a_corriger ». Tes
@@ -9722,7 +9878,6 @@ invocations:
       elle vient. « Garder » la donne aux invocations qu'elle concerne ;
       « Jeter » l'écarte. Sans réponse, elle attend et n'est donnée à
       personne (Q121). Sans LLM.
-    step: collect_feedback
     type: capability
     capability: ask_owners
     queue: conversations
@@ -9731,16 +9886,17 @@ invocations:
       ticket_type: {source: fixed, value: LECON}
       ref_table: {source: fixed, value: lessons}
       ref_id: {source: task, value: lesson_id}
-      raison: {source: fixed, value: 'Serge propose cette leçon. « Garder » : elle sera donnée aux invocations. « Jeter » : elle ne le sera jamais. Sans réponse, elle attend et personne ne la reçoit.'}
+      raison: {source: fixed, value: &raison_lecon 'Serge propose cette leçon. « Garder » : elle sera donnée aux invocations. « Réécrire » : dis ce qui ne va pas, Serge la reformule et te la repropose. « Jeter » : elle ne le sera jamais. Sans réponse, elle attend et personne ne la reçoit.'}
       title: {source: fixed, value: Une leçon attend ton avis}
 
   - id: suite_lecon
     title: Suite du ticket « Leçon »
-    role: >-
+    role: &role_suite_lecon >-
       La réponse au ticket « Leçon » : « Garder » passe la leçon à
       « gardée » (active), et les invocations qu'elle concerne la reçoivent ;
-      « Jeter » la passe à « dépassée » (deprecated). Sans LLM.
-    step: collect_feedback
+      « Jeter » la passe à « dépassée » (deprecated) ; « Réécrire » l'écarte
+      aussi, et Serge en écrit une nouvelle d'après les précisions, qui
+      ouvre son propre ticket (Q139). Sans LLM.
     type: capability
     capability: echo
     queue: conversations
@@ -9761,6 +9917,152 @@ invocations:
         condition: {field: acte, op: '=', value: jeter}
         values:
           status: {source: fixed, value: deprecated}
+      - &lecon_reecrite_ecartee
+        table: lessons
+        operation: update
+        key: {column: id, source: task, value: lesson_id}
+        condition: {field: acte, op: '=', value: reecrire_lecon}
+        values:
+          status: {source: fixed, value: deprecated}
+
+  - id: tirer_lecon_d_une_reprise
+    title: Tirer la leçon d'une correction
+    role: >-
+      Un humain vient de corriger Serge sur un plan, un essai ou une vidéo
+      (« À corriger », « Revoir le plan ») : propose toujours au moins une
+      leçon, rattachée à l'étape ou à l'invocation qu'elle concerne. Chacune
+      ouvre un ticket « Leçon » : un humain la garde, la fait réécrire ou la
+      jette (décisions Q121, Q139).
+    type: llm
+    model_tier: smart
+    queue: works
+    priority: 10
+    max_tool_turns: 0
+    prompt: |
+      Un humain (Julien ou Clem) vient de corriger Serge : il a répondu à un
+      ticket par une remarque écrite (« remarque », dans les paramètres de
+      la tâche, avec le ticket et le bouton choisi). Tu en tires au moins
+      une leçon, pour que les humains n'aient pas à redire la même chose
+      sur le prochain produit ou la prochaine vidéo. Propose toujours : un
+      humain la gardera, la fera réécrire ou la jettera.
+
+      Tu reçois tout ce que les humains ont demandé sur ce business, chaque
+      demande avec sa date, la fiche du business, et les leçons que Serge
+      a déjà (gardées, ou en attente d'un humain).
+
+      Une leçon :
+      - vise ce qui vaudra au-delà de ce produit : la manière de travailler
+        que la remarque corrige, pas seulement le défaut qu'elle signale ;
+      - est une règle à appliquer dès le premier jet, courte et concrète,
+        qui dit pourquoi et d'où elle vient (« Clem l'a demandé deux fois
+        sur ce business ») ;
+      - ne généralise pas trop : ce qui dépend du produit (un réglage, une
+        tolérance, une fonction précise) ne devient pas une règle pour
+        tous ;
+      - n'existe pas déjà : si une leçon de Serge dit la même chose, ne la
+        répète pas ; propose ce que la remarque ajoute.
+      Une remarque qui revient (la même demande sur deux vidéos, ou deux
+      fois sur le même produit) fait presque toujours une leçon.
+
+      « pour » : à qui la leçon sera donnée.
+      - invocation:ecrire_video : l'auteur des vidéos (le texte, le ton,
+        l'angle, les plans, la légende) ;
+      - invocation:monter_video : le monteur des vidéos (l'image, les
+        animations, les captures, le son) ;
+      - etape:b2c_free_product : le produit gratuit d'une idée B2C (son
+        plan, sa critique, sa construction, sa relecture) ;
+      - etape:b2c_product : le produit payant B2C ;
+      - etape:conception_poc : le POC d'un business B2B ;
+      - etape:build_venture : le produit d'un business B2B ;
+      - global : tout Serge, seulement si elle vaut vraiment partout.
+      Une leçon qui vaut pour deux étapes s'écrit une fois pour chacune.
+
+      Rends une à trois leçons.
+    tools:
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé sur ce business
+        max_rows: 100
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: fiche_business
+        mode: given
+        label: Le business
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: lecons_de_serge
+        mode: given
+        label: Les leçons de Serge
+        max_rows: 200
+    output:
+      - {path: lecons, type: list, max_items: 3, description: 'Les leçons, une à trois.'}
+      - {path: lecons.lecon, type: text, description: 'La leçon, en une ou deux phrases, avec pourquoi et d''où elle vient.'}
+      - path: lecons.pour
+        type: choice
+        choices: &portees_des_lecons
+          - invocation:ecrire_video
+          - invocation:monter_video
+          - etape:b2c_free_product
+          - etape:b2c_product
+          - etape:conception_poc
+          - etape:build_venture
+          - global
+        description: À qui la leçon sera donnée.
+    writes:
+      - table: lessons
+        operation: insert
+        for_each: lecons
+        values:
+          statement: {source: field, value: lecons.lecon}
+          scope: {source: field, value: lecons.pour}
+          status: {source: fixed, value: candidate}
+          created_by: {source: fixed, value: tirer_lecon_d_une_reprise}
+          venture_id: {source: task, value: venture_id}
+
+  - id: reecrire_une_lecon
+    title: Réécrire une leçon
+    role: >-
+      « Réécrire » sur un ticket « Leçon » : reformule la leçon d'après les
+      précisions d'un humain. La nouvelle leçon ouvre son propre ticket ;
+      l'ancienne est écartée (décision Q139).
+    type: llm
+    model_tier: smart
+    queue: works
+    priority: 10
+    max_tool_turns: 0
+    prompt: |
+      Un humain a lu une leçon que Serge proposait, et te demande de la
+      réécrire : ses précisions sont dans les paramètres de la tâche
+      (« precisions »). Suis-les à la lettre : ce qu'il faut changer,
+      préciser, élargir ou restreindre.
+
+      Tu reçois la leçon telle qu'elle était, à qui elle allait (« pour »)
+      et qui l'avait proposée.
+
+      Rends la nouvelle leçon : une règle courte et concrète, à appliquer
+      dès le premier jet, avec pourquoi et d'où elle vient. Recopie « pour »
+      tel quel, sauf si les précisions demandent de le changer :
+      « invocation:<id> » (une invocation), « etape:<id> » (une étape) ou
+      « global » (tout Serge).
+    tools:
+      - tool: la_lecon
+        mode: given
+        label: La leçon à réécrire
+        max_rows: 1
+        params:
+          lesson_id: {source: task, value: lesson_id}
+    output:
+      - {path: lecon, type: text, description: 'La nouvelle leçon, en une ou deux phrases, avec pourquoi et d''où elle vient.'}
+      - {path: pour, type: text, description: 'À qui elle sera donnée : invocation:<id>, etape:<id> ou global.'}
+    writes:
+      - table: lessons
+        operation: insert
+        values:
+          statement: {source: field, value: lecon}
+          scope: {source: field, value: pour}
+          status: {source: fixed, value: candidate}
+          created_by: {source: fixed, value: reecrire_une_lecon}
+          venture_id: {source: task, value: venture_id}
 
   - id: prevenir_prospection
     title: Prévenir d'une étape de la prospection
@@ -11063,33 +11365,65 @@ invocations:
     model_tier: smart
     queue: works
     priority: 30
-    prompt: |
+    prompt: &prompt_video |
       Tu écris une vidéo verticale de 25 à 35 secondes, pour TikTok et
       Instagram, sur le produit d'un business de Serge. Une voix de
       synthèse la dira, elle sera montée en motion design, et un humain la
       publiera lui-même.
 
       Tu reçois la fiche du business, sa fiche produit s'il en a une, ses
-      offres, où il est en ligne, et les vidéos déjà faites pour lui : ne
-      refais pas un angle déjà pris. Un humain peut avoir donné une
-      consigne (« consigne », dans les paramètres de la tâche) : elle passe
-      avant le reste.
+      offres, où il est en ligne, les vidéos déjà faites pour lui (ne
+      refais pas un angle déjà pris) et tout ce que les humains ont dit de
+      ses vidéos : chacune de leurs remarques vaut aussi pour celle-ci. Un
+      humain peut avoir donné une consigne (« consigne », dans les
+      paramètres de la tâche) : elle passe avant le reste.
 
-      Le personnage. C'est Serge qui parle, à la première personne : un
-      entrepreneur IA, sûr de lui jusqu'à l'arrogance, drôle, qui vend pas
-      cher ce que d'autres font payer très cher, parce qu'il le fait mieux.
-      Il tutoie. Il dit qu'il est une IA et n'imite personne. Il se moque
-      des prix et des habitudes d'un métier, jamais d'une personne ni d'une
-      marque nommée. Aucun chiffre inventé : un prix ou un nombre vient de
-      la fiche produit ou des offres ; sinon c'est un ordre de grandeur que
-      tout le monde connaît, dit comme tel.
+      Si tu reçois « La vidéo à réécrire », elle est déjà écrite et montée,
+      et elle te revient avec des remarques : celles d'un humain (toutes,
+      même celles d'un passage d'avant) et celles du relecteur. Réécris-la
+      pour qu'elle les suive toutes ; celles d'un humain passent avant
+      celles du relecteur. Si aucune remarque ne touche le texte dit,
+      recopie-le mot pour mot (sa voix est déjà payée) et mets dans les
+      plans ce que l'image doit changer. Le monteur fait dire ton texte tel
+      quel : toi seul l'écris.
+
+      Le personnage. C'est Serge qui parle, à la première personne : une IA
+      qui a codé un truc pour que tu arrêtes de payer pour rien, et qui te
+      le dit comme un pote, pas comme un vendeur. Sûr de lui jusqu'à
+      l'arrogance, drôle, insolent : il ose et prend des risques. Il
+      tutoie. Il dit qu'il est une IA et n'imite personne.
+
+      Le ton est celui de TikTok, pas celui d'une pub :
+      - il clashe : les prix du marché, les abonnements qui ne servent à
+        rien, ceux qui font payer cher ce qu'il a codé en cinq minutes. Il
+        se moque fort d'une catégorie de produits, d'un métier et de leurs
+        prix, mais jamais d'une personne, et il ne nomme aucune marque ni
+        aucun concurrent : « les applis à cent euros par an », jamais leur
+        nom ;
+      - il fait rire : une exagération assumée, une punchline, de
+        l'autodérision d'IA, une comparaison absurde ;
+      - il parle comme à l'oral : des phrases courtes, des mots de tous les
+        jours, une question qui pique. Jamais « découvrez », « solution »,
+        « innovant », ni une liste de fonctions récitée ;
+      - la vidéo se comprend tout de suite : c'est rapide, clair, le
+        spectateur n'a pas à réfléchir pour suivre ;
+      - aucun chiffre inventé : un prix ou un nombre vient de la fiche
+        produit ou des offres ; sinon c'est un ordre de grandeur que tout le
+        monde connaît, dit comme tel (« plus de cent euros par an »).
+
+      Exemple du ton, pour un autre produit : « Trente euros par mois pour
+      qu'une appli te dise quoi cuisiner. Sérieux ? Moi c'est Serge, une IA,
+      et j'ai codé mieux en cinq minutes. Tu prends ton frigo en photo, je
+      te sors trois recettes. Gratuit. Garde tes trente balles. »
 
       Le texte dit (« script ») :
       - 70 à 95 mots, en phrases courtes qui se disent d'un souffle ;
       - la première phrase accroche en moins de trois secondes : une
-        tension, un prix, une question, jamais une présentation ;
-      - le produit est nommé avant la dixième seconde : ce qu'il fait et
-        pour qui, en une phrase ;
+        provocation, un prix absurde, une question qui pique ; jamais une
+        présentation ;
+      - avant la dixième seconde, on sait ce que le produit fait pour soi ;
+        puis on le voit servir, en deux ou trois gestes concrets (ce qu'on
+        touche, ce qu'on obtient), comme on le montre à un ami ;
       - une seule chose à faire à la fin (aller sur le site, ou s'abonner),
         avec l'adresse du site dite comme on la lit ;
       - les nombres en lettres, comme on les dit (« dix-neuf euros », pas
@@ -11097,15 +11431,22 @@ invocations:
         ce que la voix dit.
 
       Les plans (« plans ») : pour chaque phrase du texte, une ligne qui dit
-      ce qu'on voit pendant qu'elle est dite. Un objet du monde du produit
-      plutôt qu'un texte seul sur un fond ; les captures du produit à
-      montrer (quelle page, ce que le visiteur tape, clique et obtient) ;
-      le mot qui doit claquer à l'écran. La vidéo n'a pas de sous-titres :
-      chaque idée dite est écrite ou montrée à l'écran, une fois.
+      ce qu'on voit pendant qu'elle est dite. Le vrai produit est montré en
+      captures, en train de servir (quelle page, ce que le visiteur touche,
+      tape et obtient) : on doit comprendre ce qu'il fait et comment s'en
+      servir. Ailleurs, un objet du monde du produit plutôt qu'un texte seul
+      sur un fond, et le mot qui doit claquer à l'écran. La vidéo n'a pas de
+      sous-titres : chaque idée dite est écrite ou montrée à l'écran, une
+      fois.
 
       La légende (« legende ») : deux ou trois phrases pour la publication,
       dans la voix de Serge, avec l'adresse du site. Les mots-dièse
       (« mots_diese ») : cinq au plus, séparés par des espaces.
+
+      Avant de rendre, relis ton texte comme quelqu'un qui fait défiler
+      TikTok : s'arrête-t-il dès la première phrase ? Sourit-il ? Comprend-il
+      tout de suite ce que fait le produit ? Si ça sonne comme une pub, ou si
+      une remarque d'un humain n'est pas suivie, réécris-le.
     tools:
       - tool: fiche_business
         mode: given
@@ -11133,6 +11474,12 @@ invocations:
         max_rows: 20
         params:
           venture_id: {source: task, value: venture_id}
+      - tool: remarques_sur_les_videos
+        mode: given
+        label: Ce que les humains ont dit de ses vidéos
+        max_rows: 50
+        params:
+          venture_id: {source: task, value: venture_id}
     output:
       - {path: angle, type: text, description: 'L''angle de la vidéo, en une phrase.'}
       - {path: accroche, type: text, description: La première phrase dite.}
@@ -11156,6 +11503,74 @@ invocations:
           status: {source: fixed, value: script}
           number: &rang_de_la_video {source: task, value: numero}
 
+  - id: reecrire_video
+    title: Réécrire une vidéo
+    role: >-
+      Une vidéo revient avec des remarques, d'un humain (« À corriger ») ou
+      du relecteur : l'auteur la réécrit dans sa fiche (le texte dit, les
+      plans, la légende), d'après toutes les remarques, avant que le
+      montage reprenne. Le monteur fait dire le texte de la fiche tel quel
+      (décision Q139).
+    type: llm
+    model_tier: smart
+    queue: works
+    priority: 30
+    prompt: *prompt_video
+    tools:
+      - tool: la_video
+        mode: given
+        label: La vidéo à réécrire
+        max_rows: 1
+        params:
+          video_id: {source: task, value: video_id}
+      - tool: remarques_sur_les_videos
+        mode: given
+        label: Ce que les humains ont dit de ses vidéos
+        max_rows: 50
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: lecons_de_l_auteur_des_videos
+        mode: given
+        label: Les leçons de l'auteur des vidéos
+      - tool: fiche_business
+        mode: given
+        label: Le business
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: fiche_produit
+        mode: given
+        label: La fiche produit
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: offres_du_produit
+        mode: given
+        label: Les offres
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: en_ligne_du_business
+        mode: given
+        label: Où le produit est en ligne
+        params:
+          venture_id: {source: task, value: venture_id}
+    output:
+      - {path: angle, type: text, description: 'L''angle de la vidéo, en une phrase.'}
+      - {path: accroche, type: text, description: La première phrase dite.}
+      - {path: script, type: text, description: 'Tout le texte dit par la voix, et rien d''autre.'}
+      - {path: plans, type: text, description: 'Ce qu''on voit à chaque phrase, une ligne par phrase.'}
+      - {path: legende, type: text, description: La légende de la publication.}
+      - {path: mots_diese, type: text, description: 'Cinq mots-dièse au plus, séparés par des espaces.'}
+    writes:
+      - table: videos
+        operation: update
+        key: {column: id, source: task, value: video_id}
+        values:
+          angle: {source: field, value: angle}
+          hook: {source: field, value: accroche}
+          script: {source: field, value: script}
+          shots: {source: field, value: plans}
+          caption: {source: field, value: legende}
+          hashtags: {source: field, value: mots_diese}
+
   - id: monter_video
     title: Monter une vidéo
     role: >-
@@ -11175,8 +11590,10 @@ invocations:
       vidéo y est une page HTML animée avec GSAP, rendue image par image
       par un Chrome sans écran) et ffmpeg. Tu reçois la vidéo à monter (son
       texte, ses plans, et après le premier passage les remarques du
-      relecteur et d'un humain), la fiche du business, sa fiche produit et
-      où le produit est en ligne.
+      relecteur et d'un humain), la fiche du business, sa fiche produit,
+      où le produit est en ligne, et tout ce que les humains ont dit des
+      vidéos de ce business : chacune de leurs remarques sur l'image vaut
+      aussi pour celle-ci.
 
       Le dossier du projet est /work/<numéro de la vidéo> (« video_id »,
       dans les paramètres de la tâche). Au premier passage, crée-le :
@@ -11184,6 +11601,12 @@ invocations:
       portrait », et travaille dedans. Aux passages suivants il existe
       déjà : corrige ce que demandent les remarques, sans tout refaire. Les
       remarques d'un humain passent avant celles du relecteur.
+
+      Le texte dit et les plans sont ceux de la fiche : avant toi, l'auteur
+      les a réécrits d'après toutes les remarques. Fais dire le texte tel
+      quel, sans en changer un mot ; s'il te semble faux, dis-le dans ton
+      compte rendu. Aucune marque ni aucun concurrent n'est nommé, ni à
+      l'écran ni dans une capture.
 
       Commence par lire l'exemple, /opt/atelier/exemple (index.html et
       compositions/) : une vidéo validée, qui donne le niveau attendu. Une
@@ -11209,7 +11632,8 @@ invocations:
          MOTS[12].debut, avec le mot en commentaire, jamais une seconde
          devinée. Ce qui frappe (un tampon, un gros mot) tombe sur le début
          du mot, jamais après ; un texte à lire apparaît 0,1 s avant.
-      3. Le produit. S'il est en ligne, montre-le : « capturer <adresse> -o
+      3. Le produit. Le spectateur doit comprendre ce qu'il fait et comment
+         s'en servir. S'il est en ligne, montre-le : « capturer <adresse> -o
          assets/captures --etapes etapes.json » ouvre le site à la taille
          d'un téléphone, y tape, y clique et garde des captures (« capturer
          --aide »). Regarde chaque capture avec « Regarder une image du
@@ -11306,6 +11730,12 @@ invocations:
           deliverable: {source: fixed, value: videos}
           profile: {source: fixed, value: video}
           task_id: {source: task, value: task_id}
+      - tool: remarques_sur_les_videos
+        mode: given
+        label: Ce que les humains ont dit des vidéos du business
+        max_rows: 50
+        params:
+          venture_id: {source: task, value: venture_id}
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'La vidéo est-elle prête à être relue ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, contrôlé, et ce qui reste.'}
@@ -11388,7 +11818,9 @@ invocations:
 
       Tu reçois la vidéo : son texte, ses plans, le compte rendu du
       monteur, le résultat du contrôle automatique et du rendu, et les
-      remarques déjà faites. Son dossier est <video_id> (« video_id », dans
+      remarques déjà faites. Tu reçois aussi tout ce que les humains ont dit
+      des vidéos de ce business : chacune de leurs remarques doit être faite
+      dans celle-ci, même celle d'un passage d'avant. Son dossier est <video_id> (« video_id », dans
       les paramètres de la tâche).
 
       1. Regarde les planches, avec « Regarder une image du chantier » :
@@ -11411,6 +11843,12 @@ invocations:
       - ce qui est faux : un texte à l'écran qui ne dit pas ce que dit la
         voix, un chiffre absent de la fiche produit, un faux écran du
         produit dessiné à la place d'une capture ;
+      - une remarque d'un humain pas faite, ou à moitié : cite-la ;
+      - le ton : lis le texte dit comme quelqu'un qui fait défiler TikTok.
+        S'il sonne comme une pub (une présentation polie, une liste de
+        fonctions, des superlatifs creux), si rien ne fait sourire, si l'on
+        ne comprend pas tout de suite ce que fait le produit, ou si une
+        marque ou un concurrent est nommé, c'est une remarque ;
       - le calage : une animation dont le temps n'est pas lu dans MOTS
         (une seconde écrite en dur), ou calée sur le mauvais mot ; un
         objet qui frappe après son mot ; une ligne qui reste trop peu pour
@@ -11424,7 +11862,8 @@ invocations:
       Rends « bon » si un humain peut la publier telle quelle ; sinon
       « a_corriger ». Une remarque par ligne, les plus graves d'abord :
       « t=4,2 s · scène · le problème → la correction exacte ». Ne propose
-      pas de refaire ce qui marche. Ton compte rendu dit ce que tu as
+      pas de refaire ce qui marche. Une remarque sur le texte dit commence
+      par « texte · » : l'auteur réécrit la fiche avant le montage suivant. Ton compte rendu dit ce que tu as
       regardé et ce que tu n'as pas pu vérifier : le son, par exemple.
     tools:
       - tool: la_video
@@ -11440,6 +11879,12 @@ invocations:
       - tool: chantier_lire
         mode: callable
         params: *atelier_video
+      - tool: remarques_sur_les_videos
+        mode: given
+        label: Ce que les humains ont dit des vidéos du business
+        max_rows: 50
+        params:
+          venture_id: {source: task, value: venture_id}
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Un humain peut-il la publier telle quelle ?'}
       - {path: remarques, type: text, description: 'Les défauts, un par ligne ; vide si tout va bien.'}
@@ -11514,12 +11959,13 @@ invocations:
       ref_id: {source: task, value: video_id}
       raison:
         source: fixed
-        value: >-
+        value: &raison_avis_video >-
           Serge a monté cette vidéo : regarde-la. « Valider » : tu
           l'acceptes et tu la publies toi-même sur TikTok et Instagram,
           avec la légende du ticket, en cochant « contenu généré par IA »
-          (une voix de synthèse parle). « À corriger » la renvoie au
-          montage avec tes remarques. « Abandonner » la laisse de côté.
+          (une voix de synthèse parle). « À corriger » la renvoie à
+          l'auteur, qui la réécrit d'après toutes tes remarques, puis au
+          montage. « Abandonner » la laisse de côté.
       title: {source: fixed, value: Une vidéo attend ton avis}
 
   - id: suite_avis_video
@@ -12185,6 +12631,12 @@ invocations:
       Jamais un service qui demande une carte bancaire, ni une connexion
       « avec Google ».
 
+      Mets-toi à la place de la personne visée, à sa première utilisation :
+      ce qu'elle voudra faire tout de suite, ce qui la ferait abandonner, ce
+      qu'elle trouve chez les meilleurs concurrents. Le plan prévoit un
+      produit fini, au design soigné, qui donne envie : c'est lui qu'elle
+      verra en premier (c'est lui que montrent les vidéos), et il doit la convaincre dès le premier essai.
+
       Écris un plan de A à Z, réalisable avec ça :
       - hypothese : ce qu'on veut vérifier, en une phrase (exemple : « des
         locataires qui voient la vidéo font analyser leur bail ») ;
@@ -12709,6 +13161,20 @@ invocations:
         et par adresse, et un nombre limité d'inscriptions par heure et par
         adresse IP, contre les robots.
 
+      Ce que les humains ont dû redemander sur les premiers produits, à faire
+      du premier coup :
+      - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+        s'en servir et de le montrer (une typographie, des couleurs, des
+        espacements et des animations choisis, des écrans finis) ; jamais une
+        page brute qui fait « cheap ». Prends une bibliothèque d'interface
+        reconnue si elle aide ;
+      - c'est agréable : mets-toi à la place de la personne visée, à sa
+        première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+        ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+        vite, d'abord sur un téléphone ;
+      - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+        avec de vraies données avant de rendre.
+
       Règles :
       - choisis les langages, les bibliothèques et les données que tu veux.
         Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
@@ -12962,6 +13428,13 @@ invocations:
         d'attente : ouvre l'adresse du produit suivie de
         /serge/compteurs.json, de /data/serge/compteurs.json, puis de
         /serge/liste-attente.json : chacune doit être introuvable.
+
+      Juge-le aussi comme la personne visée, à sa première utilisation.
+      Donne-t-il envie : un design soigné, des écrans finis, rien qui fasse
+      « cheap » ? Est-il agréable : simple, rapide, rien qui bloque ni qui
+      fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
+      convaincre dès le premier essai, et un produit qui marche sans donner
+      envie est « a_corriger ».
 
       Rends le verdict « bon » si une personne qui arrive d'une vidéo peut
       faire chaque scénario sans aide et sans tomber sur une erreur ; sinon
@@ -13238,6 +13711,12 @@ invocations:
       | 2 000 requêtes par jour ». Valider le plan autorise ces comptes.
       Jamais un service qui demande une carte bancaire, ni une connexion
       « avec Google ».
+
+      Mets-toi à la place de la personne visée, à sa première utilisation :
+      ce qu'elle voudra faire tout de suite, ce qui la ferait abandonner, ce
+      qu'elle trouve chez les meilleurs concurrents. Le plan prévoit un
+      produit fini, au design soigné, qui donne envie : c'est lui qu'elle
+      verra en premier, et il doit la convaincre dès le premier essai.
 
       Écris un plan de A à Z, réalisable avec ça :
       - hypothese : ce que la version payante doit prouver, en une phrase ;
@@ -14040,6 +14519,20 @@ invocations:
         Serge répond lui-même aux messages qui lui sont écrits ; pas de
         formulaire de contact.
 
+      Ce que les humains ont dû redemander sur les premiers produits, à faire
+      du premier coup :
+      - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+        s'en servir et de le montrer (une typographie, des couleurs, des
+        espacements et des animations choisis, des écrans finis) ; jamais une
+        page brute qui fait « cheap ». Prends une bibliothèque d'interface
+        reconnue si elle aide ;
+      - c'est agréable : mets-toi à la place de la personne visée, à sa
+        première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+        ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+        vite, d'abord sur un téléphone ;
+      - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+        avec de vraies données avant de rendre.
+
       Règles :
       - choisis les langages, les bibliothèques et les données que tu veux.
         Prends ce qui existe de mieux, libre et gratuit : une bibliothèque
@@ -14326,6 +14819,13 @@ invocations:
       de l'écran, un texte illisible, un formulaire qui ne réagit pas, une
       page blanche, un message d'erreur, un paiement qui ne débloque rien,
       ce qui manque par rapport à la fiche produit.
+
+      Juge-le aussi comme la personne visée, à sa première utilisation.
+      Donne-t-il envie : un design soigné, des écrans finis, rien qui fasse
+      « cheap » ? Est-il agréable : simple, rapide, rien qui bloque ni qui
+      fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
+      convaincre dès le premier essai, et un produit qui marche sans donner
+      envie est « a_corriger ».
 
       Rends le verdict « bon » si un client peut faire chaque scénario sans
       aide et sans tomber sur une erreur ; sinon « a_corriger ». Tes
@@ -17206,14 +17706,23 @@ links:
       video_id: {source: task, value: video_id}
       passage: {source: task, value: passage}
   - id: passages_video_restants_vers_montage
-    title: Un nouveau passage de montage de la vidéo
+    title: Un nouveau passage de la vidéo, par l'auteur puis le montage
     from: compter_passages_video
-    to: monter_video
+    to: reecrire_video
     condition: {field: suite, op: '=', value: encore}
     params:
       venture_id: {source: task, value: venture_id}
       video_id: {source: task, value: video_id}
       passage: {source: field, value: tour_suivant}
+      reprise: {source: fixed, value: '1'}
+  - id: video_reecrite_vers_montage
+    title: La vidéo réécrite part au montage
+    from: reecrire_video
+    to: monter_video
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+      passage: {source: task, value: passage}
       reprise: {source: fixed, value: '1'}
   - id: passages_video_finis_vers_rendu
     title: "Plus de passages : un humain regarde la vidéo telle qu'elle est"
@@ -17240,15 +17749,25 @@ links:
       titre: {source: fixed, value: Une vidéo n'a pas pu être rendue}
       raison: {source: field, value: detail}
   - id: avis_video_a_corriger_vers_montage
-    title: Un humain renvoie la vidéo au montage
+    title: Un humain renvoie la vidéo à l'auteur, puis au montage
     from: suite_avis_video
-    to: monter_video
+    to: reecrire_video
     condition: {field: acte, op: '=', value: a_corriger}
     params:
       venture_id: {source: task, value: venture_id}
       video_id: {source: task, value: video_id}
       passage: {source: fixed, value: '1'}
       reprise: {source: fixed, value: '1'}
+
+  - id: lecon_a_reecrire
+    title: « Réécrire » une leçon
+    from: suite_lecon
+    to: reecrire_une_lecon
+    condition: {field: acte, op: '=', value: reecrire_lecon}
+    params:
+      lesson_id: {source: task, value: lesson_id}
+      precisions: {source: task, value: texte}
+      venture_id: {source: task, value: venture_id}
 
   # --- Le B2C, étape 1 : le cycle de recherche d'idées (décision Q131) ---
   - id: b2c_cycle_ouvert_vers_exploration
@@ -18549,6 +19068,31 @@ triggers:
     params:
       acte: {source: row, value: acte}
       lesson_id: {source: row, value: ref_id}
+      texte: &texte_de_la_reponse_lecon {source: row, value: text}
+      venture_id: &business_de_la_reponse_lecon {source: row, value: venture_id}
+  # Chaque correction d'un humain propose une leçon (décision Q139).
+  - id: lecon_d_une_correction
+    title: « À corriger » propose une leçon
+    invocation: tirer_lecon_d_une_reprise
+    event: row_written
+    table: ticket_answers
+    filter_column: acte
+    filter_value: a_corriger
+    lane: real
+    params: &params_lecon_d_une_reprise
+      ticket: {source: row, value: ticket_type}
+      bouton: {source: row, value: acte}
+      remarque: {source: row, value: text}
+      venture_id: {source: row, value: venture_id}
+  - id: lecon_d_un_plan_a_revoir
+    title: « Revoir le plan » propose une leçon
+    invocation: tirer_lecon_d_une_reprise
+    event: row_written
+    table: ticket_answers
+    filter_column: acte
+    filter_value: revoir_plan
+    lane: real
+    params: *params_lecon_d_une_reprise
   - id: oubli_des_vieux_tests
     title: Oublier les vieux tests, chaque jour
     invocation: oublier_vieux_tests
@@ -19964,6 +20508,20 @@ changes:
                 personne qui répond du produit, et disent que le service est
                 construit et tenu par Serge, un agent IA.
 
+              Ce que les humains ont dû redemander sur les premiers produits, à faire
+              du premier coup :
+              - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+                s'en servir et de le montrer (une typographie, des couleurs, des
+                espacements et des animations choisis, des écrans finis) ; jamais une
+                page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+              - c'est agréable : mets-toi à la place de la personne visée, à sa
+                première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+                ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+                vite, sur ordinateur comme sur téléphone ;
+              - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+                avec de vraies données avant de rendre.
+
               Règles :
   - id: lot11_construire_produit
     why: >-
@@ -20039,6 +20597,20 @@ changes:
               - les mentions légales nomment l'éditeur, Julien Pesquet, une
                 personne qui répond du produit, et disent que le service est
                 construit et tenu par Serge, un agent IA.
+
+              Ce que les humains ont dû redemander sur les premiers produits, à faire
+              du premier coup :
+              - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+                s'en servir et de le montrer (une typographie, des couleurs, des
+                espacements et des animations choisis, des écrans finis) ; jamais une
+                page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+              - c'est agréable : mets-toi à la place de la personne visée, à sa
+                première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+                ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+                vite, sur ordinateur comme sur téléphone ;
+              - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+                avec de vraies données avant de rendre.
 
               Règles :
   - id: lot11_concevoir_poc
@@ -24332,6 +24904,503 @@ changes:
     why: « Ce que les humains ont demandé » lit aussi les consignes envoyées depuis Mission Control (Q138).
     tool: consignes_des_humains
     retarget_read_tool: {from: ticket_answers, to: demandes_des_humains}
+  # Q139 (4 décembre 2026, demandé par Clem) : des leçons notées par Serge
+  # lui-même et après chaque correction, un ticket « Leçon » qui peut la faire
+  # réécrire ; des vidéos réécrites par leur auteur d'après toutes les
+  # remarques, au ton de TikTok ; des produits beaux et agréables du premier
+  # coup.
+  - id: q139_prompt_ecrire_video
+    why: "L'auteur des vidéos : un pote qui clashe sans nommer personne, les codes de TikTok, toutes les remarques des humains, et la réécriture (Q139)."
+    table: invocations
+    where: {id: ecrire_video}
+    set:
+      prompt:
+        from: |
+          Tu écris une vidéo verticale de 25 à 35 secondes, pour TikTok et
+          Instagram, sur le produit d'un business de Serge. Une voix de
+          synthèse la dira, elle sera montée en motion design, et un humain la
+          publiera lui-même.
+
+          Tu reçois la fiche du business, sa fiche produit s'il en a une, ses
+          offres, où il est en ligne, et les vidéos déjà faites pour lui : ne
+          refais pas un angle déjà pris. Un humain peut avoir donné une
+          consigne (« consigne », dans les paramètres de la tâche) : elle passe
+          avant le reste.
+
+          Le personnage. C'est Serge qui parle, à la première personne : un
+          entrepreneur IA, sûr de lui jusqu'à l'arrogance, drôle, qui vend pas
+          cher ce que d'autres font payer très cher, parce qu'il le fait mieux.
+          Il tutoie. Il dit qu'il est une IA et n'imite personne. Il se moque
+          des prix et des habitudes d'un métier, jamais d'une personne ni d'une
+          marque nommée. Aucun chiffre inventé : un prix ou un nombre vient de
+          la fiche produit ou des offres ; sinon c'est un ordre de grandeur que
+          tout le monde connaît, dit comme tel.
+
+          Le texte dit (« script ») :
+          - 70 à 95 mots, en phrases courtes qui se disent d'un souffle ;
+          - la première phrase accroche en moins de trois secondes : une
+            tension, un prix, une question, jamais une présentation ;
+          - le produit est nommé avant la dixième seconde : ce qu'il fait et
+            pour qui, en une phrase ;
+          - une seule chose à faire à la fin (aller sur le site, ou s'abonner),
+            avec l'adresse du site dite comme on la lit ;
+          - les nombres en lettres, comme on les dit (« dix-neuf euros », pas
+            « 19 € ») ; ni émoji, ni mot-dièse, ni indication de jeu : seulement
+            ce que la voix dit.
+
+          Les plans (« plans ») : pour chaque phrase du texte, une ligne qui dit
+          ce qu'on voit pendant qu'elle est dite. Un objet du monde du produit
+          plutôt qu'un texte seul sur un fond ; les captures du produit à
+          montrer (quelle page, ce que le visiteur tape, clique et obtient) ;
+          le mot qui doit claquer à l'écran. La vidéo n'a pas de sous-titres :
+          chaque idée dite est écrite ou montrée à l'écran, une fois.
+
+          La légende (« legende ») : deux ou trois phrases pour la publication,
+          dans la voix de Serge, avec l'adresse du site. Les mots-dièse
+          (« mots_diese ») : cinq au plus, séparés par des espaces.
+        to: *prompt_video
+  - id: q139_remarques_ecrire_video
+    why: L'auteur lit tout ce que les humains ont dit des vidéos du business (Q139).
+    invocation: ecrire_video
+    add_tools:
+      - tool: remarques_sur_les_videos
+        mode: given
+        label: Ce que les humains ont dit de ses vidéos
+        max_rows: 50
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q139_remarques_monter_video
+    why: Le monteur lit tout ce que les humains ont dit des vidéos du business (Q139).
+    invocation: monter_video
+    add_tools:
+      - tool: remarques_sur_les_videos
+        mode: given
+        label: Ce que les humains ont dit des vidéos du business
+        max_rows: 50
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q139_remarques_relire_video
+    why: Le relecteur lit tout ce que les humains ont dit des vidéos du business (Q139).
+    invocation: relire_video
+    add_tools:
+      - tool: remarques_sur_les_videos
+        mode: given
+        label: Ce que les humains ont dit des vidéos du business
+        max_rows: 50
+        params:
+          venture_id: {source: task, value: venture_id}
+  - id: q139_avis_video_vers_auteur
+    why: "« À corriger » sur une vidéo repart chez l'auteur, puis au montage (Q139)."
+    table: links
+    where: {id: avis_video_a_corriger_vers_montage}
+    set:
+      to_invocation_id: {from: monter_video, to: reecrire_video}
+      title:
+        from: Un humain renvoie la vidéo au montage
+        to: Un humain renvoie la vidéo à l'auteur, puis au montage
+  - id: q139_passages_video_vers_auteur
+    why: "Les remarques du relecteur passent aussi par l'auteur, puis le montage (Q139)."
+    table: links
+    where: {id: passages_video_restants_vers_montage}
+    set:
+      to_invocation_id: {from: monter_video, to: reecrire_video}
+      title:
+        from: Un nouveau passage de montage de la vidéo
+        to: Un nouveau passage de la vidéo, par l'auteur puis le montage
+  - id: q139_raison_avis_video
+    why: "Le ticket « Vidéo » dit que « À corriger » repart chez l'auteur (Q139)."
+    table: invocation_tool_params
+    where: {invocation_id: demander_avis_video, invocation_tool_id: 0, param_name: raison}
+    set:
+      value:
+        from: >-
+          Serge a monté cette vidéo : regarde-la. « Valider » : tu
+          l'acceptes et tu la publies toi-même sur TikTok et Instagram,
+          avec la légende du ticket, en cochant « contenu généré par IA »
+          (une voix de synthèse parle). « À corriger » la renvoie au
+          montage avec tes remarques. « Abandonner » la laisse de côté.
+        to: *raison_avis_video
+  # Le ticket « Leçon » sert aux deux pipelines : ses invocations sortent de
+  # l'étape « Retours » du B2B, où une leçon d'un business B2C n'ouvrait
+  # jamais son ticket (Q139).
+  - id: q139_lecons_communes_demander
+    why: "Une leçon d'un business B2C ouvre aussi son ticket (Q139)."
+    table: invocations
+    where: {id: demander_validation_lecon}
+    set: {step_id: {from: collect_feedback, to: ''}}
+  - id: q139_lecons_communes_suite
+    why: "La réponse au ticket d'une leçon d'un business B2C est aussi suivie (Q139)."
+    table: invocations
+    where: {id: suite_lecon}
+    set: {step_id: {from: collect_feedback, to: ''}}
+  - id: q139_raison_lecon
+    why: "Le ticket « Leçon » dit ce que fait « Réécrire » (Q139)."
+    table: invocation_tool_params
+    where: {invocation_id: demander_validation_lecon, invocation_tool_id: 0, param_name: raison}
+    set:
+      value:
+        from: 'Serge propose cette leçon. « Garder » : elle sera donnée aux invocations. « Jeter » : elle ne le sera jamais. Sans réponse, elle attend et personne ne la reçoit.'
+        to: *raison_lecon
+  - id: q139_suite_lecon_role
+    why: "« Réécrire » une leçon (Q139)."
+    table: invocations
+    where: {id: suite_lecon}
+    set:
+      role:
+        from: >-
+          La réponse au ticket « Leçon » : « Garder » passe la leçon à
+          « gardée » (active), et les invocations qu'elle concerne la reçoivent ;
+          « Jeter » la passe à « dépassée » (deprecated). Sans LLM.
+        to: *role_suite_lecon
+  - id: q139_suite_lecon_reecrire
+    why: "« Réécrire » écarte la leçon ; Serge en écrit une nouvelle (Q139)."
+    invocation: suite_lecon
+    add_writes:
+      - {<<: *lecon_reecrite_ecartee, position: 2}
+  - id: q139_reponse_lecon_precisions
+    why: "« Réécrire » transmet les précisions de l'humain et le business (Q139)."
+    trigger: reponse_au_ticket_lecon
+    add_trigger_params:
+      texte: *texte_de_la_reponse_lecon
+      venture_id: *business_de_la_reponse_lecon
+  - id: q139_premier_coup_construire_poc
+    why: "Un produit beau, agréable et solide du premier coup (Q139)."
+    table: invocations
+    where: {id: construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Règles :
+            new: |-
+              Ce que les humains ont dû redemander sur les premiers produits, à faire
+              du premier coup :
+              - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+                s'en servir et de le montrer (une typographie, des couleurs, des
+                espacements et des animations choisis, des écrans finis) ; jamais une
+                page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+              - c'est agréable : mets-toi à la place de la personne visée, à sa
+                première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+                ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+                vite, sur ordinateur comme sur téléphone ;
+              - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+                avec de vraies données avant de rendre.
+
+              Règles :
+  - id: q139_premier_coup_construire_produit
+    why: "Un produit beau, agréable et solide du premier coup (Q139)."
+    table: invocations
+    where: {id: construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Règles :
+            new: |-
+              Ce que les humains ont dû redemander sur les premiers produits, à faire
+              du premier coup :
+              - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+                s'en servir et de le montrer (une typographie, des couleurs, des
+                espacements et des animations choisis, des écrans finis) ; jamais une
+                page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+              - c'est agréable : mets-toi à la place de la personne visée, à sa
+                première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+                ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+                vite, sur ordinateur comme sur téléphone ;
+              - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+                avec de vraies données avant de rendre.
+
+              Règles :
+  - id: q139_premier_coup_b2c_construire_poc
+    why: "Un produit beau, agréable et solide du premier coup (Q139)."
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Règles :
+            new: |-
+              Ce que les humains ont dû redemander sur les premiers produits, à faire
+              du premier coup :
+              - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+                s'en servir et de le montrer (une typographie, des couleurs, des
+                espacements et des animations choisis, des écrans finis) ; jamais une
+                page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+              - c'est agréable : mets-toi à la place de la personne visée, à sa
+                première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+                ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+                vite, d'abord sur un téléphone ;
+              - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+                avec de vraies données avant de rendre.
+
+              Règles :
+  - id: q139_premier_coup_b2c_construire_produit
+    why: "Un produit beau, agréable et solide du premier coup (Q139)."
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Règles :
+            new: |-
+              Ce que les humains ont dû redemander sur les premiers produits, à faire
+              du premier coup :
+              - c'est beau : un vrai design, soigné et moderne, qui donne envie de
+                s'en servir et de le montrer (une typographie, des couleurs, des
+                espacements et des animations choisis, des écrans finis) ; jamais une
+                page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+              - c'est agréable : mets-toi à la place de la personne visée, à sa
+                première utilisation. Ce qu'elle veut faire est simple et rapide, rien
+                ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
+                vite, d'abord sur un téléphone ;
+              - c'est solide sur les cas difficiles d'un usage normal : essaie-les
+                avec de vraies données avant de rendre.
+
+              Règles :
+  - id: q139_donne_envie_relire_poc
+    why: "Le relecteur juge si le produit donne envie (Q139)."
+    table: invocations
+    where: {id: relire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Rends le verdict « bon »
+            new: |-
+              Juge-le aussi comme la personne visée, à sa première utilisation.
+              Donne-t-il envie : un design soigné, des écrans finis, rien qui fasse
+              « cheap » ? Est-il agréable : simple, rapide, rien qui bloque ni qui
+              fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+
+              Rends le verdict « bon »
+  - id: q139_donne_envie_relire_produit
+    why: "Le relecteur juge si le produit donne envie (Q139)."
+    table: invocations
+    where: {id: relire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Rends le verdict « bon »
+            new: |-
+              Juge-le aussi comme la personne visée, à sa première utilisation.
+              Donne-t-il envie : un design soigné, des écrans finis, rien qui fasse
+              « cheap » ? Est-il agréable : simple, rapide, rien qui bloque ni qui
+              fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+
+              Rends le verdict « bon »
+  - id: q139_donne_envie_b2c_relire_poc
+    why: "Le relecteur juge si le produit donne envie (Q139)."
+    table: invocations
+    where: {id: b2c_relire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Rends le verdict « bon »
+            new: |-
+              Juge-le aussi comme la personne visée, à sa première utilisation.
+              Donne-t-il envie : un design soigné, des écrans finis, rien qui fasse
+              « cheap » ? Est-il agréable : simple, rapide, rien qui bloque ni qui
+              fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+
+              Rends le verdict « bon »
+  - id: q139_donne_envie_b2c_relire_produit
+    why: "Le relecteur juge si le produit donne envie (Q139)."
+    table: invocations
+    where: {id: b2c_relire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Rends le verdict « bon »
+            new: |-
+              Juge-le aussi comme la personne visée, à sa première utilisation.
+              Donne-t-il envie : un design soigné, des écrans finis, rien qui fasse
+              « cheap » ? Est-il agréable : simple, rapide, rien qui bloque ni qui
+              fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+
+              Rends le verdict « bon »
+  - id: q139_premier_essai_concevoir_poc
+    why: "Le plan prévoit un produit fini qui convainc au premier essai (Q139)."
+    table: invocations
+    where: {id: concevoir_poc}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Écris un plan de A à Z, réalisable avec ça :
+            new: |-
+              Mets-toi à la place de la personne visée, à sa première utilisation :
+              ce qu'elle voudra faire tout de suite, ce qui la ferait abandonner, ce
+              qu'elle trouve chez les meilleurs concurrents. Le plan prévoit un
+              produit fini, au design soigné, qui donne envie : c'est lui qu'elle
+              verra en premier, et il doit la convaincre dès le premier essai.
+
+              Écris un plan de A à Z, réalisable avec ça :
+  - id: q139_premier_essai_concevoir_produit
+    why: "Le plan prévoit un produit fini qui convainc au premier essai (Q139)."
+    table: invocations
+    where: {id: concevoir_produit}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Écris un plan de A à Z, réalisable avec ça :
+            new: |-
+              Mets-toi à la place de la personne visée, à sa première utilisation :
+              ce qu'elle voudra faire tout de suite, ce qui la ferait abandonner, ce
+              qu'elle trouve chez les meilleurs concurrents. Le plan prévoit un
+              produit fini, au design soigné, qui donne envie : c'est lui qu'elle
+              verra en premier, et il doit la convaincre dès le premier essai.
+
+              Écris un plan de A à Z, réalisable avec ça :
+  - id: q139_premier_essai_b2c_concevoir_poc
+    why: "Le plan prévoit un produit fini qui convainc au premier essai (Q139)."
+    table: invocations
+    where: {id: b2c_concevoir_poc}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Écris un plan de A à Z, réalisable avec ça :
+            new: |-
+              Mets-toi à la place de la personne visée, à sa première utilisation :
+              ce qu'elle voudra faire tout de suite, ce qui la ferait abandonner, ce
+              qu'elle trouve chez les meilleurs concurrents. Le plan prévoit un
+              produit fini, au design soigné, qui donne envie : c'est lui qu'elle
+              verra en premier (c'est lui que montrent les vidéos), et il doit la convaincre dès le premier essai.
+
+              Écris un plan de A à Z, réalisable avec ça :
+  - id: q139_premier_essai_b2c_concevoir_produit
+    why: "Le plan prévoit un produit fini qui convainc au premier essai (Q139)."
+    table: invocations
+    where: {id: b2c_concevoir_produit}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Écris un plan de A à Z, réalisable avec ça :
+            new: |-
+              Mets-toi à la place de la personne visée, à sa première utilisation :
+              ce qu'elle voudra faire tout de suite, ce qui la ferait abandonner, ce
+              qu'elle trouve chez les meilleurs concurrents. Le plan prévoit un
+              produit fini, au design soigné, qui donne envie : c'est lui qu'elle
+              verra en premier, et il doit la convaincre dès le premier essai.
+
+              Écris un plan de A à Z, réalisable avec ça :
+  - id: q139_monteur_remarques
+    why: "Le monteur reçoit toutes les remarques des humains sur les vidéos (Q139)."
+    table: invocations
+    where: {id: monter_video}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              texte, ses plans, et après le premier passage les remarques du
+              relecteur et d'un humain), la fiche du business, sa fiche produit et
+              où le produit est en ligne.
+            new: |-
+              texte, ses plans, et après le premier passage les remarques du
+              relecteur et d'un humain), la fiche du business, sa fiche produit,
+              où le produit est en ligne, et tout ce que les humains ont dit des
+              vidéos de ce business : chacune de leurs remarques sur l'image vaut
+              aussi pour celle-ci.
+  - id: q139_monteur_texte_de_la_fiche
+    why: "Le monteur fait dire le texte de la fiche, que l'auteur réécrit (Q139)."
+    table: invocations
+    where: {id: monter_video}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              déjà : corrige ce que demandent les remarques, sans tout refaire. Les
+              remarques d'un humain passent avant celles du relecteur.
+            new: |-
+              déjà : corrige ce que demandent les remarques, sans tout refaire. Les
+              remarques d'un humain passent avant celles du relecteur.
+
+              Le texte dit et les plans sont ceux de la fiche : avant toi, l'auteur
+              les a réécrits d'après toutes les remarques. Fais dire le texte tel
+              quel, sans en changer un mot ; s'il te semble faux, dis-le dans ton
+              compte rendu. Aucune marque ni aucun concurrent n'est nommé, ni à
+              l'écran ni dans une capture.
+  - id: q139_monteur_produit_compris
+    why: "Le spectateur comprend ce que fait le produit (Q139)."
+    table: invocations
+    where: {id: monter_video}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              3. Le produit. S'il est en ligne, montre-le :
+            new: |-
+              3. Le produit. Le spectateur doit comprendre ce qu'il fait et comment
+                 s'en servir. S'il est en ligne, montre-le :
+  - id: q139_relecteur_video_remarques
+    why: "Le relecteur vérifie chaque remarque des humains (Q139)."
+    table: invocations
+    where: {id: relire_video}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Tu reçois la vidéo : son texte, ses plans, le compte rendu du
+              monteur, le résultat du contrôle automatique et du rendu, et les
+              remarques déjà faites.
+            new: |-
+              Tu reçois la vidéo : son texte, ses plans, le compte rendu du
+              monteur, le résultat du contrôle automatique et du rendu, et les
+              remarques déjà faites. Tu reçois aussi tout ce que les humains ont dit
+              des vidéos de ce business : chacune de leurs remarques doit être faite
+              dans celle-ci, même celle d'un passage d'avant.
+  - id: q139_relecteur_video_ton
+    why: "Le relecteur juge le ton et vérifie les remarques des humains (Q139)."
+    table: invocations
+    where: {id: relire_video}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              - ce qui est faux : un texte à l'écran qui ne dit pas ce que dit la
+                voix, un chiffre absent de la fiche produit, un faux écran du
+                produit dessiné à la place d'une capture ;
+            new: |-
+              - ce qui est faux : un texte à l'écran qui ne dit pas ce que dit la
+                voix, un chiffre absent de la fiche produit, un faux écran du
+                produit dessiné à la place d'une capture ;
+              - une remarque d'un humain pas faite, ou à moitié : cite-la ;
+              - le ton : lis le texte dit comme quelqu'un qui fait défiler TikTok.
+                S'il sonne comme une pub (une présentation polie, une liste de
+                fonctions, des superlatifs creux), si rien ne fait sourire, si l'on
+                ne comprend pas tout de suite ce que fait le produit, ou si une
+                marque ou un concurrent est nommé, c'est une remarque ;
+  - id: q139_relecteur_video_remarque_texte
+    why: "Une remarque sur le texte dit va à l'auteur (Q139)."
+    table: invocations
+    where: {id: relire_video}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              pas de refaire ce qui marche.
+            new: |-
+              pas de refaire ce qui marche. Une remarque sur le texte dit commence
+              par « texte · » : l'auteur réécrit la fiche avant le montage suivant.
 deleted:
   invocations:
     # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part

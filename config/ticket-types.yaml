@@ -234,8 +234,9 @@ types:
       « Publiée » en collant ses adresses sur TikTok et sur Instagram :
       Serge relèvera ses vues, et, pour le test d'une idée B2C, fera la
       vidéo suivante. « Valider » l'accepte sans dire où elle est publiée.
-      « À corriger » la renvoie au montage avec tes remarques.
-      « Abandonner » la laisse de côté.
+      « À corriger » la renvoie à l'auteur, qui la réécrit d'après toutes
+      tes remarques, puis au montage (Q139). « Abandonner » la laisse de
+      côté.
     render: {color: 15277667, emoji: "🎬"}
     urgency: normale
     expiry_hours: null
@@ -262,11 +263,15 @@ types:
     fields: [Le lien, Ce qui passe]
     buttons: [passer, ne_pas_passer]
   LECON:
-    role: >-
-      Une leçon que Serge propose, par exemple après l'arrêt d'un business,
-      à valider par un humain (décision Q121). « Garder » : elle est donnée
-      aux invocations qu'elle concerne. « Jeter » : elle ne l'est jamais.
-      Tant que personne n'a répondu, aucune invocation ne la reçoit.
+    role: &role_lecon >-
+      Une leçon que Serge propose, à valider par un humain (décisions Q121
+      et Q139) : notée par Serge lui-même, tirée d'une correction d'un
+      humain, ou de l'arrêt d'un business. « Garder » : elle est donnée aux
+      invocations qu'elle concerne. « Réécrire » : dis ce qui ne va pas ;
+      Serge la reformule, et la nouvelle leçon revient dans un autre
+      ticket. « Jeter » : elle n'est jamais donnée. Tant que personne n'a
+      répondu, aucune invocation ne la reçoit ; le travail continue sans
+      l'attendre.
     render: {color: 10181046, emoji: "🎓"}
     urgency: normale
     expiry_hours: null
@@ -274,11 +279,11 @@ types:
     default_detail: >-
       La leçon attend un humain, sans limite de temps : d'ici là, aucune
       invocation ne la reçoit.
-    contenu:
-      - {label: La leçon, tool: lecon_par_numero, params: {lesson_id: id}}
+    contenu: &contenu_lecon
+      - {label: La leçon, tool: la_lecon, params: {lesson_id: id}}
       - {label: Le business d'où elle vient, tool: fiche_business, params: {venture_id: venture_id}}
     fields: [La leçon, Le business d'où elle vient, Pourquoi]
-    buttons: [garder, jeter]
+    buttons: &boutons_lecon [garder, reecrire_lecon, jeter]
   CONNEXION_COMPTE:
     role: >-
       Le mot de passe d'un compte web ne se tape que sur le site du compte.
@@ -572,6 +577,39 @@ changes:
         from: "Une vidéo verticale que Serge a montée pour un business, à regarder avant de la publier à la main sur TikTok et Instagram (décision Q124). La vidéo est jointe. « Valider » : tu l'acceptes et tu la publies toi-même, avec la légende du ticket, en cochant « contenu généré par IA ». « À corriger » la renvoie au montage avec tes remarques. « Abandonner » la laisse de côté."
         to: *role_video
       buttons: {from: [valider, a_corriger, abandonner, discuter], to: *boutons_video}
+  - id: q139_video_a_corriger_vers_auteur
+    why: "« À corriger » renvoie la vidéo à l'auteur, puis au montage (Q139)."
+    type: VIDEO
+    set:
+      role:
+        from: >-
+          Une vidéo verticale que Serge a montée pour un business, à regarder
+          avant de la publier à la main sur TikTok et Instagram (décisions
+          Q124 et Q132). La vidéo est jointe. Publie-la toi-même, avec la
+          légende du ticket, en cochant « contenu généré par IA », puis clique
+          « Publiée » en collant ses adresses sur TikTok et sur Instagram :
+          Serge relèvera ses vues, et, pour le test d'une idée B2C, fera la
+          vidéo suivante. « Valider » l'accepte sans dire où elle est publiée.
+          « À corriger » la renvoie au montage avec tes remarques.
+          « Abandonner » la laisse de côté.
+        to: *role_video
+  - id: q139_lecon_reecrire
+    why: "Une leçon se garde, se fait réécrire ou se jette ; le ticket dit à qui elle va (Q139)."
+    type: LECON
+    set:
+      role:
+        from: >-
+          Une leçon que Serge propose, par exemple après l'arrêt d'un business,
+          à valider par un humain (décision Q121). « Garder » : elle est donnée
+          aux invocations qu'elle concerne. « Jeter » : elle ne l'est jamais.
+          Tant que personne n'a répondu, aucune invocation ne la reçoit.
+        to: *role_lecon
+      contenu:
+        from:
+          - {label: La leçon, tool: lecon_par_numero, params: {lesson_id: id}}
+          - {label: Le business d'où elle vient, tool: fiche_business, params: {venture_id: venture_id}}
+        to: *contenu_lecon
+      buttons: {from: [garder, jeter], to: *boutons_lecon}
 deleted:
   - HYPOTHESIS
   - VETO_AMONT

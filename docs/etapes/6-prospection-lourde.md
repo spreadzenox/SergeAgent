@@ -233,9 +233,13 @@ deux pipelines.
 
 1. **« Écrire une vidéo »** écrit l'angle, l'accroche, le texte que la
    voix dira (70 à 95 mots), ce qu'on voit à chaque phrase, la légende et
-   les mots-dièse (`videos`). C'est Serge qui parle : un entrepreneur IA
-   sûr de lui et drôle, qui dit qu'il est une IA, ne nomme aucune marque
-   et n'invente aucun chiffre.
+   les mots-dièse (`videos`). C'est Serge qui parle, comme un pote : une
+   IA qui a codé un truc pour que tu arrêtes de payer pour rien. Le ton
+   est celui de TikTok, drôle et provocant : il clashe la catégorie et
+   ses prix sans jamais nommer une marque ni un concurrent, n'invente
+   aucun chiffre, et la vidéo se comprend tout de suite, sans avoir à
+   réfléchir (décision Q139). Il lit toutes les remarques des humains
+   sur les vidéos du business, et ses leçons gardées.
 2. **« Monter une vidéo »** travaille dans son atelier : un chantier du
    profil « video », un par business, avec un dossier par vidéo. Il fait
    dire le texte (« Dire un texte », la voix réglée sur la page Policy),
@@ -251,18 +255,27 @@ deux pipelines.
    regarde les planches (le début et le milieu de chaque scène, cinq
    images autour de chaque coupe, la vidéo à la taille d'un téléphone),
    lit le code des scènes et le contrôle, et rend « bon » ou « à
-   corriger » avec une remarque par ligne. « À corriger » relance le
-   montage pour un nouveau passage, trois au plus (page Policy) ; après
-   quoi la vidéo va telle qu'elle est à un humain.
-5. **Le ticket « Vidéo »** : la vidéo rendue sort de l'atelier (« Garder
+   corriger » avec une remarque par ligne. Il juge aussi le ton (drôle,
+   pas une pub, aucune marque nommée) et vérifie que chaque remarque d'un
+   humain est suivie. « À corriger » renvoie la vidéo à l'auteur pour un
+   nouveau passage, trois au plus (page Policy) ; après quoi la vidéo va
+   telle qu'elle est à un humain.
+5. **« Réécrire une vidéo »** : l'auteur, avec le même prompt, reçoit la
+   vidéo et toutes les remarques (des humains et du relecteur), et met à
+   jour sa fiche ; il recopie le texte mot pour mot si aucune remarque ne
+   le touche. Le montage reprend ensuite, et fait dire le texte tel quel
+   (décision Q139). Avant, les corrections allaient au monteur seul, et
+   chaque remarque écrasait la précédente.
+6. **Le ticket « Vidéo »** : la vidéo rendue sort de l'atelier (« Garder
    un fichier du chantier ») et le ticket la joint, sur Discord dans son
    fil et dans Mission Control dans un lecteur, avec le texte dit, la
    légende à copier et l'avis du relecteur. « Valider » : un humain
    l'accepte et la publie lui-même, en cochant « contenu généré par IA »
    (une voix de synthèse parle). « Publiée » : un humain l'a publiée, et
    colle ses adresses sur TikTok et Instagram ; Serge s'en sert pour
-   relever ses vues (décision Q132). « À corriger » la renvoie au montage
-   avec ses remarques. « Abandonner » la laisse de côté.
+   relever ses vues (décision Q132). « À corriger » la renvoie à l'auteur
+   avec ses remarques, puis au montage, et propose une leçon (décision
+   Q139). « Abandonner » la laisse de côté.
 
 La première vidéo après une mise à jour de l'atelier attend que son image
 soit construite : « Monter une vidéo » le fait à son premier geste, et
