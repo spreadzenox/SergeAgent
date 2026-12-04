@@ -39,7 +39,7 @@ export async function agirTicket(main, store, ticketId, acte, message = {}) {
   let charge = {ticket_id: ticketId, acte};
   if (acte === 'discuter_fil') acte = 'discuter';
   charge.acte = acte;
-  if (['editer','discuter','reponse_libre','ma_reponse','reecrire','a_corriger','revoir_plan','choisir_autre','publiee'].includes(acte)) {
+  if (['editer','discuter','reponse_libre','ma_reponse','reecrire','a_corriger','revoir_plan','choisir_autre','publiee','reecrire_lecon'].includes(acte)) {
     const estEdit = acte !== 'discuter';
     const consignes = {
       editer: ['Décris la modification.', 'Note : '],
@@ -49,6 +49,7 @@ export async function agirTicket(main, store, ticketId, acte, message = {}) {
       revoir_plan: ['Ce que le produit doit faire d’autre : le plan repart en conception, puis chez le critique.', 'Consignes : '],
       choisir_autre: ['Le nom du business voulu, tel qu’il est écrit dans le ticket.', 'Business : '],
       publiee: ['Les adresses de la vidéo sur TikTok et sur Instagram.', 'Adresses : '],
+      reecrire_lecon: ['Ce qui ne va pas dans la leçon : Serge la réécrit, et la nouvelle leçon revient dans un ticket.', 'Précisions : '],
     }[acte];
     // « Ma réponse » et « Éditer » s'ouvrent avec le message dont parle le
     // ticket : son texte, et son objet s'il en a un.
@@ -138,7 +139,7 @@ export function libelleActe(acte) {
       valider: 'Valider', a_corriger: 'À corriger', revoir_plan: 'Revoir le plan',
       arreter_business: 'Arrêter le business', faire_sans: 'Faire sans', pret: 'Je suis prêt',
       choisir_autre: 'Choisir un autre', aucun: 'Aucun',
-      garder: 'Garder', jeter: 'Jeter',
+      garder: 'Garder', jeter: 'Jeter', reecrire_lecon: 'Réécrire',
       publiee: 'Publiée', prolonger: 'Prolonger le test',
       cest_sa_connexion: 'Oui, c’est sa connexion', non: 'Non',
     }[acte] || acte

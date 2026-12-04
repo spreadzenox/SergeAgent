@@ -143,7 +143,12 @@ def given_blocks(
         blocks.append(f'{title}\n{body}')
     blocks += short_blocks(conn, inv.id, task_id, inv.default_max_rows)
     lessons = lessons_block(
-        conn, inv.id, inv.step_id, task_id, inv.default_max_rows
+        conn,
+        inv.id,
+        inv.step_id,
+        task_id,
+        inv.default_max_rows,
+        peut_noter=inv.max_tool_turns > 0,
     )
     if lessons:
         blocks.append(lessons)

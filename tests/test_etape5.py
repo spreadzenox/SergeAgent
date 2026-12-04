@@ -232,6 +232,8 @@ class FauxModeles:
         ('Tu fais le paiement test de 1 €', 'payer'),
         ('Tu fais pointer le sous-domaine', 'pointer'),
         ('Tu essaies le passage de main à un humain', 'captcha'),
+        # Une reprise propose une leçon (Q139) ; ici, aucune.
+        ('vient de corriger Serge', 'lecon'),
     )
 
     def __init__(self, domaines: list[str]) -> None:
@@ -255,6 +257,9 @@ class FauxModeles:
     @staticmethod
     def _outils(*calls: ToolCall) -> ChatResult:
         return ChatResult('', 10, 10, 'faux', 1, tool_calls=calls)
+
+    def _lecon(self, _messages, _outils) -> ChatResult:
+        return self._json({'lecons': []})
 
     def _captcha(self, _messages, _outils) -> ChatResult:
         return self._json(

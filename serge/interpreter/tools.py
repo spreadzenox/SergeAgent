@@ -39,6 +39,7 @@ from serge.ingress.adresse import product_address, server_address
 from serge.interpreter.seen import CHOICES, read_seen_table, row_history
 from serge.interpreter.settings import load_settings
 from serge.login_hosts import answer as login_host_answer
+from serge.memory.noter import note_lesson
 from serge.missions import mission
 from serge.policy_store import policy_en_vigueur, setting_value
 from serge.product_services import (
@@ -274,6 +275,7 @@ RUNNERS: dict[str, Runner] = {
     'web_search': _web_search,
     'memory_search': _memory_search,
     'request_capability': _request_capability,
+    'note_lesson': note_lesson,
     'page_read': _page_read,
     'rss_read': _rss_read,
     'seen_table_read': read_seen_table,

@@ -112,6 +112,8 @@ class FauxModeles:
             ('Tu critiques le plan du POC', 'critiquer'),
             ('Tu construis le POC', 'construire'),
             ('Tu essaies le POC', 'relire'),
+            # Une reprise propose une leçon (Q139) ; ici, aucune.
+            ('vient de corriger Serge', 'lecon'),
         ):
             if marque in system:
                 return role
@@ -120,6 +122,8 @@ class FauxModeles:
     def __call__(self, _key, model, messages, tools=None, **_kw):
         role = self._role(messages[0]['content'])
         self.par_role.setdefault(role, []).append(model)
+        if role == 'lecon':
+            return self._json({'lecons': []})
         if role == 'concevoir':
             self.tours += 1
             return self._json(_plan(self.tours))

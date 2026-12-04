@@ -164,6 +164,12 @@ canal », qui demande le canal (`voice`, `email`, `linkedin` ou
 « Lancer l'essai total » : il fait une vidéo de bout en bout sur le
 business d'essai dont le produit est en vente.
 
+**Le ticket « Leçon » (décisions Q121 et Q139).** Il montre la leçon, à
+qui elle ira et qui la propose, avec « Garder », « Réécrire » et
+« Jeter ». « Réécrire » demande ce qui ne va pas : Serge écarte la leçon
+et en écrit une nouvelle d'après ces précisions, qui revient dans son
+propre ticket.
+
 ## Couper quelque chose
 
 Tout passe par la même route, `POST /owner/api/coupe`, et est enregistré en

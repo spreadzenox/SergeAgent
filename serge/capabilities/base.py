@@ -204,6 +204,32 @@ BASE: tuple[Capability, ...] = (
         ),
     ),
     Capability(
+        'note_lesson',
+        'Noter une leçon',
+        'Note une leçon que l’invocation vient d’apprendre et qui servira la'
+        ' prochaine fois, sans attendre qu’un humain la corrige. Elle naît'
+        ' « proposée » : son ticket « Leçon » s’ouvre, et un humain la garde,'
+        ' la fait réécrire ou la jette ; d’ici là, personne ne la reçoit'
+        ' (décisions Q121, Q139).',
+        'serge/memory/noter.py',
+        (
+            Param(
+                'lesson',
+                'text',
+                True,
+                'La leçon : une règle courte et concrète, à appliquer dès le'
+                ' premier jet, avec pourquoi et d’où elle vient.',
+            ),
+            Param(
+                'for',
+                'text',
+                False,
+                'À qui la donner : « moi » (cette invocation, par défaut),'
+                ' « mon_etape » (toute son étape) ou « tout_serge ».',
+            ),
+        ),
+    ),
+    Capability(
         'pass_link',
         'Passer à la suite',
         'Fait partir un passage qui attendait un clic (un lien réglé à la'

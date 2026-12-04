@@ -131,7 +131,7 @@ class DemandeCapaciteTests(unittest.TestCase):
         process_one(
             self.conn, 'works', now='2026-09-28T10:00:00+00:00', caller=model
         )
-        self.assertEqual(seen[0], ['demande_capacite'])
+        self.assertEqual(seen[0], ['demande_capacite', 'noter_lecon'])
         self.assertEqual(len(seen), 1, 'gelée, la tâche ne rappelle pas')
         statut = self.conn.execute(
             'SELECT status, last_error FROM tasks WHERE id=?', (task_id,)

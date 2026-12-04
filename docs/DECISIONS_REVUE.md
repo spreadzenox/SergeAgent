@@ -3782,3 +3782,63 @@ Les constructeurs n'ont toujours pas de navigateur (lot 11), à la demande
 de Clem : seulement la recherche web et la lecture d'une page par une
 simple requête (Q136). Sur le serveur, « Dépense maximale d'une tâche » et
 « Modèles, par jour » sont passés à 30 € (réglages, page Policy).
+
+### Q139 — Serge apprend de ses corrections ; des vidéos drôles, réécrites par leur auteur (demandé par Clem, 4 décembre 2026)
+
+Après un ou deux jours sur « Piano Une Fois » et ses vidéos, Clem
+constatait que Serge refaisait les erreurs qu'on lui avait déjà
+corrigées. Ce qu'on a trouvé :
+
+- **Aucune leçon en base.** Seule « Tirer la leçon d'un business arrêté »
+  en proposait, et aucun business ne s'était arrêté. Les neuf corrections
+  écrites de Clem (le test, le plan et les vidéos de Piano, une vidéo de
+  la Calculatrice) n'avaient rien appris à Serge.
+- **Les vidéos.** « À corriger » allait au monteur, jamais à l'auteur :
+  le texte dit restait le même, et chaque remarque écrasait la
+  précédente. Le prompt de l'auteur donnait un ton de pub, pas celui de
+  TikTok ; le relecteur ne jugeait que l'image. Le relecteur d'une vidéo
+  avait d'ailleurs demandé, par un ticket de demande, de quoi modifier la
+  fiche de la vidéo.
+- **Les produits.** Rien dans les prompts ne demandait un produit beau
+  ni agréable : Clem a dû le redemander (« le site fait très cheap »).
+
+Décidé (choix de Clem du 4 décembre) :
+
+1. **« Noter une leçon »**, un outil donné à toutes les invocations :
+   elles notent elles-mêmes ce qu'elles ont appris, sans attendre d'être
+   corrigées, pour elles seules, pour leur étape ou pour tout Serge. Le
+   prompt de chacune l'invite à se poser la question presque à chaque
+   tâche, sans noter ce qui ne vaut que pour ce produit (`serge_texts`,
+   `lecons_a_noter`). Ses leçons gardées arrivent avec la consigne de les
+   appliquer dès le premier jet (`lecons_entete`).
+2. **Une leçon après chaque correction** : « À corriger » ou « Revoir le
+   plan » avec un texte lance « Tirer une leçon d'une reprise », qui en
+   propose toujours au moins une, sans trop généraliser.
+3. **Le ticket « Leçon »** a trois boutons : « Garder », « Réécrire » (avec
+   des précisions ; « Réécrire une leçon » en écrit une nouvelle, qui
+   revient dans un ticket) et « Jeter ». Il n'arrête rien. Ses deux
+   invocations sortent de l'étape « Retours » du B2B : une leçon d'un
+   business B2C n'ouvrait pas son ticket.
+4. **Les vidéos** : toute correction (d'un humain ou du relecteur) va à
+   l'auteur, « Réécrire une vidéo », qui met à jour la fiche (le texte,
+   les plans, la légende), puis au montage, qui fait dire le texte tel
+   quel. L'auteur, le monteur et le relecteur lisent toutes les remarques
+   des humains sur les vidéos du business. Le ton est celui de TikTok :
+   Serge parle comme un pote, une IA qui a codé un truc pour que tu
+   arrêtes de payer pour rien ; il clashe la catégorie et ses prix sans
+   nommer aucune marque ni aucun concurrent (choix de Clem), drôle, et
+   la vidéo se comprend tout de suite. Le relecteur juge aussi le ton.
+   C'est la réponse au ticket de demande du relecteur.
+5. **Les produits** : les quatre constructeurs font du premier coup un
+   produit beau, agréable pour la personne visée à sa première
+   utilisation, et solide sur de vraies données ; les quatre relecteurs
+   le jugent ainsi ; les quatre concepteurs prévoient un produit qui
+   convainc dès le premier essai.
+
+Écarté, à la demande de Clem : des règles trop précises (pas de
+métaphore à expliquer, la fluidité avant la précision, un seuil
+technique), qui auraient généralisé ce qui ne valait que pour Piano.
+
+Après la mise à jour, les neuf corrections passées sont rejouées : elles
+proposent leurs leçons dans des tickets « Leçon ». La consolidation, qui
+relira le journal, n'est toujours pas branchée.
