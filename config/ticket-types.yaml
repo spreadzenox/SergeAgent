@@ -434,6 +434,28 @@ types:
       - {label: Les bilans de leurs tests, tool: b2c_bilans_des_gardees}
     fields: [La proposition de Serge, Les idées qui attendent, Les bilans de leurs tests, Pourquoi]
     buttons: [valider, choisir_autre, aucun, discuter]
+  B2C_IDEE:
+    role: >-
+      Une idée B2C que Serge a choisie pour un test, à valider avant qu'il
+      conçoive son produit gratuit (décision Q141). « Valider » lance la
+      conception ; « Choisir un autre » prend l'idée du même cycle dont tu
+      écris le nom ; « Arrêter le business » écarte l'idée et libère sa
+      place.
+    render: {color: 15844367, emoji: "💡"}
+    urgency: normale
+    expiry_hours: null
+    default: attend
+    default_detail: >-
+      L'idée attend un humain, sans limite de temps : rien ne se construit
+      avant.
+    contenu:
+      - {label: Le business, tool: fiche_business, params: {venture_id: venture_id}}
+      - {label: L'idée, tool: b2c_fiche_idee, params: {venture_id: venture_id}}
+      - {label: Les preuves, tool: b2c_preuves_de_l_idee, params: {venture_id: venture_id}}
+      - {label: L'idée suggérée, tool: b2c_cycle_en_cours, params: {cycle_id: cycle_id}}
+      - {label: Les autres idées du cycle, tool: b2c_idees_du_cycle, params: {cycle_id: cycle_id}}
+    fields: [Le business, L'idée, Les preuves, L'idée suggérée, Les autres idées du cycle, Pourquoi]
+    buttons: [valider, choisir_autre, arreter_business, discuter]
 
 # Changer un type déjà en base (serge/tickets/types.py) : une seule fois par
 # instance, et seulement si la valeur en base est encore « from ».

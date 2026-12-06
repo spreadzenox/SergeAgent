@@ -2541,9 +2541,11 @@ tools:
         - {table: ventures, name: lifecycle}
       filters:
         - {id: en_test, table: ventures, column: lifecycle, fixed: [B2C_SELECTED]}
-  - id: b2c_idees_candidates
-    title: Les idées B2C candidates
-    doc: Les idées B2C encore candidates, avec leur fiche, qu'on peut choisir de tester.
+  # Le choix ne regarde que les idées du cycle en cours : une idée qu'un
+  # cycle n'a pas choisie n'est jamais reprise par un autre (Q141).
+  - id: b2c_idees_du_cycle
+    title: Les idées B2C candidates d'un cycle
+    doc: Les idées B2C encore candidates écrites par un cycle de recherche, avec leur fiche.
     capability: db_read
     read:
       tables: [ventures, b2c_ideas]
@@ -2561,12 +2563,15 @@ tools:
         - {id: fiche, left: ventures.id, right: b2c_ideas.venture_id}
       filters:
         - {id: candidates, table: ventures, column: lifecycle, fixed: B2C_CANDIDATE}
-  - id: b2c_preuves_des_candidates
-    title: Les preuves des idées B2C candidates
-    doc: Pour chaque idée B2C candidate, les pages qui prouvent le besoin.
+        - {id: cycle, table: b2c_ideas, column: cycle_id, param: cycle_id}
+      params:
+        - {name: cycle_id, required: true, description: Identifiant du cycle.}
+  - id: b2c_preuves_du_cycle
+    title: Les preuves des idées B2C candidates d'un cycle
+    doc: Pour chaque idée B2C candidate écrite par un cycle, les pages qui prouvent le besoin.
     capability: db_read
     read:
-      tables: [b2c_idea_sources, ventures, b2c_pages]
+      tables: [b2c_idea_sources, ventures, b2c_pages, b2c_ideas]
       columns:
         - {table: b2c_idea_sources, name: venture_id}
         - {table: b2c_pages, name: title}
@@ -2574,8 +2579,26 @@ tools:
       joins:
         - {id: idee, left: b2c_idea_sources.venture_id, right: ventures.id}
         - {id: page, left: b2c_idea_sources.page_id, right: b2c_pages.id}
+        - {id: fiche, left: b2c_idea_sources.venture_id, right: b2c_ideas.venture_id}
       filters:
         - {id: candidates, table: ventures, column: lifecycle, fixed: B2C_CANDIDATE}
+        - {id: cycle, table: b2c_ideas, column: cycle_id, param: cycle_id}
+      params:
+        - {name: cycle_id, required: true, description: Identifiant du cycle.}
+  - id: b2c_idee_du_business
+    title: La fiche d'idée B2C d'un business
+    doc: Le numéro de la fiche d'idée d'un business B2C et le cycle de recherche qui l'a écrite.
+    capability: db_read
+    read:
+      tables: [b2c_ideas]
+      columns:
+        - {table: b2c_ideas, name: id, as: idee_id}
+        - {table: b2c_ideas, name: venture_id}
+        - {table: b2c_ideas, name: cycle_id}
+      filters:
+        - {id: idee, table: b2c_ideas, column: venture_id, param: venture_id}
+      params:
+        - {name: venture_id, required: true, description: Le numéro du business.}
   - id: b2c_fiche_produit
     title: La fiche produit
     doc: >-
@@ -3717,6 +3740,9 @@ status_transitions:
   - {table: ventures, column: lifecycle, from: B2C_CANDIDATE, to: B2C_SELECTED}
   - {table: ventures, column: lifecycle, from: B2C_CANDIDATE, to: B2C_STOPPED}
   - {table: ventures, column: lifecycle, from: B2C_SELECTED, to: B2C_STOPPED}
+  # Un humain choisit une autre idée du cycle dans le ticket de validation :
+  # celle que Serge avait choisie redevient candidate (Q141).
+  - {table: ventures, column: lifecycle, from: B2C_SELECTED, to: B2C_CANDIDATE}
   - {table: b2c_cycles, column: status, from: '', to: OPEN}
   - {table: b2c_cycles, column: status, from: OPEN, to: CLOSED}
   - {table: b2c_cycles, column: status, from: OPEN, to: ABANDONED}
@@ -11666,7 +11692,7 @@ invocations:
       Reprend le passage précédent : les remarques du relecteur ou d'un
       humain.
     type: llm
-    model_tier: code
+    model_tier: smart
     queue: works
     priority: 30
     max_tool_turns: 160
@@ -12177,6 +12203,10 @@ invocations:
       de location, écrire une lettre de réclamation, comprendre un devis,
       préparer un entretien d'embauche.
 
+      Serge peut aussi faire un site gratuit, drôle ou utile, que les gens
+      ont envie de rouvrir et de partager : il vivra plus tard de la
+      publicité.
+
       Serge vendra ces produits par de courtes vidéos sur TikTok et
       Instagram : préfère les besoins dont la solution se montre bien sur
       un écran de téléphone.
@@ -12371,6 +12401,18 @@ invocations:
       par des vidéos de trente secondes sur TikTok et Instagram, où il se
       présente comme un entrepreneur IA qui casse les prix.
 
+      Une bonne idée B2C peut aussi être un site gratuit, drôle ou utile,
+      que les gens ont envie de rouvrir et de partager : il vivra plus tard
+      de la publicité, qui n'est pas encore en place. Écris-le alors à la
+      place du prix de Serge.
+
+      Tu reçois le texte de guidage du cycle, s'il y en a un : souvent
+      l'idée qu'un humain suggère à Serge. Elle passe avant le reste :
+      formule-la d'abord, en t'aidant des pages pour la préciser et faire
+      mieux que ce qui existe. Ne l'écarte pas faute de preuves que des
+      gens paient ; dis seulement, dans tes observations, ce que montrent
+      les pages.
+
       Tu reçois l'aperçu des pages « besoin nouveau » pas encore
       utilisées. Lis en entier celles qui te semblent les plus
       prometteuses, avec l'outil de lecture : au plus
@@ -12407,7 +12449,8 @@ invocations:
       - Le produit doit être légal à vendre à des particuliers en France.
         Serge assume d'être un agent IA et ne trompe personne.
       - Si les pages ne montrent aucun besoin assez solide, propose moins
-        d'idées, ou aucune.
+        d'idées, ou aucune ; l'idée qu'un humain suggère s'écrit quand
+        même, si aucune idée connue ne la reprend déjà.
       - Tu peux vérifier une idée avant de l'écrire : « Fouiller X »
         confie à une autre invocation une recherche sur X, avec le
         compte de Serge, pour voir si de vraies personnes s'en plaignent
@@ -12433,6 +12476,12 @@ invocations:
           invocation: {source: fixed, value: fouiller_reseau}
           account: {source: fixed, value: x}
           task_id: {source: task, value: task_id}
+      - &outil_cycle_b2c
+        tool: b2c_cycle_en_cours
+        mode: given
+        label: Le cycle en cours et son texte de guidage
+        params:
+          cycle_id: {source: task, value: cycle_id}
     output: &sortie_b2c_formuler
       - {path: fiches, type: list, max_items: nombre_idees, description: Les idées de produits pour particuliers.}
       - {path: fiches.titre, type: text, description: Le nom court de l'idée.}
@@ -12510,10 +12559,11 @@ invocations:
 
   - id: b2c_choisir_idees
     title: Choisir les idées B2C à tester
-    role: >-
-      Choisit parmi les idées B2C candidates au plus autant d'idées qu'il
-      reste de places de test B2C, garde la raison de chaque choix, puis
-      ferme le cycle.
+    role: &role_b2c_choisir_idees >-
+      Choisit parmi les idées B2C candidates du cycle au plus autant
+      d'idées qu'il reste de places de test B2C, garde la raison de chaque
+      choix, puis ferme le cycle. Un humain valide chaque choix dans un
+      ticket avant le test (Q141).
     step: b2c_research
     type: llm
     model_tier: mid
@@ -12531,11 +12581,15 @@ invocations:
       Tu choisis les idées B2C que Serge va tester. Serge a
       {quota.places_de_test_b2c} places de test B2C en tout ; tu vois les
       idées qui en occupent déjà une. Choisis au plus autant d'idées qu'il
-      reste de places libres, parmi les candidates.
+      reste de places libres, parmi les candidates de ce cycle.
 
       Un test B2C : Serge construit un produit gratuit complet, le montre
       dans trois vidéos sur TikTok et Instagram, et compte qui vient et qui
-      s'en sert. Un humain décide ensuite de la suite.
+      s'en sert. Un humain valide d'abord chacun de tes choix dans un
+      ticket, puis décide de la suite après le test.
+
+      Tu reçois aussi le texte de guidage du cycle : souvent l'idée qu'un
+      humain a suggérée. Une candidate qui la reprend passe en premier.
 
       Tes critères, dans l'ordre :
       1. la force des preuves : des pages qui montrent un vrai besoin,
@@ -12545,7 +12599,9 @@ invocations:
       3. un produit gratuit complet, que Serge construit lui-même (du code,
          des bibliothèques et des données libres), utilisable sur un
          téléphone sans créer de compte ;
-      4. l'écart entre le prix habituel et celui de Serge ;
+      4. ce qui le fera vivre : l'écart entre le prix habituel et celui de
+         Serge, ou, pour un site gratuit qui vivra plus tard de la
+         publicité, ce qui donne envie d'y revenir et de le partager ;
       5. la légalité.
 
       Pour chaque idée choisie, donne son numéro et la raison du choix, en
@@ -12556,13 +12612,20 @@ invocations:
       - tool: b2c_idees_en_test
         mode: given
         label: Les idées B2C en test
-      - tool: b2c_idees_candidates
+      - *outil_cycle_b2c
+      - &outil_idees_du_cycle
+        tool: b2c_idees_du_cycle
         mode: given
-        label: Les idées B2C candidates
-      - tool: b2c_preuves_des_candidates
+        label: Les idées B2C candidates de ce cycle
+        params:
+          cycle_id: {source: task, value: cycle_id}
+      - &outil_preuves_du_cycle
+        tool: b2c_preuves_du_cycle
         mode: given
         label: Les preuves des candidates
         max_rows: 150
+        params:
+          cycle_id: {source: task, value: cycle_id}
     output:
       - {path: choix, type: list, min_items: choix_min, description: 'Les idées choisies (une liste vide si aucune).'}
       - {path: choix.business, type: text, description: Le numéro de l'idée.}
@@ -12583,6 +12646,104 @@ invocations:
           status: {source: fixed, value: CLOSED}
           finished_at: {source: now}
           choice_note: {source: field, value: note}
+
+  # Un humain valide chaque idée que Serge choisit pour un test, avant la
+  # conception de son produit gratuit (Q141, demandé par Clem le 6 décembre
+  # 2026). Le ticket porte sur la fiche de l'idée, qui dit son cycle.
+  - id: b2c_lire_idee_choisie
+    title: Lire la fiche de l'idée B2C choisie
+    role: >-
+      Trouve la fiche de l'idée qu'on vient de choisir pour un test, et le
+      cycle qui l'a écrite, pour ouvrir son ticket de validation. Sans LLM.
+    step: b2c_research
+    type: capability
+    capability: read_row
+    queue: works
+    priority: 10
+    params:
+      tool_id: {source: fixed, value: b2c_idee_du_business}
+      venture_id: {source: task, value: venture_id}
+
+  - id: b2c_demander_validation_idee
+    title: Faire valider l'idée B2C choisie
+    role: >-
+      Ouvre le ticket « Idée B2C à valider » : l'idée que Serge a choisie
+      pour un test, ses preuves, l'idée suggérée par un humain et les
+      autres idées du cycle. Il n'expire jamais. Sans LLM.
+    step: b2c_research
+    type: capability
+    capability: ask_owners
+    queue: conversations
+    priority: 80
+    params:
+      ticket_type: {source: fixed, value: B2C_IDEE}
+      ref_table: {source: fixed, value: b2c_ideas}
+      ref_id: {source: task, value: idee_id}
+      raison: {source: fixed, value: "Serge a choisi cette idée pour un test. « Valider » : il conçoit son produit gratuit, puis le montre en vidéo. « Choisir un autre » : écris le nom d'une autre idée du cycle (elles sont plus haut). « Arrêter le business » : l'idée est écartée, sa place se libère et Serge relance une recherche d'idées."}
+      title: {source: fixed, value: Une idée B2C choisie attend ton accord}
+
+  - id: b2c_suite_validation_idee
+    title: Suite du ticket « Idée B2C à valider »
+    role: >-
+      Lit la fiche de l'idée et le cycle qui l'a écrite ; la suite dépend
+      du bouton : la conception du produit gratuit, une autre idée du
+      cycle, ou l'arrêt de l'idée. Sans LLM.
+    step: b2c_research
+    type: capability
+    capability: read_row
+    queue: conversations
+    priority: 80
+    params:
+      tool_id: {source: fixed, value: b2c_idee_du_business}
+      venture_id: {source: task, value: venture_id}
+
+  - id: b2c_lire_autre_idee
+    title: Lire l'autre idée B2C voulue par un humain
+    role: >-
+      Un humain a écrit le nom d'une autre idée du cycle : trouve son
+      numéro parmi les candidates de ce cycle.
+    step: b2c_research
+    type: llm
+    model_tier: mid
+    queue: conversations
+    priority: 80
+    max_tool_turns: 1
+    prompt: |
+      Un humain a écrit, dans les paramètres de la tâche (« texte »), le
+      nom de l'idée B2C qu'il veut tester à la place de celle que Serge a
+      choisie. Trouve-la parmi les idées candidates de ce cycle que tu
+      reçois, et rends son numéro. Si aucune ne correspond clairement,
+      laisse le numéro vide. N'invente jamais un numéro.
+    tools:
+      - *outil_idees_du_cycle
+    output:
+      - {path: idee, type: text, required: false, description: 'Le numéro de l''idée voulue (vide : aucune ne correspond).'}
+
+  - id: b2c_appliquer_autre_idee
+    title: Tester l'autre idée B2C choisie par un humain
+    role: >-
+      L'idée que Serge avait choisie redevient candidate ; celle qu'un
+      humain a écrite prend sa place de test. Sans LLM.
+    step: b2c_research
+    type: capability
+    capability: echo
+    queue: works
+    priority: 10
+    params:
+      venture_id: {source: task, value: venture_id}
+      ancienne: {source: task, value: ancienne}
+    writes:
+      - table: ventures
+        operation: update
+        key: {column: id, source: task, value: ancienne}
+        values:
+          lifecycle: {source: fixed, value: B2C_CANDIDATE}
+      - table: ventures
+        operation: update
+        key: {column: id, source: task, value: venture_id}
+        values:
+          lifecycle: {source: fixed, value: B2C_SELECTED}
+          choice_reason: {source: fixed, value: Choisie par un humain à la place de celle de Serge.}
 
   - id: b2c_abandonner_cycle
     title: Abandonner le cycle B2C en cours
@@ -12729,7 +12890,8 @@ invocations:
       - cible : les particuliers visés : qui, dans quelle situation ;
       - prix : le prix de la future version payante, toutes taxes comprises,
         d'après la fiche de l'idée : le prix de Serge, bien en dessous du
-        prix habituel ;
+        prix habituel ; pour un site gratuit qui vivra plus tard de la
+        publicité, écris-le ;
       - livrable : ce qu'on peut faire gratuitement, en deux phrases ;
       - plan : ce que le constructeur doit faire, écran par écran et
         fonction par fonction, pourquoi, et comment on s'en sert sur un
@@ -18033,16 +18195,80 @@ links:
       cycle_id: {source: task, value: cycle_id}
 
   # --- Le B2C, étapes 2 à 6 : copies du B2B (Q132) ---
+  # Une idée choisie attend la validation d'un humain avant sa conception
+  # (Q141). Ce lien menait à la conception ; son paramètre « tour » ne sert
+  # plus, il reste pour qu'une base mise à jour égale une base neuve.
   - id: b2c_choix_vers_conception_poc
     lane: real
-    title: Une idée B2C choisie part en conception
+    title: Une idée B2C choisie part à la validation d'un humain
     from: b2c_choisir_idees
-    to: b2c_concevoir_poc
+    to: b2c_lire_idee_choisie
     mode: per_row
     write: 0
     condition: {field: lifecycle, op: '=', value: B2C_SELECTED}
     params:
       venture_id: {source: row, value: id}
+      tour: {source: fixed, value: '1'}
+  - id: b2c_idee_choisie_vers_ticket
+    title: Le ticket de validation de l'idée choisie s'ouvre
+    from: b2c_lire_idee_choisie
+    to: b2c_demander_validation_idee
+    condition: {field: trouve, op: '=', value: oui}
+    params:
+      idee_id: {source: field, value: idee_id}
+  - id: b2c_idee_validee_vers_conception
+    title: L'idée validée part en conception
+    from: b2c_suite_validation_idee
+    to: b2c_concevoir_poc
+    condition: {field: acte, op: '=', value: valider}
+    params:
+      venture_id: {source: task, value: venture_id}
+      tour: {source: fixed, value: '1'}
+  - id: b2c_idee_autre_voulue
+    title: Un humain veut une autre idée du cycle
+    from: b2c_suite_validation_idee
+    to: b2c_lire_autre_idee
+    condition: {field: acte, op: '=', value: choisir_autre}
+    params:
+      texte: {source: task, value: texte}
+      cycle_id: {source: field, value: cycle_id}
+      venture_id: {source: task, value: venture_id}
+  - id: b2c_idee_arretee_par_le_ticket
+    title: Un humain arrête l'idée choisie
+    from: b2c_suite_validation_idee
+    to: b2c_arreter_idee
+    condition: {field: acte, op: '=', value: arreter_business}
+    params:
+      venture_id: {source: task, value: venture_id}
+  - id: b2c_autre_idee_trouvee
+    title: L'autre idée écrite est trouvée
+    from: b2c_lire_autre_idee
+    to: b2c_appliquer_autre_idee
+    condition: {field: idee, op: non_vide}
+    params:
+      venture_id: {source: field, value: idee}
+      ancienne: {source: task, value: venture_id}
+  - id: b2c_autre_idee_introuvable
+    title: L'autre idée écrite n'est pas trouvée
+    from: b2c_lire_autre_idee
+    to: b2c_prevenir
+    condition: {field: idee, op: '=', value: ''}
+    params:
+      titre: {source: fixed, value: Aucune idée B2C du cycle ne correspond au nom écrit}
+      raison: {source: task, value: texte}
+  - id: b2c_autre_idee_introuvable_vers_ticket
+    title: Le ticket de validation se rouvre pour l'idée de Serge
+    from: b2c_lire_autre_idee
+    to: b2c_lire_idee_choisie
+    condition: {field: idee, op: '=', value: ''}
+    params:
+      venture_id: {source: task, value: venture_id}
+  - id: b2c_autre_idee_vers_conception
+    title: L'autre idée part en conception
+    from: b2c_appliquer_autre_idee
+    to: b2c_concevoir_poc
+    params:
+      venture_id: {source: task, value: venture_id}
       tour: {source: fixed, value: '1'}
   - id: b2c_plan_vers_critique
     title: Le plan part à la critique (B2C)
@@ -19618,6 +19844,17 @@ triggers:
       reprendra pas.
     params:
       venture_id: {source: form, value: venture_id}
+  - id: b2c_reponse_au_ticket_idee
+    title: Une réponse au ticket « Idée B2C à valider »
+    invocation: b2c_suite_validation_idee
+    event: row_written
+    table: ticket_answers
+    filter_column: ticket_type
+    filter_value: B2C_IDEE
+    params:
+      acte: {source: row, value: acte}
+      texte: {source: row, value: text}
+      venture_id: {source: row, value: venture_id}
   # --- Le B2C, étapes 2 à 6 : copies du B2B (Q132) ---
   - id: b2c_reponse_au_ticket_plan_poc
     title: Une réponse au ticket « Plan » d'un petit produit (B2C)
@@ -25666,6 +25903,144 @@ changes:
       value:
         from: *raison_lecon_q139
         to: *raison_lecon
+  # Q141 (6 décembre 2026, demandé par Clem) : un cycle B2C lancé avec une
+  # idée sur les élections a choisi une vieille idée d'un autre cycle, et
+  # ses formulateurs ne voyaient pas l'idée suggérée. Le choix ne regarde
+  # plus que les idées de son cycle, un humain le valide dans un ticket,
+  # l'idée suggérée passe en premier, et un site gratuit peut vivre plus
+  # tard de la publicité. Le monteur des vidéos passe au niveau smart.
+  - id: q141_explorer_publicite
+    why: "Un site gratuit qui vivra de la publicité est aussi une idée B2C (Q141)."
+    table: invocations
+    where: {id: b2c_explorer_web}
+    set:
+      prompt:
+        replace:
+          - old: |
+              comprendre un devis,
+              préparer un entretien d'embauche.
+            new: |
+              comprendre un devis,
+              préparer un entretien d'embauche.
+
+              Serge peut aussi faire un site gratuit, drôle ou utile, que les gens
+              ont envie de rouvrir et de partager : il vivra plus tard de la
+              publicité.
+  - id: q141_formuler_a_consigne
+    why: "L'idée suggérée par un humain passe en premier, et un site gratuit peut vivre de la publicité (Q141)."
+    table: invocations
+    where: {id: b2c_formuler_a}
+    set:
+      prompt:
+        replace: &q141_consigne_formuler
+          - old: |
+              présente comme un entrepreneur IA qui casse les prix.
+            new: |
+              présente comme un entrepreneur IA qui casse les prix.
+
+              Une bonne idée B2C peut aussi être un site gratuit, drôle ou utile,
+              que les gens ont envie de rouvrir et de partager : il vivra plus tard
+              de la publicité, qui n'est pas encore en place. Écris-le alors à la
+              place du prix de Serge.
+
+              Tu reçois le texte de guidage du cycle, s'il y en a un : souvent
+              l'idée qu'un humain suggère à Serge. Elle passe avant le reste :
+              formule-la d'abord, en t'aidant des pages pour la préciser et faire
+              mieux que ce qui existe. Ne l'écarte pas faute de preuves que des
+              gens paient ; dis seulement, dans tes observations, ce que montrent
+              les pages.
+          - old: |
+              - Si les pages ne montrent aucun besoin assez solide, propose moins
+                d'idées, ou aucune.
+            new: |
+              - Si les pages ne montrent aucun besoin assez solide, propose moins
+                d'idées, ou aucune ; l'idée qu'un humain suggère s'écrit quand
+                même, si aucune idée connue ne la reprend déjà.
+  - id: q141_formuler_b_consigne
+    why: "L'idée suggérée par un humain passe en premier, et un site gratuit peut vivre de la publicité (Q141)."
+    table: invocations
+    where: {id: b2c_formuler_b}
+    set:
+      prompt:
+        replace: *q141_consigne_formuler
+  - id: q141_formuler_a_guide
+    why: "A lit le texte de guidage du cycle : l'idée qu'un humain suggère (Q141)."
+    invocation: b2c_formuler_a
+    add_tools: [*outil_cycle_b2c]
+  - id: q141_formuler_b_guide
+    why: "B lit le texte de guidage du cycle : l'idée qu'un humain suggère (Q141)."
+    invocation: b2c_formuler_b
+    add_tools: [*outil_cycle_b2c]
+  - id: q141_choisir_idees_role
+    why: "Le choix ne regarde que son cycle, et un humain le valide (Q141)."
+    table: invocations
+    where: {id: b2c_choisir_idees}
+    set:
+      role:
+        from: >-
+          Choisit parmi les idées B2C candidates au plus autant d'idées qu'il
+          reste de places de test B2C, garde la raison de chaque choix, puis
+          ferme le cycle.
+        to: *role_b2c_choisir_idees
+  - id: q141_choisir_idees_consigne
+    why: "Le choix ne regarde que son cycle, l'idée suggérée passe en premier, et un humain le valide (Q141)."
+    table: invocations
+    where: {id: b2c_choisir_idees}
+    set:
+      prompt:
+        replace:
+          - old: |
+              reste de places libres, parmi les candidates.
+            new: |
+              reste de places libres, parmi les candidates de ce cycle.
+          - old: |
+              s'en sert. Un humain décide ensuite de la suite.
+            new: |
+              s'en sert. Un humain valide d'abord chacun de tes choix dans un
+              ticket, puis décide de la suite après le test.
+
+              Tu reçois aussi le texte de guidage du cycle : souvent l'idée qu'un
+              humain a suggérée. Une candidate qui la reprend passe en premier.
+          - old: |
+              4. l'écart entre le prix habituel et celui de Serge ;
+            new: |
+              4. ce qui le fera vivre : l'écart entre le prix habituel et celui de
+                 Serge, ou, pour un site gratuit qui vivra plus tard de la
+                 publicité, ce qui donne envie d'y revenir et de le partager ;
+  - id: q141_choisir_idees_outils
+    why: "Le choix lit le texte de guidage, et seulement les candidates de son cycle (Q141)."
+    invocation: b2c_choisir_idees
+    add_tools: [*outil_cycle_b2c, *outil_idees_du_cycle, *outil_preuves_du_cycle]
+  - id: q141_choix_vers_validation
+    why: "Une idée choisie attend la validation d'un humain avant sa conception (Q141)."
+    table: links
+    where: {id: b2c_choix_vers_conception_poc}
+    set:
+      to_invocation_id: {from: b2c_concevoir_poc, to: b2c_lire_idee_choisie}
+      title:
+        from: Une idée B2C choisie part en conception
+        to: Une idée B2C choisie part à la validation d'un humain
+  - id: q141_concevoir_poc_publicite
+    why: "Un site gratuit qui vivra de la publicité n'a pas de prix (Q141)."
+    table: invocations
+    where: {id: b2c_concevoir_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - prix : le prix de la future version payante, toutes taxes comprises,
+                d'après la fiche de l'idée : le prix de Serge, bien en dessous du
+                prix habituel ;
+            new: |
+              - prix : le prix de la future version payante, toutes taxes comprises,
+                d'après la fiche de l'idée : le prix de Serge, bien en dessous du
+                prix habituel ; pour un site gratuit qui vivra plus tard de la
+                publicité, écris-le ;
+  - id: q141_monteur_smart
+    why: "Le monteur des vidéos passe de Opus (code) à Sonnet (smart), pour son coût (Q141)."
+    table: invocations
+    where: {id: monter_video}
+    set: {model_tier: {from: code, to: smart}}
 deleted:
   invocations:
     # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part
@@ -25759,6 +26134,10 @@ deleted:
     - {invocation: concevoir_poc, name: prospects_min}
     - {invocation: concevoir_poc, name: prospects_max}
   tools:
+    # Le choix des idées B2C ne lit plus que les candidates de son cycle
+    # (Q141).
+    - b2c_idees_candidates
+    - b2c_preuves_des_candidates
     # Les leçons notées ou lues à chaud (Q140).
     - noter_lecon
     - la_lecon

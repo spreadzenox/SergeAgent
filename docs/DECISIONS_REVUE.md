@@ -3889,3 +3889,42 @@ demandé est relu à la fin de l'épisode), « Tirer la leçon d'un business
 arrêté » (remplacé par « Noter ce qu'apprend un business arrêté »,
 dont les notes sont relues aussitôt) et l'ancienne « Réécrire une
 leçon ».
+
+### Q141 — Un humain valide l'idée B2C que Serge choisit ; l'idée suggérée passe en premier ; un site gratuit peut vivre de la publicité (demandé par Clem, 6 décembre 2026)
+
+Clem a lancé un cycle B2C avec une idée détaillée : un site drôle de
+mini-jeux sur l'élection présidentielle de 2027, financé par la
+publicité. Serge a choisi Rythme Piano, une idée d'un cycle du
+1er décembre qui n'avait pas été retenue, alors que Piano Une Fois était
+déjà en test. Ce qu'on a trouvé : les deux formulateurs ne lisaient pas
+le texte de guidage du cycle, et leur consigne ne connaissait que des
+services payants ; voyant des sites gratuits et personne qui paie, ils
+n'ont écrit aucune idée. Le choix, lui, voyait toutes les candidates en
+base, de tous les cycles.
+
+Décidé (choix de Clem du 6 décembre) :
+
+1. **Un ticket « Idée B2C à valider »** (`B2C_IDEE`) après chaque choix,
+   avant la conception du produit gratuit, sans échéance : il montre
+   l'idée, ses preuves, l'idée suggérée et les autres idées du cycle.
+   « Valider » lance la conception ; « Choisir un autre » prend l'idée du
+   même cycle dont on écrit le nom (celle de Serge redevient candidate ;
+   un nom introuvable prévient et rouvre le ticket) ; « Arrêter le
+   business » arrête l'idée, et une recherche repart comme après tout
+   arrêt.
+2. **Le choix ne regarde que les candidates de son cycle.** Une idée
+   qu'un cycle n'a pas choisie reste en base, visible, et sert à éviter
+   les doublons, mais n'est jamais reprise.
+3. **L'idée suggérée passe en premier.** Les formulateurs et le choix
+   lisent le texte de guidage ; une idée suggérée s'écrit même sans
+   preuve que des gens paient.
+4. **Un site gratuit qui vivra plus tard de la publicité** est une idée
+   B2C. La publicité n'est pas encore en place : la fiche le dit à la
+   place du prix de Serge.
+5. **Le monteur des vidéos passe au niveau smart** (Sonnet), pour son
+   coût ; la vidéo de la Calculatrice avait été montée ainsi.
+
+Pas fait : après le test, la suite du B2C (la version payante, ses
+offres et Stripe) suppose toujours un produit payant. Pour un site
+financé par la publicité, elle reste à décider quand la publicité
+existera.
