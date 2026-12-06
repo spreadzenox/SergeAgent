@@ -3842,3 +3842,50 @@ technique), qui auraient généralisé ce qui ne valait que pour Piano.
 Après la mise à jour, les neuf corrections passées sont rejouées : elles
 proposent leurs leçons dans des tickets « Leçon ». La consolidation, qui
 relira le journal, n'est toujours pas branchée.
+
+### Q140 — Des notes à chaud, des leçons tirées à la fin de chaque épisode, adressées à ceux qu'elles concernent (demandé par Clem, 6 décembre 2026)
+
+Après Q139, Clem a reçu onze leçons pour une seule vidéo : certaines se
+répétaient, d'autres ne valaient que pour un détail de cette vidéo, et
+garder tout ce flot risquait de noyer le contexte de chaque invocation.
+Ce qu'on a trouvé : chaque invocation était poussée à noter une leçon
+« presque à chaque tâche », au moment même où elle travaillait, sans voir
+ce que les autres notaient ; chaque correction en proposait d'office ;
+et toute leçon gardée allait à tout un pan de Serge, sans limite.
+
+Décidé (choix de Clem du 6 décembre) :
+
+1. **Des notes, pas des leçons, pendant le travail.** « Prendre une
+   note », donné à toutes les invocations, remplace « Noter une leçon » :
+   ce qui a fait galérer, une erreur corrigée, une astuce. Personne ne
+   valide une note. Une invocation relit ses notes de l'épisode en cours
+   à ses passages suivants.
+2. **Des épisodes.** Chaque étape de la chaîne est un épisode, clos par
+   sa validation, sinon par sa dernière invocation ; une vidéo est un
+   épisode, jusqu'à sa validation ; l'arrêt d'un business clôt toutes
+   ses notes ; le travail continu (les conversations, la vie des
+   produits en vente) est relu chaque jour.
+3. **À la fin d'un épisode**, « Tirer les leçons d'un épisode » relit
+   toutes les notes avec du recul, et propose de 0 à 3 leçons, chacune
+   à des invocations précises : une astuce technique au seul intéressé,
+   dite avec un peu de recul ; une leçon plus large à toutes celles
+   qu'elle concerne. Sa consigne : généraliser, rejeter ce qui est trop
+   spécifique, ne rien répéter.
+4. **Au plus 5 leçons par invocation** (réglage de la page Policy), pas
+   de plafond pour tout Serge. Quand un humain en garde une de plus, la
+   plus ancienne de chaque destinataire s'en va. « Tirer les leçons d'un
+   épisode » le sait et voit les leçons de chaque invocation : il reprend
+   dans la nouvelle l'essentiel de celle qui partirait, ou dit ce qu'elle
+   remplace. Une même leçon peut aller à plusieurs invocations.
+5. **Clem valide chaque leçon**, par le ticket « Leçon », qui montre à
+   qui elle va et ce qui partirait ; les notes, non.
+6. **Les anciennes leçons** sont reformulées par un premier « Tirer les
+   leçons d'un épisode », lancé à la main après la mise à jour ; elles
+   restent données jusqu'à ce que Clem garde leur reprise.
+
+Retirés : « Noter une leçon », « Tirer une leçon d'une reprise » (une
+correction ne propose plus de leçon à chaud ; ce que les humains ont
+demandé est relu à la fin de l'épisode), « Tirer la leçon d'un business
+arrêté » (remplacé par « Noter ce qu'apprend un business arrêté »,
+dont les notes sont relues aussitôt) et l'ancienne « Réécrire une
+leçon ».

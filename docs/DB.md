@@ -17,9 +17,9 @@ recrée jamais ensuite.
 1. **Les migrations** (`serge/db/migrate.py`). Chaque changement de
    structure est une fonction `apply_v0NN` (fichiers `serge/db/v0NN.py`).
    Serge applique celles qui manquent, dans l'ordre. Version actuelle :
-   **67**.
+   **69**.
    - Une base neuve saute directement à la version 7 (le socle,
-     `serge/db/schema.py`), puis applique 8, 9, … 67.
+     `serge/db/schema.py`), puis applique 8, 9, … 69.
    - Une base **plus récente** que le code refuse de démarrer
      (`MigrateError`). Revenir à un ancien commit ne défait pas une
      migration.
@@ -167,7 +167,10 @@ catalogue et la mécanique.
 
 | Table | Contenu |
 |---|---|
-| `lessons` | Les leçons, avec leur fiabilité et leurs sources. Leur statut (`status`) : `candidate` (proposée : son ticket « Leçon » attend un humain, et aucune invocation ne la reçoit), `active` (gardée par un humain : donnée aux invocations qu'elle concerne), `deprecated` (jetée ou dépassée). Une invocation n'écrit une leçon qu'au statut `candidate` ; seule la réponse au ticket la fait passer à `active` ou à `deprecated` (décision Q121). `venture_id` (version 62) : le business d'où elle vient, que montre son ticket ; vide si elle ne vient pas d'un business. |
+| `lessons` | Les leçons, avec leur fiabilité et leurs sources. Leur statut (`status`) : `candidate` (proposée : son ticket « Leçon » attend un humain, et aucune invocation ne la reçoit), `active` (gardée par un humain : donnée aux invocations qu'elle concerne), `deprecated` (jetée ou dépassée). Une invocation n'écrit une leçon qu'au statut `candidate` ; seule la réponse au ticket la fait passer à `active` ou à `deprecated` (décision Q121). `venture_id` (version 62) : le business d'où elle vient, que montre son ticket ; vide si elle ne vient pas d'un business. `replaces` (version 69) : les leçons qu'elle remplace, écartées quand un humain la garde (un numéro par ligne) ; `task_id` : la tâche qui l'a proposée (décision Q140). |
+| `lesson_recipients` | Les invocations à qui va une leçon (version 69, décision Q140) ; `kept_at` : quand un humain l'a gardée (vide tant qu'elle est proposée). Une invocation reçoit au plus le plafond de la page Policy (`lecons.par_invocation`, 5 au départ) ; quand un humain lui en garde une de plus, sa plus ancienne ligne est effacée, et une leçon que plus personne ne reçoit passe à `deprecated`. |
+| `notes` | Ce qu'une invocation note à chaud pendant son travail, sans validation (« Prendre une note », version 69, décision Q140) : son épisode (`episode_id`), son business (`venture_id`, vide hors business), sa tâche. `concluded_by` : la tâche qui en a tiré les leçons, à la fin de l'épisode (vide d'ici là) ; une note close n'est plus relue ni montrée. |
+| `episodes`, `episode_members` | Les grandes étapes du travail, dont la fin fait relire les notes (version 69, décision Q140), réglées dans `pipeline.yaml` : une étape entière (`step_id`) ou des invocations nommées (`invocation_id`). Une invocation est dans l'épisode qui la nomme, sinon dans celui de son étape, sinon dans l'épisode par défaut (`is_default`, « Le travail de tous les jours », relu chaque jour). |
 | `playbooks` | Les procédures qui marchent. |
 | `pitfalls` | Les pièges à éviter. |
 | `summaries` | Des résumés versionnés (la version précédente est gardée). |

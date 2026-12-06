@@ -276,10 +276,37 @@ CATALOGUE: dict[str, tuple[str, str, str, str]] = {
         'Un paramètre figé sur l’invocation n’est pas montré au modèle.',
     ),
     'lessons': (
-        'Ce que Serge croit avoir appris. Candidate d’abord.',
-        'consolidate, owner (confirmer / infirmer).',
-        'Points LLM disposant de l’outil mémoire, policy mémoire.',
-        'confidence + sources_json. Ça expire.',
+        'Ce que Serge a appris : proposée, puis gardée ou écartée.',
+        '« Tirer les leçons d’un épisode », « Réécrire une leçon ».',
+        'Le prompt des invocations à qui elle va, une fois gardée.',
+        'replaces : les leçons qu’elle remplace ; task_id : la tâche qui'
+        ' l’a proposée (décision Q140).',
+    ),
+    'lesson_recipients': (
+        'Les invocations à qui va une leçon (décision Q140).',
+        '« Proposer une leçon » ; kept_at, quand un humain la garde.',
+        'Le prompt de chaque invocation : ses leçons gardées.',
+        'Au plus le plafond de la page Policy par invocation ; au-delà, la'
+        ' plus ancienne s’en va.',
+    ),
+    'notes': (
+        'Ce qu’une invocation note à chaud pendant son travail (Q140).',
+        '« Prendre une note », sans validation.',
+        'Son prompt aux passages suivants, puis « Tirer les leçons d’un'
+        ' épisode ».',
+        'concluded_by : la tâche qui en a tiré les leçons (vide d’ici là).',
+    ),
+    'episodes': (
+        'Les grandes étapes du travail, dont la fin fait relire les notes.',
+        'pipeline.yaml au départ.',
+        '« Un épisode se termine », « Tirer les leçons d’un épisode ».',
+        'is_default = 1 : le travail de tous les jours, relu chaque jour.',
+    ),
+    'episode_members': (
+        'Qui est dans un épisode : une étape entière ou une invocation.',
+        'pipeline.yaml au départ.',
+        'L’épisode d’une note.',
+        'Une invocation nommée passe avant son étape.',
     ),
     'playbooks': (
         'Recettes : si conditions, alors étapes.',

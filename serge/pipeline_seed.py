@@ -82,6 +82,36 @@ def _seed_simple(conn: sqlite3.Connection, data: Mapping[str, Any]) -> None:
             updated_at='',
             updated_by='pipeline.yaml',
         )
+    _seed_episodes(conn, data)
+
+
+def _seed_episodes(conn: sqlite3.Connection, data: Mapping[str, Any]) -> None:
+    """Les épisodes (décision Q140) : une grande étape du travail, dont la
+    fin fait tirer les leçons de ses notes. Un épisode s'ajoute en entier,
+    avec ses étapes et ses invocations, ou pas du tout."""
+    for episode in list_of(data, 'episodes'):
+        ident = str(episode['id'])
+        if exists(conn, 'episodes', 'id', ident):
+            continue
+        insert(
+            conn,
+            'episodes',
+            id=ident,
+            title=str(episode.get('title', '')),
+            description=str(episode.get('description', '')).strip(),
+            is_default=int(bool(episode.get('default', False))),
+        )
+        for step in episode.get('steps') or []:
+            insert(
+                conn, 'episode_members', episode_id=ident, step_id=str(step)
+            )
+        for inv in episode.get('invocations') or []:
+            insert(
+                conn,
+                'episode_members',
+                episode_id=ident,
+                invocation_id=str(inv),
+            )
 
 
 def _seed_tools(conn: sqlite3.Connection, data: Mapping[str, Any]) -> None:

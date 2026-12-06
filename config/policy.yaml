@@ -1454,6 +1454,25 @@ sections:
         max: 20160
         step: 60
 
+  - id: lecons
+    title: Leçons
+    why: >-
+      Les leçons que chaque invocation reçoit d'office, tirées des notes
+      d'un épisode et gardées par un humain (décision Q140).
+    settings:
+      - id: par_invocation
+        value: 5
+        title: Leçons par invocation
+        help: >-
+          Le nombre maximum de leçons gardées qu'une invocation reçoit.
+          Quand un humain en garde une de plus, sa plus ancienne s'en va :
+          « Tirer les leçons d'un épisode » le sait, et reprend dans la
+          nouvelle l'essentiel de celle qui partirait.
+        kind: curseur
+        min: 1
+        max: 20
+        step: 1
+
 # « tel réglage ≤ tel autre » (« < » : strictement plus petit).
 relations:
   - [tools.search_results, '<=', web.search_max_results]

@@ -7,11 +7,16 @@ pipeline (``pipeline_steps``), l'étape de l'invocation, et ce qui vient juste a
 et juste après elle, lu dans les liens et les déclencheurs. Il est donc
 toujours à jour, sans rien d'écrit pour une invocation en particulier.
 
-Les leçons sont celles rattachées à l'invocation (portée
-``invocation:<id>``), puis à son étape (``etape:<id>``), puis à tout Serge
-(``global``), les plus fiables d'abord. Seule une leçon gardée par un
-humain (statut ``active``) est donnée : une leçon proposée attend son
-ticket « Leçon », et une leçon dépassée ou expirée n'est jamais donnée.
+Les leçons sont d'abord celles qu'elle a reçues (``lesson_recipients``,
+décision Q140), les plus récentes d'abord, au plus le plafond de la page
+Policy ; puis les anciennes leçons sans destinataire, rattachées à
+l'invocation (portée ``invocation:<id>``), à son étape (``etape:<id>``) ou
+à tout Serge (``global``), les plus fiables d'abord. Seule une leçon gardée
+par un humain (statut ``active``) est donnée : une leçon proposée attend
+son ticket « Leçon », et une leçon dépassée ou expirée n'est jamais donnée.
+
+Suivent ses notes de l'épisode en cours sur ce business, prises à chaud et
+pas encore relues, puis l'invitation à en prendre.
 """
 
 from __future__ import annotations
@@ -19,6 +24,8 @@ from __future__ import annotations
 import sqlite3
 
 from serge.horloge import iso_utc
+from serge.memory.notes import own_notes, task_venture
+from serge.memory.recipients import plafond
 
 
 def _titles(conn: sqlite3.Connection, sql: str, args: tuple) -> list[str]:
@@ -108,6 +115,7 @@ def serge_intro(
 
 
 PORTEES = {
+    'recue': '',
     'invocation': 'pour toi',
     'etape': 'pour ton étape',
     'global': 'pour tout Serge',
@@ -117,29 +125,44 @@ PORTEES = {
 def lessons_for(
     conn: sqlite3.Connection, invocation_id: str, step_id: str, limit: int
 ) -> tuple[list[tuple[str, float, str]], int]:
-    """Ses leçons gardées par un humain, les plus fiables d'abord, et leur
-    nombre total.
+    """Ses leçons gardées par un humain et leur nombre total : celles
+    qu'elle a reçues, les plus récentes d'abord (au plus le plafond), puis
+    les anciennes sans destinataire, les plus fiables d'abord.
 
     Returns:
         ``([(énoncé, fiabilité, portée)], total)`` ; la portée vaut
-        ``invocation``, ``etape`` ou ``global``.
+        ``recue``, ``invocation``, ``etape`` ou ``global``.
     """
+    vivante = "l.status='active' AND (l.expires_at='' OR l.expires_at>?)"
+    maintenant = iso_utc()
+    recues = conn.execute(
+        'SELECT l.statement, l.confidence FROM lesson_recipients r'
+        ' JOIN lessons l ON l.id=r.lesson_id WHERE r.invocation_id=?'
+        f" AND r.kept_at<>'' AND {vivante}"
+        ' ORDER BY r.kept_at DESC, r.rowid DESC LIMIT ?',
+        (invocation_id, maintenant, plafond(conn)),
+    ).fetchall()
     scopes = (f'invocation:{invocation_id}', f'etape:{step_id}', 'global')
     where = (
-        " FROM lessons WHERE status='active'"
-        " AND (expires_at='' OR expires_at>?) AND scope IN (?,?,?)"
+        f' FROM lessons l WHERE {vivante} AND l.scope IN (?,?,?) AND NOT'
+        ' EXISTS (SELECT 1 FROM lesson_recipients r WHERE r.lesson_id=l.id)'
     )
-    args = (iso_utc(), *scopes)
-    rows = conn.execute(
-        'SELECT statement, confidence, scope' + where + ' ORDER BY CASE scope'
-        ' WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END, confidence DESC, id'
-        ' LIMIT ?',
+    args = (maintenant, *scopes)
+    anciennes = conn.execute(
+        'SELECT l.statement, l.confidence, l.scope'
+        + where
+        + ' ORDER BY CASE l.scope WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END,'
+        ' l.confidence DESC, l.id LIMIT ?',
         (*args, scopes[0], scopes[1], limit),
     ).fetchall()
-    total = int(conn.execute('SELECT COUNT(*)' + where, args).fetchone()[0])
-    return [
-        (str(s), float(c), str(scope).split(':')[0]) for s, c, scope in rows
-    ], total
+    total = len(recues) + int(
+        conn.execute('SELECT COUNT(*)' + where, args).fetchone()[0]
+    )
+    rows = [(str(s), float(c), 'recue') for s, c in recues] + [
+        (str(s), float(c), str(scope).split(':')[0])
+        for s, c, scope in anciennes
+    ]
+    return rows[:limit], total
 
 
 def lessons_block(
@@ -150,37 +173,45 @@ def lessons_block(
     limit: int,
     peut_noter: bool = False,
 ) -> str:
-    """Ses leçons, données d'office, les plus fiables d'abord, puis
-    l'invitation à noter ce qu'elle apprend (décision Q139).
+    """Ses leçons, données d'office, puis ses notes de l'épisode en cours et
+    l'invitation à en prendre (décision Q140).
 
-    ``peut_noter`` : l'invocation peut appeler des outils, donc « Noter une
-    leçon » ; elle reçoit alors l'invitation (texte ``lecons_a_noter``),
-    même sans leçon. Le nombre de leçons données et laissées de côté est
-    noté dans ``task_seen_tables`` (table ``lessons``), pour la fiche de la
-    tâche.
+    ``peut_noter`` : l'invocation peut appeler des outils, donc « Prendre
+    une note » ; elle reçoit alors ses notes et l'invitation (texte
+    ``lecons_a_noter``), même sans leçon. Le nombre de leçons données et
+    laissées de côté est noté dans ``task_seen_tables`` (table
+    ``lessons``), pour la fiche de la tâche.
     """
-    noter = serge_text(conn, 'lecons_a_noter') if peut_noter else ''
+    parts: list[str] = []
     rows, total = lessons_for(conn, invocation_id, step_id, limit)
-    if not total:
-        return f'## Tes leçons\n{noter}' if noter else ''
-    left = max(0, total - len(rows))
-    conn.execute(
-        'INSERT OR REPLACE INTO task_seen_tables(task_id, table_name,'
-        " rows_given, rows_left_out) VALUES(?, 'lessons', ?, ?)",
-        (task_id, len(rows), left),
-    )
-    lines = [
-        f'- {statement} ({PORTEES[scope]}, fiabilité {confidence:.1f})'
-        for statement, confidence, scope in rows
-    ]
-    if left:
-        lines.append(f'({left} autres leçons ne sont pas montrées.)')
-    entete = serge_text(conn, 'lecons_entete')
-    return '\n'.join(
-        [
-            '## Tes leçons (les plus fiables d’abord)',
-            *([entete] if entete else []),
-            *lines,
-            *(['', noter] if noter else []),
+    if total:
+        left = max(0, total - len(rows))
+        conn.execute(
+            'INSERT OR REPLACE INTO task_seen_tables(task_id, table_name,'
+            " rows_given, rows_left_out) VALUES(?, 'lessons', ?, ?)",
+            (task_id, len(rows), left),
+        )
+        entete = serge_text(conn, 'lecons_entete')
+        parts += ['## Tes leçons', *([entete] if entete else [])]
+        parts += [
+            f'- {statement}'
+            + (f' ({PORTEES[scope]})' if PORTEES[scope] else '')
+            for statement, _, scope in rows
         ]
-    )
+        if left:
+            parts.append(f'({left} autres leçons ne sont pas montrées.)')
+    if not peut_noter:
+        return '\n'.join(parts)
+    notes = own_notes(conn, invocation_id, task_venture(conn, task_id), limit)
+    if notes:
+        entete = serge_text(conn, 'notes_entete')
+        parts += [
+            *([''] if parts else []),
+            '## Tes notes de l’épisode en cours',
+            *([entete] if entete else []),
+            *(f'- {note}' for note in notes),
+        ]
+    noter = serge_text(conn, 'lecons_a_noter')
+    if noter:
+        parts += [*([''] if parts else []), noter]
+    return '\n'.join(parts)

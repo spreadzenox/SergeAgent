@@ -72,8 +72,9 @@ pour les canaux du navigateur.
    rendu chiffré, et le verdict avec des seuils en chiffres absolus
    (30 prospects contactés, 10 points). **Faire le bilan**, puis
    **conclure** : le business retenu passe à `SMOKE_DONE` ; l'autre est
-   arrêté (`KILLED`), libère sa place et donne une leçon (« Tirer la leçon
-   d'un business arrêté »).
+   arrêté (`KILLED`) et libère sa place ; « Noter ce qu'apprend un
+   business arrêté » note ce qu'il apprend, puis Serge relit toutes ses
+   notes et en tire les leçons (décision Q140).
 
 **Ranger les prospects** (`serge/funnels/contacts.py`) : une fiche par
 personne dans un business, une ligne par adresse ; une nouvelle adresse

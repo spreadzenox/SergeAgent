@@ -143,6 +143,44 @@ class FauxModeles:
     def __call__(self, _key, model, messages, tools=None, **_kw):
         system = messages[0]['content']
         outils = [m for m in messages if m.get('role') == 'tool']
+        # Un business arrêté : une note par leçon, puis Serge relit les
+        # notes et propose les leçons (Q140).
+        for marque, role, outil, reponse in (
+            (
+                'Avant que Serge en tire les',
+                'notes',
+                'prendre_une_note',
+                'resume',
+            ),
+            (
+                'Un épisode du travail de Serge vient de se terminer',
+                'lecon',
+                'proposer_une_lecon',
+                'bilan',
+            ),
+        ):
+            if marque not in system:
+                continue
+            if outils:
+                return self._json({reponse: 'Fait.'})
+            self.vus.append(role)
+            args = [
+                {'note': e['lecon']}
+                if role == 'notes'
+                else {'lesson': e['lecon'], 'for': ['formuler_a']}
+                for e in self.lecons
+            ]
+            return ChatResult(
+                '',
+                10,
+                10,
+                model,
+                1,
+                tool_calls=tuple(
+                    ToolCall(f'{role}{n}', outil, json.dumps(a))
+                    for n, a in enumerate(args)
+                ),
+            )
         if 'Tu trouves des prospects' in system:
             self.vus.append('trouver')
             self.refus += [
@@ -180,11 +218,6 @@ class FauxModeles:
                     ],
                     'compte_rendu': 'Une campagne par e-mail.',
                 },
-            ),
-            (
-                "vient d'être arrêté",
-                'lecon',
-                {'lecons': self.lecons},
             ),
         ):
             if marque in system:
@@ -582,18 +615,22 @@ class ChaineTests(ChaineCase):
         self.assertEqual(self._statut('v1'), 'KILLED')
         self.assertEqual(
             self._un('SELECT statement, status, created_by FROM lessons'),
-            ('Deux prospects ne disent rien.', 'candidate', 'tirer_lecon'),
+            (
+                'Deux prospects ne disent rien.',
+                'candidate',
+                'tirer_les_lecons',
+            ),
         )
         # Sa place libérée relance l'écoute ; aucun principal à choisir.
         self.assertEqual(self._taches('ouvrir_cycle'), ['ready'])
         self.assertEqual(self._taches('choisir_principal'), [])
 
     def test_une_lecon_attend_qu_un_humain_la_garde(self) -> None:
-        """Décision Q121 : un business arrêté donne deux leçons proposées.
-        Chacune ouvre un ticket « Leçon », sans délai, avec le business
-        d'où elle vient ; tant que personne n'a répondu, aucune invocation
-        ne la reçoit. « Garder » la donne aux invocations, « Jeter »
-        l'écarte. Une invocation ne peut pas écrire une leçon déjà gardée."""
+        """Décisions Q121 et Q140 : un business arrêté est noté, puis
+        Serge relit ses notes et propose deux leçons. Chacune ouvre un
+        ticket « Leçon », sans délai, avec le business d'où elle vient ;
+        tant que personne n'a répondu, aucune invocation ne la reçoit.
+        « Garder » la donne à ses invocations, « Jeter » l'écarte."""
         from serge.discord.render import BUTTONS
         from serge.mc.actions import ACTES_TICKET
 
@@ -642,13 +679,19 @@ class ChaineTests(ChaineCase):
             [t[1:4] for t in tickets], [('OPEN', '', 'v1'), ('OPEN', '', 'v1')]
         )
         cartes = [json.loads(t[4]) for t in tickets]
-        # La leçon, à qui elle va et qui la propose (Q139).
+        # La leçon, à qui elle va et qui la propose (Q139, Q140).
         self.assertEqual(
             sorted(c['La leçon'] for c in cartes),
             sorted(
-                f'lecon : {e[0]}\npour : global\nproposee par : tirer_lecon'
+                f'lecon : {e[0]}\npour : formuler_a (a déjà 0 leçon(s) sur'
+                ' 5)\nproposee par : tirer_les_lecons'
                 for e in lecons()
             ),
+        )
+        # Les notes relues sont closes.
+        self.assertEqual(
+            self._un("SELECT COUNT(*) FROM notes WHERE concluded_by=''"),
+            (0,),
         )
         self.assertIn('Devis v1', cartes[0]["Le business d'où elle vient"])
         self.assertEqual(
@@ -681,27 +724,6 @@ class ChaineTests(ChaineCase):
         self.assertEqual([e[1] for e in lecons()], ['active', 'deprecated'])
         self.assertEqual(
             donnees(), ['Les artisans ne répondent pas le lundi.']
-        )
-        # Le cas refusé : une invocation réglée pour écrire une leçon déjà
-        # gardée n'écrit rien, et le refus est au journal.
-        self.conn.execute(
-            "UPDATE invocation_write_values SET value='active'"
-            " WHERE column_name='status' AND write_id IN (SELECT id FROM"
-            " invocation_writes WHERE invocation_id='tirer_lecon')"
-        )
-        enqueue_task(self.conn, 'tirer_lecon', {'venture_id': 'v1'})
-        self._vider()
-        self.assertEqual(len(lecons()), 2)
-        refus = self._un(
-            "SELECT payload_json FROM events WHERE type='write.refused'"
-            ' ORDER BY id DESC'
-        )[0]
-        self.assertIn('passage de (création) à active non permis', refus)
-        self.assertEqual(
-            self.conn.execute(
-                "SELECT COUNT(*) FROM tickets WHERE type='LECON'"
-            ).fetchone()[0],
-            2,
         )
 
     def test_le_telephone_ne_demarre_pas_pour_des_inconnus(self) -> None:

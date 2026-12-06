@@ -242,6 +242,67 @@ steps:
 # retenu (85 : jusqu'à 15 % de note en moins pour un prix plus bas). Seul le
 # niveau rapide cherche la valeur ; les autres visent presque la meilleure
 # note sous leur plafond (95, la valeur par défaut).
+# Les épisodes (décision Q140) : les grandes étapes du travail. Pendant un
+# épisode, chaque invocation note à chaud ce qui lui servira (« Prendre une
+# note ») ; à sa fin, « Tirer les leçons d'un épisode » relit toutes ses
+# notes et en tire quelques leçons, avec du recul. Une invocation est dans
+# l'épisode qui la nomme, sinon dans celui de son étape, sinon dans
+# l'épisode par défaut, le travail de tous les jours, relu chaque jour.
+episodes:
+  - id: au_quotidien
+    title: Le travail de tous les jours
+    default: true
+    description: >-
+      Les conversations, les comptes, la vie des produits en vente : tout
+      ce qui n'est dans aucun autre épisode. Ses notes sont relues chaque
+      jour.
+  - id: une_video
+    title: Une vidéo
+    description: >-
+      Une vidéo, de son écriture à sa validation par un humain : l'auteur,
+      le monteur et le relecteur.
+    invocations: [ecrire_video, reecrire_video, monter_video, relire_video]
+  - id: pre_prospection
+    title: Un cycle d'écoute
+    description: Du web exploré aux business choisis pour un test.
+    steps: [pre_prospection]
+  - id: conception_poc
+    title: Le POC d'un business
+    description: Du plan du POC à sa mise en ligne, après l'essai d'un humain.
+    steps: [conception_poc]
+  - id: prospection_light
+    title: Le test léger d'un business
+    description: De la campagne à la conclusion du test.
+    steps: [prospection_light]
+  - id: choix_venture
+    title: Le choix du business principal
+    description: Du choix proposé par Serge à celui des humains.
+    steps: [choix_venture]
+  - id: build_venture
+    title: Le produit d'un business
+    description: Du plan du produit à sa mise en vente, ou à sa nouvelle version en ligne.
+    steps: [build_venture]
+  - id: b2c_research
+    title: Un cycle de recherche d'idées B2C
+    description: Du web exploré aux idées choisies pour un test.
+    steps: [b2c_research]
+  - id: b2c_free_product
+    title: Le petit produit gratuit d'une idée B2C
+    description: Du plan du petit produit à sa mise en ligne, après l'essai d'un humain.
+    steps: [b2c_free_product]
+  - id: b2c_video_test
+    title: Le test d'une idée B2C par les vidéos
+    description: Des vues relevées au bilan tranché par un humain.
+    steps: [b2c_video_test]
+  - id: b2c_choice
+    title: Le choix de l'idée B2C
+    description: De l'idée proposée par Serge à celle des humains.
+    steps: [b2c_choice]
+  - id: b2c_product
+    title: Le produit payant d'une idée B2C
+    description: Du plan du produit à sa mise en vente, ou à sa nouvelle version en ligne.
+    steps: [b2c_product]
+
 llm_models:
   - tier: fast
     max_price_usd: 0.30
@@ -332,28 +393,36 @@ serge_texts:
       {dossier}/.
   - id: lecons_entete
     title: Avant les leçons d'une invocation
-    help: >-
+    help: &aide_lecons_entete >-
       En tête des leçons qu'une invocation reçoit d'office, celles qu'un
-      humain a gardées (décision Q139).
-    body: >-
-      Ces leçons, Serge les a apprises, souvent d'une correction d'un
-      humain, et un humain les a gardées. Applique-les dès le premier jet :
-      elles passent avant tes habitudes. Une consigne d'un humain sur cette
-      tâche passe avant elles.
-  - id: lecons_a_noter
-    title: Noter ce qu'on apprend
+      humain a gardées (décisions Q139 et Q140).
+    body: &corps_lecons_entete >-
+      Ces leçons, Serge les a tirées de son travail, avec du recul, et un
+      humain les a gardées. Applique-les dès le premier jet : elles passent
+      avant tes habitudes. Une consigne d'un humain sur cette tâche passe
+      avant elles.
+  - id: notes_entete
+    title: Avant les notes d'une invocation
     help: >-
-      À la fin des leçons de chaque invocation qui peut appeler des outils,
-      même sans leçon : l'invitation à noter ce qu'elle apprend (décision
-      Q139).
+      En tête des notes qu'une invocation a prises dans l'épisode en cours,
+      pour ce business, et que Serge n'a pas encore relues (décision Q140).
     body: >-
-      Presque à chaque tâche, demande-toi ce que tu as appris qui servira la
-      prochaine fois : une erreur que tu as faite et corrigée, une demande
-      d'un humain qui vaut au-delà de cette tâche, une façon de faire qui a
-      marché. Si c'est utile, note-le avec « Noter une leçon » : une règle
-      courte et concrète, avec pourquoi. Un humain la gardera, la fera
-      réécrire ou la jettera. Ne note pas ce qui ne vaut que pour ce
-      produit ou cette tâche.
+      Ce que tu as noté plus tôt dans cet épisode. Tiens-en compte, et ne
+      note pas deux fois la même chose.
+  - id: lecons_a_noter
+    title: Prendre des notes
+    help: &aide_lecons_a_noter >-
+      À la fin des leçons de chaque invocation qui peut appeler des outils,
+      même sans leçon : l'invitation à noter à chaud ce qui servira
+      (décisions Q139 et Q140).
+    body: &corps_lecons_a_noter >-
+      Pendant ton travail, note avec « Prendre une note » ce qui servira la
+      prochaine fois : ce qui t'a fait galérer ou perdre du temps, une
+      erreur que tu as corrigée, une astuce qui a marché, une demande d'un
+      humain qui vaut au-delà de cette tâche. Note à chaud, avec le détail
+      utile : personne ne valide une note. Tu relis tes notes aux passages
+      suivants, et à la fin de l'épisode Serge en tire quelques leçons,
+      avec du recul. Ne note pas ce qui va de soi.
   - id: tools_exhausted
     title: Quand le modèle ne peut plus appeler d’outils
     help: >-
@@ -609,16 +678,15 @@ tools:
       que d'inventer. Le même besoin déjà ouvert n'est pas recréé.
     capability: request_capability
     everywhere: true
-  - id: noter_lecon
-    title: Noter une leçon
+  - id: prendre_une_note
+    title: Prendre une note
     doc: >-
-      Note une leçon que tu viens d'apprendre et qui servira la prochaine
-      fois, même si personne ne t'a corrigé : une règle courte et concrète,
-      avec pourquoi et d'où elle vient. Elle va à un humain, qui la garde,
-      la fait réécrire ou la jette ; s'il la garde, tu la recevras (« moi »),
-      ou toute ton étape (« mon_etape »), ou tout Serge (« tout_serge »).
-      Une leçon déjà notée ne l'est pas deux fois (décision Q139).
-    capability: note_lesson
+      Note à chaud ce qui servira la prochaine fois : ce qui t'a fait
+      galérer ou perdre du temps, une erreur corrigée, une astuce qui a
+      marché, une demande d'un humain qui vaut au-delà de cette tâche.
+      Personne ne la valide ; tu la relis aux passages suivants, et à la
+      fin de l'épisode Serge en tire quelques leçons (décision Q140).
+    capability: take_note
     everywhere: true
   - id: lire_tables_vues
     title: Lire les tables que je vois
@@ -2061,52 +2129,36 @@ tools:
         - {id: lecon, table: lessons, column: id, param: lesson_id}
       params:
         - {name: lesson_id, required: true, description: Le numéro de la leçon.}
-  - id: la_lecon
-    title: La leçon et à qui elle va
+  - id: la_lecon_et_ses_destinataires
+    title: La leçon et ses destinataires
     doc: >-
-      Une leçon de Serge, par son numéro : son énoncé, à qui elle sera
-      donnée (« invocation:<id> », « etape:<id> » ou « global »), et qui
-      l'a proposée (décision Q139).
-    capability: db_read
-    read:
-      tables: [lessons]
-      columns:
-        - {table: lessons, name: statement, as: lecon}
-        - {table: lessons, name: scope, as: pour}
-        - {table: lessons, name: created_by, as: proposee_par}
-      filters:
-        - {id: lecon, table: lessons, column: id, param: lesson_id}
-      params:
-        - {name: lesson_id, required: true, description: Le numéro de la leçon.}
-  - id: lecons_de_serge
-    title: Les leçons de Serge
+      Une leçon, par son numéro : son énoncé, chacune des invocations qui
+      la recevront, avec le nombre de leçons qu'elle a déjà et celle qui
+      partirait, ce qu'elle remplace et qui la propose (décision Q140).
+    capability: read_lesson_card
+  - id: les_lecons_de_chaque_invocation
+    title: Les leçons de chaque invocation
     doc: >-
-      Les leçons que Serge a déjà, gardées par un humain ou en attente de
-      son avis, avec à qui elles vont : pour ne pas proposer deux fois la
-      même (décision Q139).
-    capability: db_read
-    read:
-      tables: [lessons]
-      columns:
-        - {table: lessons, name: statement, as: lecon}
-        - {table: lessons, name: scope, as: pour}
-        - {table: lessons, name: status, as: etat}
-      filters:
-        - {id: pas_jetees, table: lessons, column: status, operator: '!=', fixed: deprecated}
-  - id: lecons_de_l_auteur_des_videos
-    title: Les leçons de l'auteur des vidéos
+      Toutes les invocations de Serge et leurs leçons gardées, de la plus
+      ancienne (la prochaine à partir) à la plus récente ; les leçons
+      proposées qui attendent un humain ; les anciennes leçons sans
+      destinataire (décision Q140).
+    capability: read_lessons
+  - id: l_episode
+    title: L'épisode et ses notes
     doc: >-
-      Les leçons gardées par un humain pour l'auteur des vidéos
-      (« Écrire une vidéo ») : celui qui les réécrit les applique aussi
-      (décision Q139).
-    capability: db_read
-    read:
-      tables: [lessons]
-      columns:
-        - {table: lessons, name: statement, as: lecon}
-      filters:
-        - {id: gardees, table: lessons, column: status, fixed: active}
-        - {id: auteur, table: lessons, column: scope, fixed: 'invocation:ecrire_video'}
+      Un épisode : ses invocations, leur rôle, combien de fois chacune a
+      travaillé et échoué, puis toutes les notes encore ouvertes, dans
+      l'ordre où elles ont été prises (décision Q140).
+    capability: read_episode
+  - id: proposer_une_lecon
+    title: Proposer une leçon
+    doc: >-
+      Propose une leçon à une ou plusieurs invocations (« for », leurs
+      numéros), en remplaçant au besoin des leçons déjà là (« replaces »).
+      Son ticket « Leçon » s'ouvre ; un humain la garde, la fait réécrire
+      ou la jette (décision Q140).
+    capability: propose_lesson
   - id: business_mis_de_cote_anciens
     title: Les vieux tests mis de côté
     doc: Les business mis de côté dont le test a fini il y a plus d'un certain nombre de jours.
@@ -9806,13 +9858,13 @@ invocations:
           lifecycle: {source: fixed, value: KILLED}
           smoke_ended_at: {source: now}
 
-  - id: tirer_lecon
-    title: Tirer la leçon d'un business arrêté
-    role: &role_tirer_lecon >-
-      Un business vient d'être arrêté : écrit une ou deux leçons, au statut
-      « proposée ». Chacune ouvre un ticket « Leçon » : un humain la garde
-      ou la jette, et d'ici là aucune invocation ne la reçoit (Q46, Q121).
-    step: prospection_light
+  - id: noter_un_business_arrete
+    title: Noter ce qu'apprend un business arrêté
+    role: >-
+      Un business vient d'être arrêté : note ce qu'il apprend à Serge
+      (« Prendre une note ») ; puis Serge relit toutes les notes encore
+      ouvertes de ce business et en tire quelques leçons (décisions Q46 et
+      Q140).
     type: llm
     model_tier: mid
     queue: works
@@ -9820,22 +9872,26 @@ invocations:
     gets_serge_intro: true
     max_tool_turns: 4
     prompt: |
-      Un business de Serge vient d'être arrêté. Tu en tires une ou deux
-      leçons, pour que Serge ne refasse pas la même erreur.
+      Un business de Serge vient d'être arrêté. Avant que Serge en tire les
+      leçons, note avec « Prendre une note » ce qu'il apprend : pourquoi il
+      s'arrête, ce qui a marché ou pas, et d'où tu le sais (un chiffre, la
+      réponse d'un prospect, une demande d'un humain). Une à trois notes ;
+      aucune si rien ne permet de conclure (un test sans réponse, un arrêt
+      décidé par un humain sans raison donnée).
 
-      Tu reçois la fiche du business, ses plans, le compte rendu de son
-      test s'il en a eu un, et les réponses de ses prospects.
-
-      Une leçon est une phrase courte, concrète et vérifiable, utile au
-      prochain business : « Les artisans ne répondent pas aux e-mails le
-      lundi », pas « mieux cibler ». Dis d'où elle vient (le chiffre, la
-      réponse d'un prospect). Si rien ne permet de conclure (un test sans
-      réponse, un arrêt décidé par un humain sans raison donnée), ne rends
-      aucune leçon.
+      Tu reçois la fiche du business, ce que les humains ont demandé, le
+      plan de son POC, le compte rendu de son test et les réponses de ses
+      prospects, quand il en a.
     tools:
       - tool: fiche_business
         mode: given
         label: La fiche du business
+        params:
+          venture_id: {source: task, value: venture_id}
+      - tool: consignes_des_humains
+        mode: given
+        label: Ce que les humains ont demandé sur ce business
+        max_rows: 100
         params:
           venture_id: {source: task, value: venture_id}
       - tool: plan_valide_du_poc
@@ -9855,18 +9911,7 @@ invocations:
         params:
           venture_id: {source: task, value: venture_id}
     output:
-      - {path: lecons, type: list, required: false, max_items: 2, description: 'Les leçons, deux au plus.'}
-      - {path: lecons.lecon, type: text, description: 'La leçon, en une phrase, avec d''où elle vient.'}
-    writes:
-      - table: lessons
-        operation: insert
-        for_each: lecons
-        values:
-          statement: {source: field, value: lecons.lecon}
-          scope: {source: fixed, value: global}
-          status: {source: fixed, value: candidate}
-          created_by: {source: fixed, value: tirer_lecon}
-          venture_id: &business_de_la_lecon {source: task, value: venture_id}
+      - {path: resume, type: text, description: 'En une phrase, ce que tu as noté, ou pourquoi rien.'}
 
   # Une leçon proposée n'est donnée à aucune invocation tant qu'un humain
   # ne l'a pas gardée (décision Q121). Toute leçon écrite au statut
@@ -9886,7 +9931,7 @@ invocations:
       ticket_type: {source: fixed, value: LECON}
       ref_table: {source: fixed, value: lessons}
       ref_id: {source: task, value: lesson_id}
-      raison: {source: fixed, value: &raison_lecon 'Serge propose cette leçon. « Garder » : elle sera donnée aux invocations. « Réécrire » : dis ce qui ne va pas, Serge la reformule et te la repropose. « Jeter » : elle ne le sera jamais. Sans réponse, elle attend et personne ne la reçoit.'}
+      raison: {source: fixed, value: &raison_lecon 'Serge propose cette leçon, tirée des notes prises pendant un épisode de son travail. « Garder » : elle est donnée aux invocations listées ; si l''une en a déjà autant que le plafond, sa plus ancienne part. « Réécrire » : dis ce qui ne va pas (l''énoncé, ou à qui elle va), Serge la reformule et te la repropose. « Jeter » : elle ne sera jamais donnée. Sans réponse, elle attend et personne ne la reçoit.'}
       title: {source: fixed, value: Une leçon attend ton avis}
 
   - id: suite_lecon
@@ -9925,144 +9970,188 @@ invocations:
         values:
           status: {source: fixed, value: deprecated}
 
-  - id: tirer_lecon_d_une_reprise
-    title: Tirer la leçon d'une correction
+  # La fin d'un épisode (décision Q140) : une vidéo validée, un POC en
+  # ligne, un business arrêté, ou chaque jour pour le travail de tous les
+  # jours. S'il a des notes encore ouvertes, Serge en tire les leçons, puis
+  # les clôt.
+  - id: episode_termine
+    title: Un épisode se termine
     role: >-
-      Un humain vient de corriger Serge sur un plan, un essai ou une vidéo
-      (« À corriger », « Revoir le plan ») : propose toujours au moins une
-      leçon, rattachée à l'étape ou à l'invocation qu'elle concerne. Chacune
-      ouvre un ticket « Leçon » : un humain la garde, la fait réécrire ou la
-      jette (décisions Q121, Q139).
+      La fin d'un épisode : compte ses notes encore ouvertes, pour ce
+      business ; s'il y en a, Serge en tire les leçons (décision Q140).
+      Sans LLM.
+    type: capability
+    capability: read_episode
+    queue: works
+    priority: 10
+    params:
+      episode_id: {source: task, value: episode_id}
+      venture_id: {source: task, value: venture_id}
+
+  - id: tirer_les_lecons
+    title: Tirer les leçons d'un épisode
+    role: >-
+      À la fin d'un épisode, relit toutes ses notes avec du recul et propose
+      quelques leçons générales, chacune aux invocations qu'elle concerne.
+      Chaque leçon ouvre un ticket « Leçon » : un humain la garde, la fait
+      réécrire ou la jette (décision Q140).
     type: llm
     model_tier: smart
     queue: works
     priority: 10
-    max_tool_turns: 0
+    gets_serge_intro: true
+    max_tool_turns: 8
+    settings:
+      lecons_max: {value: 3, min: 0, max: 8, policy: true, description: Le nombre maximum de leçons proposées à la fin d'un épisode.}
     prompt: |
-      Un humain (Julien ou Clem) vient de corriger Serge : il a répondu à un
-      ticket par une remarque écrite (« remarque », dans les paramètres de
-      la tâche, avec le ticket et le bouton choisi). Tu en tires au moins
-      une leçon, pour que les humains n'aient pas à redire la même chose
-      sur le prochain produit ou la prochaine vidéo. Propose toujours : un
-      humain la gardera, la fera réécrire ou la jettera.
+      Un épisode du travail de Serge vient de se terminer : une vidéo
+      validée, un produit en ligne, un business arrêté, une journée de
+      travail… Pendant l'épisode, chaque invocation a noté à chaud ce qui
+      l'a fait galérer, ses erreurs, ce qui a marché. Relis ces notes avec
+      du recul, et tires-en quelques leçons qui feront mieux travailler
+      Serge la prochaine fois.
 
-      Tu reçois tout ce que les humains ont demandé sur ce business, chaque
-      demande avec sa date, la fiche du business, et les leçons que Serge
-      a déjà (gardées, ou en attente d'un humain).
+      Tu reçois l'épisode (ses invocations, leur rôle, combien de fois
+      chacune a travaillé et échoué, et toutes les notes, dans l'ordre),
+      les leçons que chaque invocation de Serge a déjà, et, pour un
+      business, sa fiche et ce que les humains ont demandé.
 
-      Une leçon :
-      - vise ce qui vaudra au-delà de ce produit : la manière de travailler
-        que la remarque corrige, pas seulement le défaut qu'elle signale ;
-      - est une règle à appliquer dès le premier jet, courte et concrète,
-        qui dit pourquoi et d'où elle vient (« Clem l'a demandé deux fois
-        sur ce business ») ;
-      - ne généralise pas trop : ce qui dépend du produit (un réglage, une
-        tolérance, une fonction précise) ne devient pas une règle pour
-        tous ;
-      - n'existe pas déjà : si une leçon de Serge dit la même chose, ne la
-        répète pas ; propose ce que la remarque ajoute.
-      Une remarque qui revient (la même demande sur deux vidéos, ou deux
-      fois sur le même produit) fait presque toujours une leçon.
+      Une bonne leçon :
+      - généralise : elle vaut au-delà de ce produit et de cette tâche.
+        Écarte ce qui est trop spécifique (une valeur, un réglage, un
+        détail d'un seul produit) ; garde la manière de travailler qui a
+        manqué ;
+      - vient de ce qui a coûté : un humain qui a dû corriger, des passages
+        répétés, des échecs, du temps perdu, une même difficulté notée par
+        plusieurs invocations ;
+      - est une règle courte, à appliquer dès le premier jet, qui dit
+        pourquoi ;
+      - n'existe pas déjà, ni chez ses destinataires, ni parmi les leçons
+        qui attendent un humain.
 
-      « pour » : à qui la leçon sera donnée.
-      - invocation:ecrire_video : l'auteur des vidéos (le texte, le ton,
-        l'angle, les plans, la légende) ;
-      - invocation:monter_video : le monteur des vidéos (l'image, les
-        animations, les captures, le son) ;
-      - etape:b2c_free_product : le produit gratuit d'une idée B2C (son
-        plan, sa critique, sa construction, sa relecture) ;
-      - etape:b2c_product : le produit payant B2C ;
-      - etape:conception_poc : le POC d'un business B2B ;
-      - etape:build_venture : le produit d'un business B2B ;
-      - global : tout Serge, seulement si elle vaut vraiment partout.
-      Une leçon qui vaut pour deux étapes s'écrit une fois pour chacune.
+      À qui elle va : une astuce technique (un outil, une commande, le
+      piège d'un logiciel) va à la seule invocation qui fait ce travail,
+      dite avec un peu de recul, pas au détail près. Une leçon plus large
+      va à toutes les invocations qu'elle concerne, dans cet épisode ou
+      ailleurs dans Serge : une même leçon peut aller à plusieurs.
 
-      Rends une à trois leçons.
+      Chaque invocation garde un nombre limité de leçons
+      (« plafond_par_invocation »). Quand un humain garde une leçon de
+      plus, chacun de ses destinataires perd sa plus ancienne (la première
+      de sa liste). Regarde donc ce que chacun a déjà : si sa plus ancienne
+      leçon compte encore, reprends-en l'essentiel dans la nouvelle. Si ta
+      leçon dit mieux ce que disait une leçon déjà là, ou en réunit
+      plusieurs, donne leurs numéros dans « replaces » : elles partiront
+      quand la nouvelle sera gardée. Les anciennes leçons sans
+      destinataire se reprennent de la même façon.
+
+      Propose chaque leçon avec « Proposer une leçon » : la leçon, ses
+      destinataires (« for », les numéros des invocations) et ce qu'elle
+      remplace (« replaces »). Au plus {lecons_max} leçons, et aucune si
+      les notes n'apprennent rien qui vaille une règle : peu de leçons,
+      justes et générales, valent mieux que beaucoup. Si la tâche porte
+      une consigne d'un humain (« consigne »), suis-la.
+
+      Rends enfin, en quelques phrases, ce que tu as proposé et pourquoi,
+      et ce que tu as écarté.
     tools:
+      - tool: l_episode
+        mode: given
+        label: L'épisode et ses notes
+        params:
+          episode_id: {source: task, value: episode_id}
+          venture_id: {source: task, value: venture_id}
+      - tool: les_lecons_de_chaque_invocation
+        mode: given
+        label: Les leçons de chaque invocation
+      - tool: fiche_business
+        mode: given
+        label: Le business
+        params:
+          venture_id: {source: task, value: venture_id}
       - tool: consignes_des_humains
         mode: given
         label: Ce que les humains ont demandé sur ce business
         max_rows: 100
         params:
           venture_id: {source: task, value: venture_id}
-      - tool: fiche_business
-        mode: given
-        label: Le business
+      - tool: proposer_une_lecon
+        mode: callable
         params:
-          venture_id: {source: task, value: venture_id}
-      - tool: lecons_de_serge
-        mode: given
-        label: Les leçons de Serge
-        max_rows: 200
+          task_id: {source: task, value: task_id}
     output:
-      - {path: lecons, type: list, max_items: 3, description: 'Les leçons, une à trois.'}
-      - {path: lecons.lecon, type: text, description: 'La leçon, en une ou deux phrases, avec pourquoi et d''où elle vient.'}
-      - path: lecons.pour
-        type: choice
-        choices: &portees_des_lecons
-          - invocation:ecrire_video
-          - invocation:monter_video
-          - etape:b2c_free_product
-          - etape:b2c_product
-          - etape:conception_poc
-          - etape:build_venture
-          - global
-        description: À qui la leçon sera donnée.
-    writes:
-      - table: lessons
-        operation: insert
-        for_each: lecons
-        values:
-          statement: {source: field, value: lecons.lecon}
-          scope: {source: field, value: lecons.pour}
-          status: {source: fixed, value: candidate}
-          created_by: {source: fixed, value: tirer_lecon_d_une_reprise}
-          venture_id: {source: task, value: venture_id}
+      - {path: bilan, type: text, description: 'Ce que tu as proposé et pourquoi, et ce que tu as écarté.'}
 
-  - id: reecrire_une_lecon
+  - id: clore_un_episode
+    title: Clore les notes d'un épisode
+    role: >-
+      Une fois les leçons tirées, marque comme relues les notes de
+      l'épisode prises avant : elles ne sont plus relues, ni montrées à
+      leur invocation (décision Q140). Sans LLM.
+    type: capability
+    capability: close_episode
+    queue: works
+    priority: 10
+    params:
+      episode_id: {source: task, value: episode_id}
+      venture_id: {source: task, value: venture_id}
+      task_id: {source: task, value: task_id}
+
+  - id: appliquer_lecon_gardee
+    title: Donner une leçon gardée
+    role: >-
+      « Garder » sur un ticket « Leçon » : ses invocations la reçoivent,
+      les leçons qu'elle remplace sont écartées, et chaque invocation ne
+      garde que ses leçons les plus récentes, au plus le plafond de la page
+      Policy (décision Q140). Sans LLM.
+    type: capability
+    capability: keep_lesson
+    queue: conversations
+    priority: 80
+    params:
+      lesson_id: {source: task, value: lesson_id}
+
+  - id: reecrire_la_lecon
     title: Réécrire une leçon
     role: >-
       « Réécrire » sur un ticket « Leçon » : reformule la leçon d'après les
-      précisions d'un humain. La nouvelle leçon ouvre son propre ticket ;
-      l'ancienne est écartée (décision Q139).
+      précisions d'un humain, et la repropose à ceux qu'elle concerne. La
+      nouvelle leçon ouvre son propre ticket ; l'ancienne est écartée
+      (décisions Q139 et Q140).
     type: llm
     model_tier: smart
     queue: works
     priority: 10
-    max_tool_turns: 0
+    max_tool_turns: 4
     prompt: |
       Un humain a lu une leçon que Serge proposait, et te demande de la
       réécrire : ses précisions sont dans les paramètres de la tâche
       (« precisions »). Suis-les à la lettre : ce qu'il faut changer,
-      préciser, élargir ou restreindre.
+      préciser, élargir ou restreindre, ou à qui elle doit aller.
 
-      Tu reçois la leçon telle qu'elle était, à qui elle allait (« pour »)
-      et qui l'avait proposée.
+      Tu reçois la leçon telle qu'elle était, à qui elle allait, ce qu'elle
+      remplaçait, et les leçons que chaque invocation de Serge a déjà.
 
-      Rends la nouvelle leçon : une règle courte et concrète, à appliquer
-      dès le premier jet, avec pourquoi et d'où elle vient. Recopie « pour »
-      tel quel, sauf si les précisions demandent de le changer :
-      « invocation:<id> » (une invocation), « etape:<id> » (une étape) ou
-      « global » (tout Serge).
+      Propose la nouvelle leçon avec « Proposer une leçon » : une règle
+      courte et générale, à appliquer dès le premier jet, avec pourquoi.
+      Garde ses destinataires (« for ») et ce qu'elle remplaçait
+      (« replaces »), sauf si les précisions demandent autre chose. Rends
+      enfin, en une phrase, ce que tu as changé.
     tools:
-      - tool: la_lecon
+      - tool: la_lecon_et_ses_destinataires
         mode: given
         label: La leçon à réécrire
-        max_rows: 1
         params:
           lesson_id: {source: task, value: lesson_id}
+      - tool: les_lecons_de_chaque_invocation
+        mode: given
+        label: Les leçons de chaque invocation
+      - tool: proposer_une_lecon
+        mode: callable
+        params:
+          task_id: {source: task, value: task_id}
     output:
-      - {path: lecon, type: text, description: 'La nouvelle leçon, en une ou deux phrases, avec pourquoi et d''où elle vient.'}
-      - {path: pour, type: text, description: 'À qui elle sera donnée : invocation:<id>, etape:<id> ou global.'}
-    writes:
-      - table: lessons
-        operation: insert
-        values:
-          statement: {source: field, value: lecon}
-          scope: {source: field, value: pour}
-          status: {source: fixed, value: candidate}
-          created_by: {source: fixed, value: reecrire_une_lecon}
-          venture_id: {source: task, value: venture_id}
+      - {path: changement, type: text, description: 'En une phrase, ce que tu as changé.'}
 
   - id: prevenir_prospection
     title: Prévenir d'une étape de la prospection
@@ -11529,9 +11618,6 @@ invocations:
         max_rows: 50
         params:
           venture_id: {source: task, value: venture_id}
-      - tool: lecons_de_l_auteur_des_videos
-        mode: given
-        label: Les leçons de l'auteur des vidéos
       - tool: fiche_business
         mode: given
         label: Le business
@@ -17759,14 +17845,157 @@ links:
       passage: {source: fixed, value: '1'}
       reprise: {source: fixed, value: '1'}
 
-  - id: lecon_a_reecrire
+  - id: lecon_gardee_donnee
+    title: « Garder » donne la leçon à ses invocations
+    from: suite_lecon
+    to: appliquer_lecon_gardee
+    condition: {field: acte, op: '=', value: garder}
+    params:
+      lesson_id: {source: task, value: lesson_id}
+  - id: lecon_a_reformuler
     title: « Réécrire » une leçon
     from: suite_lecon
-    to: reecrire_une_lecon
+    to: reecrire_la_lecon
     condition: {field: acte, op: '=', value: reecrire_lecon}
     params:
       lesson_id: {source: task, value: lesson_id}
       precisions: {source: task, value: texte}
+      venture_id: {source: task, value: venture_id}
+
+  # La fin d'un épisode (décision Q140) : s'il a des notes encore
+  # ouvertes, Serge en tire les leçons, puis les clôt.
+  - id: fin_d_un_cycle_d_ecoute
+    title: La fin d'un cycle d'écoute
+    from: choisir_business
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: pre_prospection}
+  - id: fin_d_un_poc
+    title: Le POC est en ligne
+    from: poc_pret
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: conception_poc}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_d_un_test_leger
+    title: Le test léger est conclu
+    from: conclure_test
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: prospection_light}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_du_choix_du_principal
+    title: Le business principal est choisi
+    from: appliquer_choix_principal
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: choix_venture}
+  - id: fin_d_un_produit
+    title: Le produit est en vente
+    from: produit_pret
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: build_venture}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_d_une_version
+    title: La nouvelle version est en ligne
+    from: version_en_ligne
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: build_venture}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_d_un_cycle_b2c
+    title: La fin d'un cycle de recherche B2C
+    from: b2c_choisir_idees
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: b2c_research}
+  - id: fin_d_un_petit_produit_b2c
+    title: Le petit produit B2C est en ligne
+    from: b2c_poc_pret
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: b2c_free_product}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_d_un_test_par_les_videos
+    title: Le bilan du test par les vidéos est tranché
+    from: b2c_suite_bilan
+    to: episode_termine
+    lane: real
+    condition: {field: acte, op: '!=', value: prolonger}
+    params:
+      episode_id: {source: fixed, value: b2c_video_test}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_du_choix_de_l_idee_b2c
+    title: L'idée B2C principale est choisie
+    from: b2c_appliquer_choix
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: b2c_choice}
+  - id: fin_d_un_produit_b2c
+    title: Le produit B2C est en vente
+    from: b2c_produit_pret
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: b2c_product}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_d_une_version_b2c
+    title: La nouvelle version B2C est en ligne
+    from: b2c_version_en_ligne
+    to: episode_termine
+    lane: real
+    params:
+      episode_id: {source: fixed, value: b2c_product}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_d_une_video_validee
+    title: Une vidéo est validée
+    from: suite_avis_video
+    to: episode_termine
+    lane: real
+    condition: {field: acte, op: '=', value: valider}
+    params:
+      episode_id: {source: fixed, value: une_video}
+      venture_id: {source: task, value: venture_id}
+  - id: fin_d_une_video_publiee
+    title: Une vidéo est publiée
+    from: suite_avis_video
+    to: episode_termine
+    lane: real
+    condition: {field: acte, op: '=', value: publiee}
+    params:
+      episode_id: {source: fixed, value: une_video}
+      venture_id: {source: task, value: venture_id}
+  - id: business_arrete_vers_lecons
+    title: Les notes d'un business arrêté sont relues
+    from: noter_un_business_arrete
+    to: episode_termine
+    lane: real
+    params:
+      venture_id: {source: task, value: venture_id}
+  - id: notes_a_relire
+    title: Un épisode a des notes à relire
+    from: episode_termine
+    to: tirer_les_lecons
+    condition: {field: nombre_de_notes, op: '!=', value: '0'}
+    params:
+      episode_id: {source: task, value: episode_id}
+      venture_id: {source: task, value: venture_id}
+  - id: lecons_tirees_vers_cloture
+    title: Les notes relues sont closes
+    from: tirer_les_lecons
+    to: clore_un_episode
+    params:
+      episode_id: {source: task, value: episode_id}
       venture_id: {source: task, value: venture_id}
 
   # --- Le B2C, étape 1 : le cycle de recherche d'idées (décision Q131) ---
@@ -19039,9 +19268,9 @@ triggers:
       acte: {source: row, value: acte}
       texte: {source: row, value: text}
       choice_id: {source: row, value: ref_id}
-  - id: lecon_d_un_business_arrete
-    title: Un business arrêté donne une leçon
-    invocation: tirer_lecon
+  - id: business_arrete_a_noter
+    title: Un business arrêté est noté, puis relu
+    invocation: noter_un_business_arrete
     event: row_written
     table: ventures
     filter_column: lifecycle
@@ -19049,6 +19278,14 @@ triggers:
     lane: real
     params:
       venture_id: {source: row, value: id}
+  # Le travail de tous les jours est relu chaque jour (décision Q140).
+  - id: lecons_du_quotidien
+    title: Tirer chaque jour les leçons du travail de tous les jours
+    invocation: episode_termine
+    event: every
+    every_minutes: 1440
+    params:
+      episode_id: {source: fixed, value: au_quotidien}
   - id: lecon_proposee_a_valider
     title: Une leçon proposée demande l'avis d'un humain
     invocation: demander_validation_lecon
@@ -19070,29 +19307,6 @@ triggers:
       lesson_id: {source: row, value: ref_id}
       texte: &texte_de_la_reponse_lecon {source: row, value: text}
       venture_id: &business_de_la_reponse_lecon {source: row, value: venture_id}
-  # Chaque correction d'un humain propose une leçon (décision Q139).
-  - id: lecon_d_une_correction
-    title: « À corriger » propose une leçon
-    invocation: tirer_lecon_d_une_reprise
-    event: row_written
-    table: ticket_answers
-    filter_column: acte
-    filter_value: a_corriger
-    lane: real
-    params: &params_lecon_d_une_reprise
-      ticket: {source: row, value: ticket_type}
-      bouton: {source: row, value: acte}
-      remarque: {source: row, value: text}
-      venture_id: {source: row, value: venture_id}
-  - id: lecon_d_un_plan_a_revoir
-    title: « Revoir le plan » propose une leçon
-    invocation: tirer_lecon_d_une_reprise
-    event: row_written
-    table: ticket_answers
-    filter_column: acte
-    filter_value: revoir_plan
-    lane: real
-    params: *params_lecon_d_une_reprise
   - id: oubli_des_vieux_tests
     title: Oublier les vieux tests, chaque jour
     invocation: oublier_vieux_tests
@@ -22632,13 +22846,16 @@ changes:
         from: >-
           Un business vient d'être arrêté : écrit une ou deux leçons, au statut
           « proposée », que Julien garde ou jette sur la page Mémoire (Q46).
-        to: *role_tirer_lecon
+        to: >-
+          Un business vient d'être arrêté : écrit une ou deux leçons, au statut
+          « proposée ». Chacune ouvre un ticket « Leçon » : un humain la garde
+          ou la jette, et d'ici là aucune invocation ne la reçoit (Q46, Q121).
   - id: q121_tirer_lecon_business
     why: Le ticket « Leçon » montre le business d'où vient la leçon (Q121).
     invocation: tirer_lecon
     write: 0
     add_write_values:
-      venture_id: *business_de_la_lecon
+      venture_id: {source: task, value: venture_id}
   # Le paiement test (revue du 28 novembre 2026) : la carte de Serge ne se
   # tape que sur les pages de paiement de Stripe.
   - id: durcissement_paiement_test_carte_chez_stripe
@@ -25040,7 +25257,7 @@ changes:
     set:
       value:
         from: 'Serge propose cette leçon. « Garder » : elle sera donnée aux invocations. « Jeter » : elle ne le sera jamais. Sans réponse, elle attend et personne ne la reçoit.'
-        to: *raison_lecon
+        to: &raison_lecon_q139 'Serge propose cette leçon. « Garder » : elle sera donnée aux invocations. « Réécrire » : dis ce qui ne va pas, Serge la reformule et te la repropose. « Jeter » : elle ne le sera jamais. Sans réponse, elle attend et personne ne la reçoit.'
   - id: q139_suite_lecon_role
     why: "« Réécrire » une leçon (Q139)."
     table: invocations
@@ -25401,6 +25618,54 @@ changes:
             new: |-
               pas de refaire ce qui marche. Une remarque sur le texte dit commence
               par « texte · » : l'auteur réécrit la fiche avant le montage suivant.
+  # Les notes et les épisodes (décision Q140).
+  - id: q140_lecons_entete
+    why: "Les leçons viennent des notes d'un épisode, relues avec du recul (Q140)."
+    table: serge_texts
+    where: {id: lecons_entete}
+    set:
+      help:
+        from: >-
+          En tête des leçons qu'une invocation reçoit d'office, celles qu'un
+          humain a gardées (décision Q139).
+        to: *aide_lecons_entete
+      body:
+        from: >-
+          Ces leçons, Serge les a apprises, souvent d'une correction d'un
+          humain, et un humain les a gardées. Applique-les dès le premier jet :
+          elles passent avant tes habitudes. Une consigne d'un humain sur cette
+          tâche passe avant elles.
+        to: *corps_lecons_entete
+  - id: q140_lecons_a_noter
+    why: "Une invocation prend des notes ; les leçons en sont tirées à la fin de l'épisode (Q140)."
+    table: serge_texts
+    where: {id: lecons_a_noter}
+    set:
+      title: {from: Noter ce qu'on apprend, to: Prendre des notes}
+      help:
+        from: >-
+          À la fin des leçons de chaque invocation qui peut appeler des outils,
+          même sans leçon : l'invitation à noter ce qu'elle apprend (décision
+          Q139).
+        to: *aide_lecons_a_noter
+      body:
+        from: >-
+          Presque à chaque tâche, demande-toi ce que tu as appris qui servira la
+          prochaine fois : une erreur que tu as faite et corrigée, une demande
+          d'un humain qui vaut au-delà de cette tâche, une façon de faire qui a
+          marché. Si c'est utile, note-le avec « Noter une leçon » : une règle
+          courte et concrète, avec pourquoi. Un humain la gardera, la fera
+          réécrire ou la jettera. Ne note pas ce qui ne vaut que pour ce
+          produit ou cette tâche.
+        to: *corps_lecons_a_noter
+  - id: q140_raison_lecon
+    why: "Le ticket « Leçon » dit à qui va la leçon et ce qui partirait (Q140)."
+    table: invocation_tool_params
+    where: {invocation_id: demander_validation_lecon, invocation_tool_id: 0, param_name: raison}
+    set:
+      value:
+        from: *raison_lecon_q139
+        to: *raison_lecon
 deleted:
   invocations:
     # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part
@@ -25433,9 +25698,16 @@ deleted:
     # Le bouton temporaire « Effacer les idées (test) » de la page Écoute :
     # l'essai total essaie l'étape 1 sans toucher aux vrais business.
     - effacer_idees
+    # Les leçons tirées à chaud, remplacées par les notes et « Tirer les
+    # leçons d'un épisode » (décision Q140).
+    - tirer_lecon
+    - tirer_lecon_d_une_reprise
+    - reecrire_une_lecon
   # Le début d'un appel dépend de son sens : deux textes le remplacent.
   serge_texts: [voice_opening]
   links:
+    # Remplacé par « Réécrire » une leçon, avec ses destinataires (Q140).
+    - lecon_a_reecrire
     # Remplacés par un aiguillage : la nouvelle version d'un produit déjà
     # en vente ne repasse pas par l'essai d'un humain quand c'est une
     # correction, ni par l'achat du domaine (Q119).
@@ -25457,6 +25729,11 @@ deleted:
     - bout_en_bout_produit_vers_conception
     - lancement_vers_conception_produit
   triggers:
+    # Une leçon ne s'écrit plus à chaud, après une correction ou l'arrêt
+    # d'un business : une note, relue à la fin de l'épisode (Q140).
+    - lecon_d_un_business_arrete
+    - lecon_d_une_correction
+    - lecon_d_un_plan_a_revoir
     - bouton_preparer_atelier_video
     - demo_lancer_cycle
     - bouton_lancer_essai
@@ -25482,6 +25759,11 @@ deleted:
     - {invocation: concevoir_poc, name: prospects_min}
     - {invocation: concevoir_poc, name: prospects_max}
   tools:
+    # Les leçons notées ou lues à chaud (Q140).
+    - noter_lecon
+    - la_lecon
+    - lecons_de_serge
+    - lecons_de_l_auteur_des_videos
     - idees
     - known_business_candidates
     - eligible_poc_candidates

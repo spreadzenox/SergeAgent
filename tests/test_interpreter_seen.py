@@ -164,7 +164,7 @@ class CeQueVoitUneInvocationTests(unittest.TestCase):
         ):
             self.assertIn(texte, system)
 
-    def test_ses_lecons_les_plus_fiables_d_abord(self) -> None:
+    def test_ses_anciennes_lecons_les_plus_fiables_d_abord(self) -> None:
         def gardee(enonce: str, **champs: Any) -> None:
             # Seule une leçon gardée par un humain est donnée (Q121).
             ident = add_lesson(self.conn, enonce, **champs)
@@ -180,7 +180,7 @@ class CeQueVoitUneInvocationTests(unittest.TestCase):
         modele = Modele()
         self._lancer(modele)
         user = modele.recu['A']['user']
-        lecons = user.split('## Tes leçons (les plus fiables d’abord)\n')[1]
+        lecons = user.split('## Tes leçons\n')[1]
         # La consigne de les appliquer, puis les leçons (Q139).
         self.assertEqual(
             lecons.splitlines()[0], serge_text(self.conn, 'lecons_entete')
@@ -188,9 +188,9 @@ class CeQueVoitUneInvocationTests(unittest.TestCase):
         self.assertEqual(
             lecons.splitlines()[1:4],
             [
-                '- Pour moi (pour toi, fiabilité 0.3)',
-                '- Pour l’étape (pour ton étape, fiabilité 0.4)',
-                '- Pour tout Serge (pour tout Serge, fiabilité 0.9)',
+                '- Pour moi (pour toi)',
+                '- Pour l’étape (pour ton étape)',
+                '- Pour tout Serge (pour tout Serge)',
             ],
         )
         self.assertNotIn('Pour une autre', user)

@@ -176,7 +176,7 @@ class ProjObjetTests(unittest.TestCase):
                 'demande_capacite',
                 'lire_historique',
                 'lire_tables_vues',
-                'noter_lecon',
+                'prendre_une_note',
             ],
         )
         self.assertEqual(

@@ -39,13 +39,13 @@ Exemple : « le 12 septembre, la fiche *X* a été écartée parce qu'elle
 ressemblait à la fiche *Y* » est une ligne du journal.
 
 **La connaissance répond à la question « qu'a-t-on appris ? ».** Ce sont
-les leçons, les procédures qui marchent, les pièges à éviter et des
-résumés. Elles sont proposées par la consolidation (l'étape 7 de la
-chaîne), qui relit le journal, et par « Tirer la leçon d'un business
-arrêté » (lot 12), et un humain garde ou jette chaque leçon : tant qu'il
-n'a pas répondu, aucune invocation ne la reçoit (décision Q121).
-Exemple : « les artisans répondent surtout entre 7 h et 8 h » est une
-leçon.
+les notes, les leçons, les procédures qui marchent, les pièges à éviter
+et des résumés. Pendant son travail, une invocation note à chaud ce qui
+l'a fait galérer ou ce qui a marché ; à la fin de chaque épisode, Serge
+relit toutes les notes et en tire quelques leçons, avec du recul
+(décision Q140). Un humain garde ou jette chaque leçon : tant qu'il n'a
+pas répondu, aucune invocation ne la reçoit (décision Q121). Exemple :
+« les artisans répondent surtout entre 7 h et 8 h » est une leçon.
 
 La recherche dans la mémoire n'est pas une quatrième famille. C'est un
 outil, que les invocations peuvent appeler pour chercher un mot dans les
@@ -69,14 +69,17 @@ affiché sur sa fiche dans Mission Control :
    (`table_views`, `table_view_columns`), quelles colonnes forment sa
    version courte. Sur la fiche de l'invocation, un bouton retire une de
    ces tables ou en ajoute une autre (`invocation_compare_tables`).
-3. **Ses leçons**, les plus fiables d'abord : seulement celles qu'un
-   humain a gardées, avec la consigne de les appliquer dès le premier
-   jet ; une consigne d'un humain sur la tâche passe avant elles. Une
-   invocation qui peut appeler des outils est aussi invitée à se
-   demander, presque à chaque tâche, ce qu'elle a appris qui servira la
-   prochaine fois, et à le noter (décision Q139). Les deux textes sont en
-   base (`serge_texts` : `lecons_entete`, `lecons_a_noter`).
-4. **Le bloc « Qui est Serge »**, si la case est cochée sur sa fiche.
+3. **Ses leçons** : seulement celles qu'un humain a gardées, avec la
+   consigne de les appliquer dès le premier jet ; une consigne d'un
+   humain sur la tâche passe avant elles. D'abord celles qu'elle a
+   reçues, les plus récentes d'abord, au plus le plafond de la page
+   Policy (5 au départ) ; puis les anciennes leçons sans destinataire,
+   les plus fiables d'abord.
+4. **Ses notes de l'épisode en cours**, sur ce business, que Serge n'a
+   pas encore relues, et l'invitation à en prendre (décision Q140), si
+   elle peut appeler des outils. Les trois textes sont en base
+   (`serge_texts` : `lecons_entete`, `notes_entete`, `lecons_a_noter`).
+5. **Le bloc « Qui est Serge »**, si la case est cochée sur sa fiche.
 
 Chaque information donnée d'office a un nombre maximum de lignes (le
 maximum de l'invocation, 50 par défaut ; une lecture d'office peut avoir
@@ -88,7 +91,7 @@ Pendant son exécution, elle peut appeler ses outils dans la limite réglée
 sur l'invocation (douze allers-retours par défaut). Quatre outils sont
 donnés à toutes les invocations, quand ils leur servent : « Lire les
 tables que je vois », « Lire l'historique », « Demander une nouvelle
-capacité » et « Noter une leçon ». Le détail est ci-dessous.
+capacité » et « Prendre une note ». Le détail est ci-dessous.
 
 Il y a aussi un défaut connu : l'outil de recherche dans la mémoire
 cherche dans un index que rien ne remplit en production. Il ne renvoie
@@ -195,13 +198,17 @@ fiche produit. C'est ce qui lui permet de répondre juste à une question
 sur le produit sans rien inventer. L'agent vocal reçoit les mêmes
 informations quand il reconnaît le numéro de celui qui appelle.
 
-**Chaque invocation reçoit ses propres leçons.** Une leçon est rattachée
-à l'invocation qu'elle concerne, sinon à une étape de la chaîne, sinon à
-tout Serge. Une invocation reçoit d'office les leçons qui la concernent
-directement, les plus fiables en premier. Elle ne reçoit que les leçons
-gardées par un humain (statut `active`) : une leçon proposée
+**Chaque invocation reçoit ses propres leçons.** Une leçon va aux
+invocations qu'elle concerne (`lesson_recipients`) : une astuce technique
+au seul monteur, une leçon plus large à toutes celles qu'elle touche
+(décision Q140). Une invocation en garde au plus le plafond de la page
+Policy (`lecons.par_invocation`, 5 au départ) : quand un humain lui en
+garde une de plus, sa plus ancienne s'en va. Elle ne reçoit que les
+leçons gardées par un humain (statut `active`) : une leçon proposée
 (`candidate`), dépassée (`deprecated`) ou expirée ne lui est jamais
-donnée.
+donnée. Les anciennes leçons, d'avant Q140, sont rattachées à une
+invocation, à une étape ou à tout Serge (`scope`) ; elles restent
+données jusqu'à ce qu'une leçon qui les reprend soit gardée.
 
 **Les invocations qui réfléchissent reçoivent un court texte qui leur
 explique où elles sont.** Les invocations qui utilisent un modèle moyen
@@ -228,49 +235,68 @@ l'activer ou non.
 
 ## Tirer des leçons
 
-Une leçon est d'abord proposée (statut `candidate`). Chaque leçon
-proposée ouvre un ticket « Leçon », sur Discord et dans Mission Control,
-qui montre la leçon, à qui elle ira, qui la propose et le business d'où
-elle vient, avec trois boutons :
+**Des notes, prises à chaud.** Pendant son travail, toute invocation qui
+peut appeler des outils note avec « Prendre une note » ce qui servira la
+prochaine fois : ce qui l'a fait galérer, une erreur corrigée, une astuce
+qui a marché, une demande d'un humain qui vaut au-delà de la tâche.
+Personne ne valide une note (table `notes`). Elle appartient à un
+épisode et à un business ; l'invocation relit ses notes encore ouvertes
+aux passages suivants. Pendant un essai, rien n'est noté.
 
-- « Garder » : elle passe à `active`, et les invocations qu'elle concerne
-  la reçoivent ;
+**Des épisodes.** Un épisode est une grande étape du travail (tables
+`episodes` et `episode_members`, réglées dans `pipeline.yaml`) : chaque
+étape de la chaîne, close par sa validation (le POC en ligne après
+l'essai d'un humain, le produit en vente, le bilan d'un test tranché) ou,
+sans validation, par sa dernière invocation (les business choisis à la
+fin d'un cycle) ; une vidéo, de son écriture à sa validation. Une
+invocation est dans l'épisode qui la nomme, sinon dans celui de son
+étape, sinon dans « Le travail de tous les jours » (les conversations,
+les comptes, la vie des produits en vente), relu chaque jour. L'arrêt
+d'un business clôt aussi toutes ses notes : « Noter ce qu'apprend un
+business arrêté » note d'abord ce qu'il apprend, puis ses notes sont
+relues.
+
+**À la fin d'un épisode**, « Un épisode se termine » compte ses notes
+encore ouvertes, pour ce business ; sans note, aucun modèle n'est
+appelé. Sinon, « Tirer les leçons d'un épisode » relit toutes les notes,
+avec le rôle de chaque invocation, combien de fois elle a travaillé et
+échoué, ce que les humains ont demandé, et les leçons que chaque
+invocation de Serge a déjà. Il propose au plus trois leçons (réglage
+`lecons_max`), et aucune si les notes n'apprennent rien qui vaille une
+règle. Sa consigne : généraliser, écarter ce qui est trop spécifique, une
+astuce technique au seul intéressé, une leçon large à tous ceux qu'elle
+concerne ; et, puisque chaque invocation perd sa plus ancienne leçon
+quand le plafond est atteint, reprendre dans la nouvelle l'essentiel de
+celle qui partirait, ou dire ce qu'elle remplace (`lessons.replaces`).
+Les notes relues sont ensuite closes (`concluded_by`) ; une note prise
+pendant la relecture reste ouverte pour la fois suivante.
+
+**Le ticket « Leçon ».** Chaque leçon proposée (statut `candidate`)
+ouvre un ticket, sur Discord et dans Mission Control, qui montre la
+leçon, chacune de ses invocations avec le nombre de leçons qu'elle a
+déjà et celle qui partirait, ce qu'elle remplace et qui la propose, avec
+trois boutons :
+
+- « Garder » : elle passe à `active` ; ses invocations la reçoivent, ce
+  qu'elle remplace est écarté, chaque invocation ne garde que ses leçons
+  les plus récentes, et une leçon que plus personne ne reçoit est
+  écartée (« Donner une leçon gardée ») ;
 - « Réécrire », avec un texte qui dit ce qui ne va pas : elle passe à
-  `deprecated`, et « Réécrire une leçon » en écrit une nouvelle d'après
-  ces précisions, qui revient dans son propre ticket ;
+  `deprecated`, et « Réécrire une leçon » en propose une nouvelle d'après
+  ces précisions, à ses destinataires, qui revient dans son propre
+  ticket ;
 - « Jeter » : elle passe à `deprecated`.
 
 Ce ticket n'expire jamais et n'arrête rien : le travail continue sans
 attendre. Sans réponse, la leçon reste en attente et n'est donnée à
-personne (décisions Q121 et Q139). Aucune invocation ne peut écrire une leçon déjà
-gardée : la base n'accepte que le passage de « proposée » à « gardée » ou
-à « dépassée », fait par la réponse au ticket.
+personne (décisions Q121, Q139 et Q140).
 
-Exemple : le business « Devis artisan » est arrêté après son test. « Tirer
-la leçon d'un business arrêté » propose « Les artisans ne répondent pas
-aux e-mails le lundi ». Clem reçoit le ticket sur Discord et clique
-« Garder » : à partir de là, chaque invocation lit cette leçon dans son
-prompt.
-
-Trois chemins proposent des leçons (décision Q139) :
-
-1. **Une invocation, d'elle-même**, avec l'outil « Noter une leçon »,
-   sans qu'un humain l'ait corrigée. Elle dit à qui la leçon ira : à
-   elle seule, à son étape ou à tout Serge. La même leçon n'est pas notée
-   deux fois, et rien n'est noté pendant un essai.
-2. **Après chaque correction d'un humain** : « À corriger » ou « Revoir
-   le plan » sur un ticket, avec un texte. « Tirer une leçon d'une
-   reprise » lit la remarque, ce que les humains ont demandé sur le
-   business et les leçons déjà connues, et propose toujours au moins une
-   leçon, sans généraliser ce qui ne vaut que pour ce produit.
-3. **« Tirer la leçon d'un business arrêté »**, quand un business
-   s'arrête.
-
-Exemple : sur Piano Une Fois, Clem répond « À corriger » au test du
-produit : « Le site fait très cheap ». Serge propose pour l'étape du
-produit gratuit « Un produit gratuit est beau dès sa première version ».
-Clem clique « Réécrire » : « Vise tous les produits, pas seulement les
-gratuits ». La nouvelle leçon revient dans un ticket ; Clem la garde.
+Exemple : au premier passage d'une vidéo, le monteur note « les débuts de
+scène écrits à la main se décalent quand la voix change » ; au second
+passage, il relit sa note. Clem valide la vidéo : Serge relit les notes
+de l'épisode et propose au seul monteur « Cale chaque scène sur les temps
+de la voix, jamais à la main ». Le monteur a déjà 5 leçons ; le ticket
+dit laquelle partirait. Clem clique « Garder ».
 
 La consolidation, qui relira le journal pour en proposer d'autres, n'est
 pas encore branchée ; ses leçons passeront par le même ticket. Le détail
@@ -292,12 +318,11 @@ toujours gardée.
 
 ## Ce qui reste à faire
 
-- [ ] **Rattacher les leçons à une invocation ou à une étape.** Une leçon
-  rattachée à une invocation (portée `invocation:<id>`) ou à une étape
-  (`etape:<id>`) est déjà donnée d'office à qui la concerne, et les
-  leçons notées par une invocation ou tirées d'une correction le sont
-  déjà (Q139) ; il reste à ce que la consolidation (l'étape 7) propose ce
-  rattachement.
+- [ ] **Reprendre les anciennes leçons.** Les leçons d'avant Q140 n'ont
+  pas de destinataire ; un premier « Tirer les leçons d'un épisode »,
+  lancé à la main après le déploiement, les reformule pour ceux qu'elles
+  concernent. Elles restent données jusqu'à ce que leur reprise soit
+  gardée.
 - [ ] **Remplir l'index de recherche dans la mémoire.** Chaque nouvelle
   leçon, chaque nouvel événement et chaque nouveau ticket doit y être
   ajouté au moment où il est écrit, pour que la recherche renvoie enfin
