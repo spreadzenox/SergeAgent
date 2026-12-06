@@ -11,11 +11,15 @@ montre un besoin nouveau, une est du bruit. « Formuler des idées B2C A »
 lit la page en entier et écrit une idée, avec sa fiche (pour qui, les
 prix, ce que montre la vidéo, l'usage qui compte) ; « B » n'en écrit
 pas. « Choisir les idées B2C » prend l'idée de A et ferme le cycle ;
-l'idée choisie part en conception (l'étape 2, qui n'est pas jouée ici).
+l'idée choisie attend la validation de Clem dans un ticket (Q141), puis
+part en conception (l'étape 2, qui n'est pas jouée ici). L'idée candidate
+d'un autre cycle n'est jamais proposée au choix.
 
 Ce qui est vérifié en plus : le B2B n'est ni lu ni touché (ses pages, son
 cycle, son business en test), les places B2C se comptent à part, et
-arrêter une idée B2C ne réveille aucun déclencheur du B2B. Dans Mission
+arrêter une idée B2C ne réveille aucun déclencheur du B2B. Le ticket de
+validation : « Valider », « Choisir un autre » (une autre idée du cycle,
+ou un nom introuvable) et « Arrêter le business ». Dans Mission
 Control : la fiche d'une idée B2C, et la page Écoute, où Clem suggère son
 idée dans le champ de « Lancer un cycle B2C » (dans un vrai navigateur).
 """
@@ -42,6 +46,9 @@ from serge.interpreter.triggers import (  # noqa: E402
     trigger_refusal,
 )
 from serge.llm.client import ChatResult, ToolCall  # noqa: E402
+from serge.mc.actions import ACTES_TICKET  # noqa: E402
+from serge.tickets.lifecycle import decide  # noqa: E402
+from serge.tickets.reponses import noter_reponse  # noqa: E402
 from tests.mc_server_case import McBrowserCase  # noqa: E402
 
 NOW = '2026-11-30T10:00:00+00:00'
@@ -84,6 +91,7 @@ class FauxModele:
                 ('trier', 'Tu tries des pages web gardées par Serge pour'),
                 ('formuler', 'Tu formules des idées de produits'),
                 ('choisir', 'Tu choisis les idées B2C'),
+                ('autre', "qu'il veut tester à la place de celle"),
             )
             if marque in system
         )
@@ -161,6 +169,12 @@ class FauxModele:
             {'choix': [{'business': nouvelle['id'], 'raison': 'se filme'}]}
         )
 
+    def autre(self, user: str, _outils: list) -> ChatResult:
+        texte = _bloc(user, 'Paramètres de la tâche')['texte']
+        candidates = _bloc(user, 'Les idées B2C candidates de ce cycle')
+        trouvee = [c['id'] for c in candidates if texte in c['name']]
+        return _reponse({'idee': trouvee[0] if trouvee else ''})
+
 
 def _recherche(query: str, limit: int, _web: object, **_cle: object) -> dict:
     return {
@@ -195,6 +209,10 @@ class CycleB2CTests(unittest.TestCase):
             # Les horloges (oublier les vieilles pages…) sont éteintes : on
             # ne regarde que ce que lancent le cycle et les boutons.
             "UPDATE triggers SET enabled=0 WHERE event IN ('every', 'at');"
+            # L'étape 2 n'est pas jouée ici : sa conception attend dans une
+            # file que le test ne vide pas.
+            "UPDATE invocations SET queue_id='voice'"
+            " WHERE id='b2c_concevoir_poc';"
             "UPDATE invocation_settings SET value='1'"
             " WHERE invocation_id='b2c_explorer_web'"
             " AND name='recherches_max';"
@@ -213,19 +231,55 @@ class CycleB2CTests(unittest.TestCase):
         self.modele = FauxModele()
 
     def _vider(self) -> None:
-        """Joue l'étape 1. L'étape 2 (concevoir le petit produit) n'est pas
-        jouée ici : sa tâche attend."""
-        for _ in range(15):
-            if self.conn.execute(
-                "SELECT 1 FROM tasks WHERE status='ready'"
-                " AND invocation_id='b2c_concevoir_poc'"
-            ).fetchone():
+        """Joue l'étape 1 et ses tickets. L'étape 2 (concevoir le petit
+        produit) n'est pas jouée ici : sa tâche attend."""
+        for _ in range(60):
+            fait = [
+                process_one(self.conn, file, now=NOW, caller=self.modele)
+                for file in ('works', 'conversations')
+            ]
+            if not any(fait):
                 break
-            process_one(self.conn, 'works', now=NOW, caller=self.modele)
         echecs = self.conn.execute(
             "SELECT invocation_id, last_error FROM tasks WHERE status='failed'"
         ).fetchall()
         self.assertEqual(echecs, [])
+
+    def _ticket(self) -> tuple[str, dict[str, str]]:
+        """Le dernier ticket « Idée B2C à valider », et son contenu."""
+        row = self.conn.execute(
+            "SELECT id, payload_json FROM tickets WHERE type='B2C_IDEE'"
+            ' ORDER BY rowid DESC'
+        ).fetchone()
+        self.assertIsNotNone(row)
+        return str(row[0]), json.loads(row[1])
+
+    def _concevoir(self) -> list[tuple]:
+        """Les paramètres de la conception qui attend, s'il y en a une."""
+        return self.conn.execute(
+            'SELECT p.name, p.value FROM tasks t JOIN task_params p'
+            " ON p.task_id=t.id WHERE t.invocation_id='b2c_concevoir_poc'"
+            " AND t.status='ready' ORDER BY 1"
+        ).fetchall()
+
+    def _repondre(self, acte: str, texte: str = '') -> str:
+        """Clem répond au ticket de validation, comme dans Mission
+        Control ; rend le ticket."""
+        ticket = self._ticket()[0]
+        decide(
+            self.conn, ticket, ACTES_TICKET[acte], actor='owner', note=texte
+        )
+        noter_reponse(self.conn, ticket, acte, texte, 'owner')
+        self.conn.commit()
+        self._vider()
+        return ticket
+
+    def _lifecycles(self) -> dict[str, str]:
+        return dict(
+            self.conn.execute(
+                "SELECT name, lifecycle FROM ventures WHERE pipeline_id='b2c'"
+            ).fetchall()
+        )
 
     def _cycle(self) -> None:
         self.assertIsNotNone(
@@ -292,15 +346,32 @@ class CycleB2CTests(unittest.TestCase):
             ).fetchone(),
             ('CLOSED', 'relire un bail', 1),
         )
-        # L'idée choisie part en conception (étape 2), au tour 1 ; la
-        # candidate qui n'est pas choisie, non.
+        # L'idée choisie attend la validation de Clem dans un ticket : rien
+        # ne part en conception avant (Q141).
+        self.assertEqual(self._concevoir(), [])
+        ticket, contenu = self._ticket()
         self.assertEqual(
             self.conn.execute(
-                'SELECT p.name, p.value FROM tasks t JOIN task_params p'
-                " ON p.task_id=t.id WHERE t.invocation_id='b2c_concevoir_poc'"
-                " AND t.status='ready' ORDER BY 1"
-            ).fetchall(),
-            [('tour', '1'), ('venture_id', idee[0])],
+                'SELECT venture_id, ref_table FROM tickets WHERE id=?',
+                (ticket,),
+            ).fetchone(),
+            (idee[0], 'b2c_ideas'),
+        )
+        self.assertIn('Mon bail en clair', contenu['Le business'])
+        self.assertIn('150 € chez un avocat', contenu["L'idée"])
+        self.assertIn(PAGE_BAIL, contenu['Les preuves'])
+        self.assertIn('relire un bail', contenu["L'idée suggérée"])
+        # La candidate d'un autre cycle n'est pas une autre idée du cycle.
+        self.assertNotIn(
+            'Lettres de réclamation', contenu['Les autres idées du cycle']
+        )
+        # Clem valide : l'idée part en conception (étape 2), au tour 1.
+        self._repondre('valider')
+        self.assertEqual(
+            self._concevoir(), [('tour', '1'), ('venture_id', idee[0])]
+        )
+        self.assertEqual(
+            self._lifecycles()['Mon bail en clair'], 'B2C_SELECTED'
         )
         # Le B2B n'est pas touché : ni pages, ni cycle, ni son business.
         for table in ('listen_docs', 'listen_cycles', 'venture_sources'):
@@ -414,10 +485,91 @@ class CycleB2CTests(unittest.TestCase):
         self.assertIn('Mon bail en clair', b['user'])
         choisir = recu['choisir'][0]
         self.assertIn('Serge a\n2 places de test B2C', choisir['system'])
+        # Le choix ne voit que les candidates de son cycle : jamais celle
+        # d'un cycle d'avant (Q141).
         candidates = _bloc(choisir['user'], 'Les idées B2C candidates')
         self.assertEqual(
-            sorted(c['name'] for c in candidates),
-            ['Lettres de réclamation', 'Mon bail en clair'],
+            [c['name'] for c in candidates], ['Mon bail en clair']
+        )
+        # A, B et le choix lisent l'idée que Clem a suggérée (Q141).
+        for invocation in (a, b, choisir):
+            cycle = _bloc(
+                invocation['user'], 'Le cycle en cours et son texte de guidage'
+            )
+            self.assertEqual(cycle[0]['guide'], 'relire un bail')
+
+    def test_clem_choisit_une_autre_idee_du_cycle(self) -> None:
+        """« Choisir un autre » : l'idée écrite, du même cycle, part en
+        conception ; celle de Serge redevient candidate."""
+        self._cycle()
+        cycle = self.conn.execute('SELECT id FROM b2c_cycles').fetchone()[0]
+        # B avait écrit une seconde idée dans le même cycle.
+        self.conn.executescript(
+            'INSERT INTO ventures(id, name, lifecycle, pipeline_id,'
+            " created_at, updated_at) VALUES('v_dossier',"
+            " 'Mon dossier de location', 'B2C_CANDIDATE', 'b2c', 't', 't');"
+            'INSERT INTO b2c_ideas(id, venture_id, cycle_id, audience,'
+            " created_at, updated_at) VALUES('b2c_i2', 'v_dossier',"
+            f" '{cycle}', 'des locataires', 't', 't');"
+        )
+        self._repondre('choisir_autre', 'dossier de location')
+        self.assertEqual(
+            self._lifecycles(),
+            {
+                'Lettres de réclamation': 'B2C_CANDIDATE',
+                'Mon bail en clair': 'B2C_CANDIDATE',
+                'Mon dossier de location': 'B2C_SELECTED',
+            },
+        )
+        self.assertEqual(
+            self._concevoir(), [('tour', '1'), ('venture_id', 'v_dossier')]
+        )
+        # Le lecteur n'a vu que les candidates de ce cycle.
+        vues = _bloc(
+            self.modele.recu['autre'][0]['user'],
+            'Les idées B2C candidates de ce cycle',
+        )
+        self.assertEqual(
+            [c['name'] for c in vues], ['Mon dossier de location']
+        )
+
+    def test_un_nom_introuvable_rouvre_le_ticket(self) -> None:
+        """Un nom qui ne correspond à aucune idée du cycle : Clem est
+        prévenu, et le ticket de validation de l'idée de Serge revient."""
+        self._cycle()
+        premier = self._repondre('choisir_autre', 'Lettres de réclamation')
+        self.assertEqual(self._concevoir(), [])
+        self.assertEqual(
+            self._lifecycles()['Mon bail en clair'], 'B2C_SELECTED'
+        )
+        self.assertNotEqual(self._ticket()[0], premier)
+        self.assertIn(
+            'Aucune idée B2C du cycle ne correspond au nom écrit',
+            [
+                str(r[0])
+                for r in self.conn.execute(
+                    "SELECT title FROM tickets WHERE type<>'B2C_IDEE'"
+                )
+            ],
+        )
+
+    def test_clem_arrete_l_idee_choisie(self) -> None:
+        """« Arrêter le business » : l'idée s'arrête et libère sa place ; un
+        cycle repart (son exploration attend ici)."""
+        self._cycle()
+        self.conn.execute(
+            "UPDATE invocations SET enabled=0 WHERE id='b2c_explorer_web'"
+        )
+        self._repondre('arreter_business')
+        self.assertEqual(
+            self._lifecycles()['Mon bail en clair'], 'B2C_STOPPED'
+        )
+        self.assertEqual(self._concevoir(), [])
+        self.assertEqual(
+            self.conn.execute(
+                "SELECT COUNT(*) FROM b2c_cycles WHERE status='OPEN'"
+            ).fetchone(),
+            (1,),
         )
 
     def test_les_places_b2c_se_comptent_a_part(self) -> None:
