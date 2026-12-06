@@ -24,6 +24,7 @@ class RegistryTests(unittest.TestCase):
             [
                 'B2C_BILAN',
                 'B2C_CHOIX',
+                'B2C_IDEE',
                 'B2C_PLAN',
                 'B2C_PLAN_PRODUIT',
                 'B2C_TEST',
