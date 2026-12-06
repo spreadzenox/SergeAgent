@@ -264,14 +264,15 @@ types:
     buttons: [passer, ne_pas_passer]
   LECON:
     role: &role_lecon >-
-      Une leçon que Serge propose, à valider par un humain (décisions Q121
-      et Q139) : notée par Serge lui-même, tirée d'une correction d'un
-      humain, ou de l'arrêt d'un business. « Garder » : elle est donnée aux
-      invocations qu'elle concerne. « Réécrire » : dis ce qui ne va pas ;
-      Serge la reformule, et la nouvelle leçon revient dans un autre
-      ticket. « Jeter » : elle n'est jamais donnée. Tant que personne n'a
-      répondu, aucune invocation ne la reçoit ; le travail continue sans
-      l'attendre.
+      Une leçon que Serge propose, à valider par un humain (décisions Q121,
+      Q139 et Q140) : tirée avec du recul des notes prises pendant un
+      épisode de son travail, et adressée aux invocations qu'elle concerne.
+      « Garder » : elles la reçoivent ; une invocation qui en a déjà autant
+      que le plafond perd sa plus ancienne. « Réécrire » : dis ce qui ne va
+      pas (l'énoncé, ou à qui elle va) ; Serge la reformule, et la nouvelle
+      leçon revient dans un autre ticket. « Jeter » : elle n'est jamais
+      donnée. Tant que personne n'a répondu, aucune invocation ne la
+      reçoit ; le travail continue sans l'attendre.
     render: {color: 10181046, emoji: "🎓"}
     urgency: normale
     expiry_hours: null
@@ -280,7 +281,7 @@ types:
       La leçon attend un humain, sans limite de temps : d'ici là, aucune
       invocation ne la reçoit.
     contenu: &contenu_lecon
-      - {label: La leçon, tool: la_lecon, params: {lesson_id: id}}
+      - {label: La leçon, tool: la_lecon_et_ses_destinataires, params: {lesson_id: id}}
       - {label: Le business d'où elle vient, tool: fiche_business, params: {venture_id: venture_id}}
     fields: [La leçon, Le business d'où elle vient, Pourquoi]
     buttons: &boutons_lecon [garder, reecrire_lecon, jeter]
@@ -603,13 +604,29 @@ changes:
           à valider par un humain (décision Q121). « Garder » : elle est donnée
           aux invocations qu'elle concerne. « Jeter » : elle ne l'est jamais.
           Tant que personne n'a répondu, aucune invocation ne la reçoit.
-        to: *role_lecon
+        to: &role_lecon_q139 >-
+          Une leçon que Serge propose, à valider par un humain (décisions Q121
+          et Q139) : notée par Serge lui-même, tirée d'une correction d'un
+          humain, ou de l'arrêt d'un business. « Garder » : elle est donnée aux
+          invocations qu'elle concerne. « Réécrire » : dis ce qui ne va pas ;
+          Serge la reformule, et la nouvelle leçon revient dans un autre
+          ticket. « Jeter » : elle n'est jamais donnée. Tant que personne n'a
+          répondu, aucune invocation ne la reçoit ; le travail continue sans
+          l'attendre.
       contenu:
         from:
           - {label: La leçon, tool: lecon_par_numero, params: {lesson_id: id}}
           - {label: Le business d'où elle vient, tool: fiche_business, params: {venture_id: venture_id}}
-        to: *contenu_lecon
+        to: &contenu_lecon_q139
+          - {label: La leçon, tool: la_lecon, params: {lesson_id: id}}
+          - {label: Le business d'où elle vient, tool: fiche_business, params: {venture_id: venture_id}}
       buttons: {from: [garder, jeter], to: *boutons_lecon}
+  - id: q140_lecon_destinataires
+    why: "Le ticket « Leçon » montre à qui va la leçon, et ce qui partirait (Q140)."
+    type: LECON
+    set:
+      role: {from: *role_lecon_q139, to: *role_lecon}
+      contenu: {from: *contenu_lecon_q139, to: *contenu_lecon}
 deleted:
   - HYPOTHESIS
   - VETO_AMONT

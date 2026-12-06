@@ -21,6 +21,7 @@ RAISONS = {
 }
 
 PORTEES = {
+    'recue': 'Reçue',
     'invocation': 'Pour elle',
     'etape': 'Pour son étape',
     'global': 'Pour tout Serge',
@@ -74,8 +75,9 @@ def cadres_vues(
     cadre_lecons: dict[str, Any] = {
         'titre': 'Ses leçons (données d’office)',
         'texte': (
-            f'{total} leçon(s), les plus fiables d’abord : celles rattachées'
-            ' à elle, puis à son étape, puis à tout Serge.'
+            f'{total} leçon(s) : celles qu’elle a reçues, les plus récentes'
+            ' d’abord, puis les anciennes rattachées à elle, à son étape ou'
+            ' à tout Serge, les plus fiables d’abord.'
             if total
             else 'Aucune leçon pour elle, son étape ou tout Serge.'
         ),

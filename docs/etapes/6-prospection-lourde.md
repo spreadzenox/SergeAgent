@@ -239,7 +239,9 @@ deux pipelines.
    ses prix sans jamais nommer une marque ni un concurrent, n'invente
    aucun chiffre, et la vidéo se comprend tout de suite, sans avoir à
    réfléchir (décision Q139). Il lit toutes les remarques des humains
-   sur les vidéos du business, et ses leçons gardées.
+   sur les vidéos du business, et ses leçons gardées. L'auteur, le
+   monteur et le relecteur notent à chaud ce qui les a fait galérer et
+   relisent leurs notes aux passages suivants (décision Q140).
 2. **« Monter une vidéo »** travaille dans son atelier : un chantier du
    profil « video », un par business, avec un dossier par vidéo. Il fait
    dire le texte (« Dire un texte », la voix réglée sur la page Policy),
@@ -273,9 +275,11 @@ deux pipelines.
    l'accepte et la publie lui-même, en cochant « contenu généré par IA »
    (une voix de synthèse parle). « Publiée » : un humain l'a publiée, et
    colle ses adresses sur TikTok et Instagram ; Serge s'en sert pour
-   relever ses vues (décision Q132). « À corriger » la renvoie à l'auteur
-   avec ses remarques, puis au montage, et propose une leçon (décision
-   Q139). « Abandonner » la laisse de côté.
+   relever ses vues (décision Q132). « Valider » et « Publiée » terminent
+   l'épisode de la vidéo : Serge relit les notes de l'auteur, du monteur
+   et du relecteur, et en tire au plus trois leçons (décision Q140).
+   « À corriger » la renvoie à l'auteur avec ses remarques, puis au
+   montage (décision Q139). « Abandonner » la laisse de côté.
 
 La première vidéo après une mise à jour de l'atelier attend que son image
 soit construite : « Monter une vidéo » le fait à son premier geste, et

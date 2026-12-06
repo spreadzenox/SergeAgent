@@ -10,6 +10,12 @@ from typing import Any
 from serge.mc.proj_outils import charge_json
 from serge.text_ids import strip_ids
 
+STATUTS_LECON = {
+    'candidate': 'proposée',
+    'active': 'gardée',
+    'deprecated': 'écartée',
+}
+
 
 def _liste_json(raw: object) -> list:
     import json
@@ -108,6 +114,12 @@ def project_couches(
         ' infirm_count, updated_at FROM lessons ORDER BY updated_at DESC LIMIT 30'
     ).fetchall()
     tot_les = conn.execute('SELECT COUNT(*) FROM lessons').fetchone()[0]
+    # À qui va chaque leçon (décision Q140) ; une ancienne leçon, sa portée.
+    pour: dict[str, list[str]] = {}
+    for lecon, inv in conn.execute(
+        'SELECT lesson_id, invocation_id FROM lesson_recipients ORDER BY rowid'
+    ):
+        pour.setdefault(str(lecon), []).append(str(inv))
     c4 = {
         'total': int(tot_les),
         'items': [
@@ -116,7 +128,8 @@ def project_couches(
                 'lecon': strip_ids(str(row[1])),
                 'confiance': float(row[2]),
                 'scope': str(row[3]),
-                'statut': str(row[4]),
+                'pour': ', '.join(pour.get(str(row[0]), [])) or str(row[3]),
+                'statut': STATUTS_LECON.get(str(row[4]), str(row[4])),
                 'confirmations': int(row[5]),
                 'infirmations': int(row[6]),
                 'updated_at': str(row[7]),

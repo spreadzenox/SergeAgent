@@ -16,8 +16,9 @@ Scénarios :
   montre dans la carte ;
 - « À corriger » garde les remarques d'un humain : l'auteur réécrit la
   fiche d'après toutes ses remarques (Q139), puis le montage reprend ;
-  chaque correction propose une leçon ; « Valider » note la vidéo
-  acceptée ; « Abandonner » la laisse de côté ;
+  le monteur relit la note qu'il a prise au premier passage ; « Valider »
+  note la vidéo acceptée, et Serge tire la leçon des notes de l'épisode
+  (Q140) ; « Abandonner » la laisse de côté ;
 - les passages de montage sont comptés : au-delà, la vidéo va telle
   qu'elle est à un humain ;
 - un envoi de fichier à Discord part en plusieurs parties, avec son nom ;
@@ -58,6 +59,10 @@ SCRIPT = 'Une calculette à dix euros ? Moi, je te la fais gratuite. Va sur calc
 SCRIPT_REECRIT = 'Dix euros pour une calculette ? Sérieux ? Moi, je la code en cinq minutes. calc.exemple.fr.'
 SON = b'ID3' + b'\x07' * 3000
 MP4 = b'\x00\x00\x00\x18ftypmp42' + b'\x01' * 5000
+NOTE_DU_MONTEUR = (
+    'Les débuts de scène écrits à la main se décalent quand la voix change.'
+)
+LECON_DU_MONTEUR = 'Le monteur cale chaque scène sur les temps de la voix.'
 
 
 class _Reponse:
@@ -86,7 +91,7 @@ class FauxModeles:
         ('Tu écris une vidéo verticale', 'ecrire'),
         ('Tu montes une vidéo verticale', 'monter'),
         ('Tu relis une vidéo verticale', 'relire'),
-        ('vient de corriger Serge', 'lecon'),
+        ('Un épisode du travail de Serge vient de se terminer', 'lecon'),
     )
 
     def __init__(self, verdicts: list[str]) -> None:
@@ -112,17 +117,24 @@ class FauxModeles:
             r'vid_[0-9a-f]{12}', json.dumps(messages, ensure_ascii=False)
         ).group(0)
 
-    def _lecon(self, _messages, _outils) -> ChatResult:
-        return self._json(
-            {
-                'lecons': [
-                    {
-                        'lecon': 'Une vidéo dit ce que demandent les humains dès le premier jet.',
-                        'pour': 'invocation:ecrire_video',
-                    }
-                ]
-            }
-        )
+    def _lecon(self, _messages, outils) -> ChatResult:
+        if not outils:
+            return ChatResult(
+                '',
+                10,
+                10,
+                'faux',
+                1,
+                tool_calls=(
+                    appel(
+                        'l',
+                        'proposer_une_lecon',
+                        lesson=LECON_DU_MONTEUR,
+                        **{'for': ['monter_video']},
+                    ),
+                ),
+            )
+        return self._json({'bilan': 'Une leçon pour le monteur.'})
 
     def _ecrire(self, messages, _outils) -> ChatResult:
         # Réécrite après la remarque d'un humain, le texte change ; après
@@ -166,6 +178,7 @@ class FauxModeles:
                         path=f'{video}/index.html',
                         content='<html>v1</html>',
                     ),
+                    appel('n', 'prendre_une_note', note=NOTE_DU_MONTEUR),
                 ),
             )
         if not outils:
@@ -442,21 +455,10 @@ class VideoTests(unittest.TestCase):
             ),
             (1,),
         )
-        # La correction propose une leçon, qui attend un humain.
-        self.assertEqual(
-            self._un(
-                'SELECT scope, status, created_by, venture_id FROM lessons'
-            ),
-            (
-                'invocation:ecrire_video',
-                'candidate',
-                'tirer_lecon_d_une_reprise',
-                'ven_calc',
-            ),
-        )
-        self.assertEqual(
-            self._un("SELECT COUNT(*) FROM tickets WHERE type='LECON'"), (1,)
-        )
+        # Une correction ne propose plus de leçon à chaud (Q140) : le
+        # monteur relit au second passage la note prise au premier.
+        self.assertEqual(self._un('SELECT COUNT(*) FROM lessons'), (0,))
+        self.assertIn(NOTE_DU_MONTEUR, montage)
         # Une seconde remarque : l'auteur reçoit aussi la première.
         self._repondre('a_corriger', 'Sois plus drôle, ose.')
         self._vider(modeles)
@@ -471,6 +473,25 @@ class VideoTests(unittest.TestCase):
         self.assertEqual(
             self._un('SELECT status FROM videos WHERE id=?', video),
             ('published',),
+        )
+        # La vidéo validée termine l'épisode : Serge relit la note du
+        # monteur et propose une leçon pour lui seul ; la note est close.
+        conclusion = json.dumps(
+            modeles.par_role['lecon'][0], ensure_ascii=False
+        )
+        self.assertIn(NOTE_DU_MONTEUR, conclusion)
+        self.assertEqual(
+            self._un(
+                'SELECT l.statement, l.status, r.invocation_id FROM lessons l'
+                ' JOIN lesson_recipients r ON r.lesson_id=l.id'
+            ),
+            (LECON_DU_MONTEUR, 'candidate', 'monter_video'),
+        )
+        self.assertEqual(
+            self._un("SELECT COUNT(*) FROM tickets WHERE type='LECON'"), (1,)
+        )
+        self.assertEqual(
+            self._un("SELECT COUNT(*) FROM notes WHERE concluded_by=''"), (0,)
         )
 
     def test_une_video_abandonnee(self) -> None:

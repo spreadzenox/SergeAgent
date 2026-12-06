@@ -65,7 +65,7 @@ const RENDUS_COUCHES = {
       btn.type = 'button';
       btn.className = 'clic-ligne';
       btn.textContent =
-        `${l.lecon} [confiance: ${Math.round(l.confiance * 100)} %]`;
+        `${l.lecon} [${l.statut} ; pour : ${l.pour || '—'}]`;
       btn.addEventListener('click', () => allerObjet('lesson', l.id));
       node.append(btn);
       return node;
