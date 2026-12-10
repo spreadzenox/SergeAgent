@@ -42,6 +42,7 @@ class RegistryTests(unittest.TestCase):
                 'PLAN_PRODUIT',
                 'REQUESTED',
                 'SERVICE',
+                'TACHE_ECHOUEE',
                 'TEST_POC',
                 'TEST_PRODUIT',
                 'VIDEO',

@@ -68,10 +68,19 @@ export function mount(main, store) {
   const vues = {};
   const v = () => vues[onglet] || (vues[onglet] = {x: 12, y: 12, k: 0.8});
 
+  // Des pixels entiers : le texte des cases ne tremble pas en se déplaçant.
+  let image = 0;
   function appliquerVue() {
+    cancelAnimationFrame(image);
+    image = 0;
     const {x, y, k} = v();
-    plan.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+    plan.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) scale(${k})`;
     q('echelle').textContent = `${Math.round(k * 100)} %`;
+  }
+
+  // En tirant, une seule mise à jour par image de l’écran.
+  function planifierVue() {
+    if (!image) image = requestAnimationFrame(appliquerVue);
   }
 
   function zoomer(facteur, cx, cy) {
@@ -268,38 +277,68 @@ export function mount(main, store) {
     dessiner();
   }
 
-  // Se déplacer : on tire le fond ; la molette zoome sous le curseur.
+  // Se déplacer : on tire la carte, d’où qu’on la prenne (le fond, une
+  // case, une table). La carte ne bouge qu’au-delà de 5 px : un clic qui
+  // tremble un peu reste un clic, et ne décale rien. La molette zoome sous
+  // le curseur, d’autant plus qu’on la tourne.
+  const SEUIL = 5;
   let tire = null;
+  let vientDeTirer = false;
   vue.addEventListener('pointerdown', (ev) => {
-    if (ev.button !== 0 || ev.target.closest('button, a, input, .carte-prise')) return;
-    tire = {x: ev.clientX, y: ev.clientY, vx: v().x, vy: v().y, bouge: false};
-    vue.setPointerCapture(ev.pointerId);
-    vue.classList.add('carte-tire');
+    vientDeTirer = false;
+    if (ev.button !== 0 || ev.target.closest('input')) return;
+    tire = {id: ev.pointerId, x: ev.clientX, y: ev.clientY, vx: v().x, vy: v().y, bouge: false};
   });
   vue.addEventListener('pointermove', (ev) => {
-    if (!tire) return;
+    if (!tire || ev.pointerId !== tire.id) return;
     const dx = ev.clientX - tire.x;
     const dy = ev.clientY - tire.y;
-    if (Math.abs(dx) + Math.abs(dy) > 3) tire.bouge = true;
+    if (!tire.bouge) {
+      if (Math.hypot(dx, dy) < SEUIL) return;
+      tire.bouge = true;
+      vue.setPointerCapture(ev.pointerId);
+      vue.classList.add('carte-tire');
+    }
     v().x = tire.vx + dx;
     v().y = tire.vy + dy;
-    appliquerVue();
+    planifierVue();
   });
   const lacher = (ev) => {
-    if (!tire) return;
-    // Un clic sur le fond, sans tirer, referme le détail.
-    if (!tire.bouge && ev.type === 'pointerup') choisir(null);
+    if (!tire || ev.pointerId !== tire.id) return;
+    if (tire.bouge) {
+      vientDeTirer = true;
+      appliquerVue();
+    } else if (ev.type === 'pointerup' && !ev.target.closest('button, .carte-prise')) {
+      // Un clic sur le fond, sans tirer, referme le détail.
+      choisir(null);
+    }
     tire = null;
     vue.classList.remove('carte-tire');
   };
   vue.addEventListener('pointerup', lacher);
   vue.addEventListener('pointercancel', lacher);
+  // Lâcher la carte sur une case n’ouvre pas son détail.
+  vue.addEventListener(
+    'click',
+    (ev) => {
+      if (!vientDeTirer) return;
+      vientDeTirer = false;
+      ev.preventDefault();
+      ev.stopPropagation();
+    },
+    true,
+  );
+  // Le navigateur ne tire pas un trait ou un texte à la place de la carte.
+  vue.addEventListener('dragstart', (ev) => ev.preventDefault());
   vue.addEventListener(
     'wheel',
     (ev) => {
       ev.preventDefault();
       const boite = vue.getBoundingClientRect();
-      zoomer(ev.deltaY < 0 ? 1.15 : 1 / 1.15, ev.clientX - boite.left, ev.clientY - boite.top);
+      // Un cran de molette (100 px) : 15 % ; un pavé tactile, par petits pas.
+      const pixels = ev.deltaY * (ev.deltaMode === 1 ? 40 : 1);
+      const facteur = Math.min(2, Math.max(0.5, Math.exp(-pixels * 0.0014)));
+      zoomer(facteur, ev.clientX - boite.left, ev.clientY - boite.top);
     },
     {passive: false},
   );

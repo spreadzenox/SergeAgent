@@ -3692,8 +3692,9 @@ Décidé :
    internet, et qu'il faut tester avec de vraies données téléchargées,
    pas seulement des données simulées.
 4. **L'alerte d'un plafond de dépense atteint nomme sa tâche et son
-   business** (« Plafond de dépense atteint : « Construire le petit
-   produit B2C » pour Piano Une Fois »). Le 1er décembre, la deuxième
+   business** (depuis la décision Q142, c'est le ticket « Tâche
+   échouée : « Construire le petit produit B2C » pour Piano Une Fois »,
+   avec le plafond dans son erreur). Le 1er décembre, la deuxième
    construction de Piano Une Fois a dépassé les 9 € permis par tâche, et
    son alerte a été avalée : une alerte du 15 novembre, du même titre,
    était encore « en discussion ». Le plafond d'une tâche passe à 25 €
@@ -3928,3 +3929,43 @@ Pas fait : après le test, la suite du B2C (la version payante, ses
 offres et Stripe) suppose toujours un produit payant. Pour un site
 financé par la publicité, elle reste à décider quand la publicité
 existera.
+
+### Q142 — Toute tâche en échec prévient sur Discord, et se relance d'un clic (demandé par Clem, 10 décembre 2026)
+
+Le 7 décembre, Clem a demandé des corrections sur Politidle (« À
+corriger » : l'hémicycle du 4e jeu, des lois mieux détaillées, une
+interface moins neutre). La reconstruction est partie le 8 décembre à
+1 h 10, a travaillé 52 minutes (9,55 $), puis la connexion avec Anthropic
+a été coupée au milieu d'une réponse (« Connection reset by peer ») : la
+tâche est passée en échec, sans rien dire à personne, et la chaîne s'est
+arrêtée là. Clem a demandé que ce soit systématique : une notification
+sur Discord dès qu'une tâche échoue, et un journal des tâches échouées
+dans Mission Control pour les relancer facilement, dans les pages qui
+existent.
+
+Décidé (choix de Clem du 10 décembre) :
+
+1. **Chaque tâche en échec ouvre un ticket « Tâche échouée »** (`TACHE_ECHOUEE`),
+   sur Discord et dans Mission Control, avec sa tâche, son business et
+   son erreur, sans échéance. « Relancer » la fait repartir avec sa
+   suite, comme « Repartir d'ici » (décision Q99) ; « Laisser » ferme le
+   ticket et la tâche reste en échec. « Repartir d'ici » depuis la fiche
+   de la tâche ferme aussi son ticket. Une relance refusée (son
+   invocation est éteinte, par exemple) ouvre un ticket d'information
+   avec la raison.
+2. **Un seul message tant qu'il attend.** Un ticket par invocation et
+   par business : tant qu'il attend, les échecs suivants le mettent à
+   jour (la dernière erreur, combien de fois), sans nouveau message, et
+   « Relancer » repart du dernier échec.
+3. **« Échouées à relancer » sur la page En direct**, sous la file
+   d'exécution, seulement s'il y en a : un clic ouvre la liste, avec
+   les mêmes boutons que sur Discord.
+
+Ce ticket remplace l'alerte « Plafond de dépense atteint » (décision
+Q136, point 4) : une tâche qui dépasse son plafond échoue, et son ticket
+« Tâche échouée » nomme la tâche, le business et le plafond. Les échecs
+d'avant ce changement n'ont pas de ticket et ne sont pas dans la liste.
+
+Pas fait : réessayer tout seul un appel au modèle coupé par le réseau ;
+Clem n'en a pas voulu pour l'instant.
+

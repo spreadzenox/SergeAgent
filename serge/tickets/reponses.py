@@ -115,7 +115,12 @@ def noter_reponse(
     notify_rows_written(
         conn, 'ticket_answers', [ident], from_task=str(row[7] or '')
     )
-    if ref_table == 'tasks' and ref_id:
+    if ref_table == 'tasks' and ref_id and acte == 'relancer':
+        # « Relancer » une tâche échouée (décision Q142).
+        from serge.interpreter.echec import relancer
+
+        relancer(conn, ticket_id, ref_id)
+    elif ref_table == 'tasks' and ref_id:
         _degeler(conn, ticket_id, ref_id, acte, texte)
     return ident
 
