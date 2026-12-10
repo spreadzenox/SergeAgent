@@ -142,6 +142,7 @@ export function libelleActe(acte) {
       garder: 'Garder', jeter: 'Jeter', reecrire_lecon: 'Réécrire',
       publiee: 'Publiée', prolonger: 'Prolonger le test',
       cest_sa_connexion: 'Oui, c’est sa connexion', non: 'Non',
+      relancer: 'Relancer', laisser: 'Laisser',
     }[acte] || acte
   );
 }

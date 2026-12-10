@@ -45,6 +45,7 @@ TYPES_DES_CAPACITES = {
     'SERVICE',  # « Brancher un service gratuit » (serge/product_services.py)
     'PASSAGE',  # le passage d'une construction (serge/tickets/passage.py)
     'CONNEXION_COMPTE',  # la connexion à un compte web (serge/login_hosts.py)
+    'TACHE_ECHOUEE',  # une tâche en échec (serge/interpreter/echec.py)
 }
 
 # Les noms que le code a le droit de dire, fichier par fichier, et pourquoi.

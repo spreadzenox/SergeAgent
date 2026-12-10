@@ -201,6 +201,10 @@ function renderFile(main, payload, sig, store) {
     : payload.attente || '';
   next.hidden = !texte;
   next.textContent = texte;
+  // Les tâches échouées qui attendent « Relancer » ou « Laisser » (Q142).
+  const echouees = main.querySelector('#file-echouees');
+  echouees.hidden = !payload.echecs;
+  echouees.textContent = `Échouées à relancer : ${payload.echecs || 0}`;
 }
 
 async function ouvrirFeuille(type, id) {
@@ -390,8 +394,8 @@ export function mount(main, store) {
       allerObjet('file', 'canon');
       return;
     }
-    if (cible.dataset.file === 'finies') {
-      allerObjet('file', 'finies');
+    if (cible.dataset.file === 'finies' || cible.dataset.file === 'echouees') {
+      allerObjet('file', cible.dataset.file);
       return;
     }
     if (cible.dataset.file === 'prochain') {

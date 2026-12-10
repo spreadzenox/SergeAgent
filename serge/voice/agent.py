@@ -28,7 +28,6 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
-from serge.db.store import utcnow
 from serge.funnels.contacts import normalise_value
 from serge.interpreter.flow import pass_links
 from serge.interpreter.prompt import (
@@ -38,6 +37,7 @@ from serge.interpreter.prompt import (
     load_invocation,
     system_prompt,
 )
+from serge.interpreter.run import fail_task
 from serge.interpreter.settings import load_settings
 from serge.interpreter.tasks import (
     enqueue_task,
@@ -345,13 +345,21 @@ def close_interrupted_calls(conn: sqlite3.Connection) -> int:
     """Les appels restés « en cours » quand le pont s'est arrêté : en échec.
 
     Un appel ne se reprend pas : la ligne est coupée. Appelé au démarrage
-    du pont téléphonique.
+    du pont téléphonique. Comme toute tâche en échec, chacun ouvre un
+    ticket « Tâche échouée ».
     """
-    cursor = conn.execute(
-        "UPDATE tasks SET status='failed', finished_at=?,"
-        " last_error='appel interrompu : le pont téléphonique a redémarré'"
-        " WHERE queue_id=? AND status='running'",
-        (utcnow(), VOICE_QUEUE),
-    )
+    taches = [
+        str(r[0])
+        for r in conn.execute(
+            "SELECT id FROM tasks WHERE queue_id=? AND status='running'",
+            (VOICE_QUEUE,),
+        ).fetchall()
+    ]
+    for task_id in taches:
+        fail_task(
+            conn,
+            task_id,
+            'appel interrompu : le pont téléphonique a redémarré',
+        )
     conn.commit()
-    return cursor.rowcount
+    return len(taches)

@@ -16,6 +16,7 @@ const COMMANDES_FIXES = [
   {id: 'nav-health', titre: 'Aller à Health', type: 'page', hash: '#/health'},
   {id: 'nav-identite', titre: 'Aller à Identité', type: 'page', hash: '#/identite'},
   {id: 'nav-finies', titre: 'Aller aux tâches finies', type: 'page', hash: '#/objet/file/finies'},
+  {id: 'nav-echouees', titre: 'Aller aux tâches échouées à relancer', type: 'page', hash: '#/objet/file/echouees'},
 ];
 
 export function initCmdk(store) {

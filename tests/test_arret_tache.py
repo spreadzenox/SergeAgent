@@ -6,8 +6,8 @@ Le modèle est un faux ; la file, l'interpréteur et la base sont réels.
 Scénarios :
 - le coupe-circuit pendant une tâche : elle s'arrête avant l'outil suivant,
   n'écrit rien, revient dans la file, et repart du début au redémarrage ;
-- le plafond de dépense d'une tâche : elle échoue avec la raison, et un
-  ticket prévient Julien et Clem ;
+- le plafond de dépense d'une tâche : elle échoue avec la raison, et son
+  ticket « Tâche échouée » prévient Julien et Clem (décision Q142) ;
 - plus de crédit chez OpenRouter : la tâche attend une demi-heure au lieu
   d'échouer, et un seul ticket prévient, même pour plusieurs tâches ;
 - le chien de garde arrête la file quand une tâche ne s'arrête pas
@@ -135,8 +135,12 @@ class ArretTests(unittest.TestCase):
         statut, raison, _ = self._etat(task_id)
         self.assertEqual(statut, 'failed')
         self.assertIn('plafond de dépense de la tâche atteint', raison)
+        self.assertEqual(self._fyi(), [])
         self.assertEqual(
-            self._fyi(), ['Plafond de dépense atteint : « Rédiger »']
+            self.conn.execute(
+                "SELECT title, state FROM tickets WHERE type='TACHE_ECHOUEE'"
+            ).fetchall(),
+            [('Tâche échouée : « Rédiger »', 'OPEN')],
         )
         outils = [
             json.loads(r[0])
@@ -145,40 +149,6 @@ class ArretTests(unittest.TestCase):
             )
         ]
         self.assertEqual(len(outils), 0, 'arrêtée avant l’outil')
-
-    def test_une_vieille_alerte_ouverte_ne_cache_pas_la_nouvelle(self) -> None:
-        """Le 1er décembre 2026, une alerte du 15 novembre restée « en
-        discussion » a avalé celle d'une construction B2C (décision Q136) :
-        chaque alerte nomme maintenant sa tâche."""
-        from serge.tickets.lifecycle import create_ticket, publish
-        from serge.tickets.types import ticket_types
-
-        vieux = create_ticket(
-            self.conn,
-            ticket_types(self.conn),
-            'FYI',
-            'Une tâche a atteint son plafond de dépense',
-            {'contenu': 'une construction du 15 novembre'},
-            creator='serge',
-        )
-        publish(self.conn, vieux)
-        self.assertEqual(
-            set_setting(self.conn, 'budget.task_max_eur', 0.5, 'test'), ''
-        )
-        self.conn.commit()
-        self._tache()
-
-        def model(_key, name, _messages, **_kw):
-            return self._outil(name, cout=1.0)
-
-        process_one(self.conn, 'works', now=MAINTENANT, caller=model)
-        self.assertEqual(
-            self._fyi(),
-            [
-                'Une tâche a atteint son plafond de dépense',
-                'Plafond de dépense atteint : « Rédiger »',
-            ],
-        )
 
     def test_le_plafond_compte_seulement_la_tentative_en_cours(self) -> None:
         """Une tâche qui repart du début (après une panne) a de nouveau tout
