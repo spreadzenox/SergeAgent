@@ -195,6 +195,45 @@ function renderComptesWeb(main, payload, sig) {
   section.dataset.sig = sig;
 }
 
+function renderScenesVideo(main, payload, sig) {
+  const section = main.querySelector('[data-section="scenes_video"]');
+  section.querySelector('[data-scenes="atelier"]').textContent =
+    `${payload.atelier} scène(s) dans l’atelier, ${(payload.scenes || []).length} gardée(s) par Serge.`;
+  fillList(
+    section.querySelector('[data-list="scenes-video"]'),
+    payload.scenes || [],
+    'Aucune scène gardée pour l’instant.',
+    (s) => {
+      const item = li(
+        `${s.id} — ${s.titre}${s.quand ? ` (${s.quand})` : ''} — de la vidéo ${s.video_id}, ${rel(s.gardee)}`,
+      );
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.className = 'btn-doux';
+      bouton.dataset.retirerScene = s.id;
+      bouton.textContent = 'Retirer';
+      item.append(' ', bouton);
+      return item;
+    },
+  );
+  section.dataset.sig = sig;
+}
+
+function brancherScenes(section) {
+  section.addEventListener('click', (ev) => {
+    const bouton = ev.target.closest('[data-retirer-scene]');
+    if (bouton) {
+      const scene = bouton.dataset.retirerScene;
+      poster('/owner/api/scene/retirer', {scene}, {
+        title: `Retirer la scène « ${scene} » ?`,
+        message: 'Les prochaines vidéos ne pourront plus s’en servir. Les vidéos déjà faites ne changent pas, et son dossier est gardé à part sur le serveur.',
+        confirm: 'Retirer la scène',
+        danger: true,
+      });
+    }
+  });
+}
+
 // « Enregistrer un compte qui existe déjà » : le mot de passe part chiffré
 // en base et ne revient jamais.
 function brancherComptes(section) {
@@ -241,6 +280,7 @@ export function mount(main, store) {
   brancherBoutons(main.querySelector('[data-essais="boutons"]'), async () => {});
   brancherBoutons(main.querySelector('[data-comptes="boutons"]'), async () => {});
   brancherComptes(main.querySelector('[data-section="comptes_web"]'));
+  brancherScenes(main.querySelector('[data-section="scenes_video"]'));
   brancherEssai(main.querySelector('[data-section="essais"]'));
   let choisi = 'taches';
   const canvas = main.querySelector('[data-hud="ilots"]');
@@ -321,6 +361,7 @@ export function mount(main, store) {
     non_rattaches: renderNonRattaches,
     essais: renderEssais,
     comptes_web: renderComptesWeb,
+    scenes_video: renderScenesVideo,
   };
   const unsubs = [
     store.subscribe('ilots', () => {
@@ -338,6 +379,9 @@ export function mount(main, store) {
     }),
     store.subscribe('comptes_web', (payload, sg) => {
       renderComptesWeb(main, payload, sg);
+    }),
+    store.subscribe('scenes_video', (payload, sg) => {
+      renderScenesVideo(main, payload, sg);
     }),
   ];
   majListe();

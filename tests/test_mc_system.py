@@ -31,6 +31,7 @@ class SystemRegistryTests(unittest.TestCase):
                 'ilots',
                 'essais',
                 'comptes_web',
+                'scenes_video',
                 'population',
                 'non_rattaches',
             ],

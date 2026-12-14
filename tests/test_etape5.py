@@ -295,9 +295,10 @@ class FauxModeles:
             return self._outils(
                 appel(
                     'd',
-                    'chantier_ecrire',
+                    'chantier_fichiers',
+                    command='create',
                     path='Dockerfile',
-                    content='FROM node:22\nCMD ["node", "app.js"]\n',
+                    file_text='FROM node:22\nCMD ["node", "app.js"]\n',
                 ),
             )
         return self._json({'fini': 'oui', 'compte_rendu': 'Paiement essayé.'})

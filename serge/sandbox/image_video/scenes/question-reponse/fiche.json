@@ -1,0 +1,22 @@
+{
+  "nom": "question-reponse",
+  "titre": "Une question reçue comme un message, l'autre côté écrit, puis la réponse arrive et une réaction claque dessus",
+  "quand": "Quand la voix rapporte une question qu'on se pose (ou qu'un client pose) et la réponse de Serge.",
+  "temps": [
+    "la question est dite : sa bulle arrive",
+    "la réponse commence : sa bulle arrive",
+    "le mot fort de la réponse : la réaction claque sur la bulle"
+  ],
+  "variables": [
+    {"id": "question", "type": "texte", "label": "La question, comme un message reçu", "exemple": "Tu peux me faire un site pour ma boulangerie ?", "requis": true, "max": 90},
+    {"id": "reponse", "type": "texte", "label": "La réponse", "exemple": "Oui. Ce soir, avec la carte, les horaires et la commande en ligne.", "requis": true, "max": 110},
+    {"id": "image_question", "type": "image", "label": "L'image ronde à côté de la question (un émoji) ; vide : un point d'interrogation", "exemple": "assets/emoji/thinking_face.svg", "requis": false},
+    {"id": "image_reponse", "type": "image", "label": "L'image ronde à côté de la réponse (un émoji) ; vide : rien", "exemple": "assets/emoji/robot.svg", "requis": false},
+    {"id": "reaction", "type": "image", "label": "L'émoji de la réaction ; vide : une coche", "exemple": "assets/emoji/red_heart.svg", "requis": false},
+    {"id": "heure", "type": "texte", "label": "L'heure affichée en tête de conversation (fixe)", "exemple": "21:47", "requis": false, "max": 12},
+    {"id": "vu", "type": "texte", "label": "La mention sous la question quand la réponse part (par défaut « Vu »)", "exemple": "Vu", "requis": false, "max": 16}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 10,
+  "place_mots_cles": "haut"
+}

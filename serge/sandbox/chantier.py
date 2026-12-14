@@ -28,6 +28,7 @@ from typing import Any
 from serge.consignes import deposer_dans_le_chantier
 from serge.db.store import append_event, utcnow
 from serge.policy_store import policy_en_vigueur
+from serge.sandbox.bibliotheque import deposer_les_scenes
 from serge.sandbox.courriel import ensure_boite
 from serge.sandbox.docker import (
     NETWORK,
@@ -113,6 +114,26 @@ def _stop_others(conn: sqlite3.Connection, chantier: str) -> None:
         )
 
 
+# Les chantiers déjà vus sur la bonne image depuis le démarrage : leur
+# image n'est plus vérifiée à chaque outil.
+_A_JOUR: set[tuple[str, str]] = set()
+
+
+def _refait_si_l_image_a_change(name: str, image: str, state: str) -> str:
+    """Un chantier créé sur une autre image que celle de son profil (une
+    nouvelle version de l'atelier, ou le profil qui change d'image) est
+    refait sur la bonne. Ses fichiers restent : ils sont sur son volume.
+    Rend l'état du conteneur, vide s'il a été retiré."""
+    actuelle = docker(
+        ['inspect', '-f', '{{.Config.Image}}', name], timeout=30
+    ).stdout.strip()
+    if not actuelle or actuelle == image:
+        return state
+    journal(f'chantier {name} : refait sur {image} (il était sur {actuelle})')
+    docker(['rm', '-f', name], timeout=120)
+    return ''
+
+
 def ensure_chantier(
     conn: sqlite3.Connection, args: Mapping[str, Any]
 ) -> tuple[str, str, dict[str, Any]]:
@@ -140,6 +161,9 @@ def ensure_chantier(
         ['ps', '-a', '--filter', f'name=^{name}$', '--format', '{{.State}}'],
         timeout=30,
     ).stdout.strip()
+    image = image_du_profil(str(profile['image']))
+    if state and (name, image) not in _A_JOUR:
+        state = _refait_si_l_image_a_change(name, image, state)
     if not state:
         # Un secret réglé en base (la clé Stripe du mode test, pour essayer
         # un paiement) entre dans le conteneur à sa création.
@@ -171,12 +195,7 @@ def ensure_chantier(
             flags += ['--network', NETWORK]
         # La première fois, Docker télécharge l'image : ça peut être long.
         docker(
-            [
-                *flags,
-                image_du_profil(str(profile['image'])),
-                'sleep',
-                'infinity',
-            ],
+            [*flags, image, 'sleep', 'infinity'],
             timeout=900,
             secrets=secrets,
         )
@@ -185,6 +204,7 @@ def ensure_chantier(
             docker(['start', name], timeout=120)
         if profile.get('network') != 'aucun':
             _join_network(name)
+    _A_JOUR.add((name, image))
     if profile.get('network') != 'aucun':
         _boite(conn)
     now = utcnow()
@@ -203,6 +223,9 @@ def ensure_chantier(
     conn.commit()
     # Les fichiers envoyés par un humain (décision Q138).
     deposer_dans_le_chantier(name, venture_id)
+    if str(profile.get('scenes_serge') or '') == 'oui':
+        # Les scènes gardées par Serge, pour « assembler » (Q144).
+        deposer_les_scenes(name)
     return chantier, name, profile
 
 
@@ -393,98 +416,3 @@ def sandbox_command(
         },
     )
     return result
-
-
-def _read_text(name: str, path: str) -> tuple[bool, str]:
-    done = _exec(
-        name,
-        ['head', '-c', str(MAX_FILE_BYTES), '--', path],
-        timeout=60,
-    )
-    if done.returncode != 0:
-        return False, (done.stderr or done.stdout or '').strip()[:300]
-    return True, done.stdout or ''
-
-
-def sandbox_read_file(
-    conn: sqlite3.Connection,
-    _tool: str,
-    args: dict[str, Any],
-    _invocation_id: str,
-) -> dict[str, Any]:
-    """Rend des lignes d'un fichier du chantier."""
-    _chantier, name, _profile_ = ensure_chantier(conn, args)
-    path = _path(args.get('path'))
-    ok, text = _read_text(name, path)
-    if not ok:
-        return {'ok': False, 'code': 'fichier_illisible', 'detail': text}
-    lines = text.splitlines()
-    start = max(1, int(args.get('start') or 1))
-    count = max(1, int(args.get('lines') or 400))
-    shown = lines[start - 1 : start - 1 + count]
-    return {
-        'ok': True,
-        'path': path,
-        'total_lines': len(lines),
-        'start': start,
-        'end': start - 1 + len(shown),
-        'text': '\n'.join(shown),
-    }
-
-
-def _write_text(name: str, path: str, content: str) -> tuple[bool, str]:
-    done = _exec(
-        name,
-        ['sh', '-c', 'mkdir -p "$(dirname "$1")" && cat > "$1"', '_', path],
-        timeout=60,
-        stdin=content,
-    )
-    if done.returncode != 0:
-        return False, (done.stderr or done.stdout or '').strip()[:300]
-    return True, ''
-
-
-def sandbox_write_file(
-    conn: sqlite3.Connection,
-    _tool: str,
-    args: dict[str, Any],
-    _invocation_id: str,
-) -> dict[str, Any]:
-    """Écrit un fichier entier dans le chantier."""
-    _chantier, name, _profile_ = ensure_chantier(conn, args)
-    path = _path(args.get('path'))
-    content = str(args.get('content') or '')
-    ok, detail = _write_text(name, path, content)
-    if not ok:
-        return {'ok': False, 'code': 'ecriture_impossible', 'detail': detail}
-    return {'ok': True, 'path': path, 'chars': len(content)}
-
-
-def sandbox_edit_file(
-    conn: sqlite3.Connection,
-    _tool: str,
-    args: dict[str, Any],
-    _invocation_id: str,
-) -> dict[str, Any]:
-    """Remplace un passage exact, présent une seule fois, par un autre."""
-    _chantier, name, _profile_ = ensure_chantier(conn, args)
-    path = _path(args.get('path'))
-    old = str(args.get('old') or '')
-    if not old:
-        return {'ok': False, 'code': 'passage_vide'}
-    ok, text = _read_text(name, path)
-    if not ok:
-        return {'ok': False, 'code': 'fichier_illisible', 'detail': text}
-    found = text.count(old)
-    if found != 1:
-        return {
-            'ok': False,
-            'code': 'passage_introuvable' if not found else 'passage_multiple',
-            'detail': f'le passage apparaît {found} fois dans {path}',
-        }
-    ok, detail = _write_text(
-        name, path, text.replace(old, str(args.get('new') or ''), 1)
-    )
-    if not ok:
-        return {'ok': False, 'code': 'ecriture_impossible', 'detail': detail}
-    return {'ok': True, 'path': path}

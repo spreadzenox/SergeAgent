@@ -206,8 +206,8 @@ async function agir(action) {
           label: saisie.label || '',
           defaut: saisie.defaut || '',
           requis: true,
-          multiligne: true,
-          lignes: 24,
+          // Un choix dans une liste (la réflexion), sinon un long texte.
+          ...(saisie.options ? {options: saisie.options} : {multiligne: true, lignes: 24}),
         },
       ],
       confirm: 'Enregistrer',

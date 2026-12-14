@@ -33,3 +33,7 @@ class Capability:
     # Elle agit hors de Serge (envoyer, payer) : elle enregistre en base
     # pendant la tâche, pour qu'un arrêt ne la fasse jamais agir deux fois.
     acts_outside: bool = False
+    # Le type d'un outil qu'Anthropic connaît et dont elle a les paramètres
+    # (``text_editor_20250728``) : appelé directement, Claude la reçoit
+    # sous ce type.
+    anthropic: str = ''

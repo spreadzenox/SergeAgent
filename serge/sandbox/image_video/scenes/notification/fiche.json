@@ -1,0 +1,22 @@
+{
+  "nom": "notification",
+  "titre": "Une notification tombe sur l'écran verrouillé d'un téléphone sans marque, le téléphone vibre, puis une seconde arrive",
+  "quand": "Quand la voix parle d'un message reçu, d'une commande ou d'un client qui se manifeste (« et là, ton téléphone sonne »).",
+  "temps": [
+    "la 1re notification est dite : elle se pose sous l'heure",
+    "le téléphone vibre (le mot fort de la réaction)",
+    "la 2e notification est dite : elle se pose au-dessus et pousse la 1re (sans 2e, le téléphone vibre encore)"
+  ],
+  "variables": [
+    {"id": "titre", "type": "texte", "label": "Titre de la 1re notification (jamais le nom d'une vraie appli)", "exemple": "Nouvelle commande", "requis": true, "max": 28},
+    {"id": "message", "type": "texte", "label": "Son message", "exemple": "Marie a réservé une table pour 4 ce soir à 20 h.", "requis": true, "max": 80},
+    {"id": "icone", "type": "image", "label": "Icône de la notification : un émoji (assets/emoji/…svg), jamais un logo", "exemple": "assets/emoji/bell.svg", "requis": false},
+    {"id": "titre2", "type": "texte", "label": "Titre de la 2e notification (vide : le même titre)", "exemple": "Nouvelle commande", "requis": false, "max": 28},
+    {"id": "message2", "type": "texte", "label": "Message de la 2e notification (vide avec titre2 vide : pas de 2e, une seconde vibration)", "exemple": "Paul a réservé une table pour 2 demain midi.", "requis": false, "max": 80},
+    {"id": "icone2", "type": "image", "label": "Icône de la 2e (vide : la même)", "exemple": "", "requis": false},
+    {"id": "heure", "type": "texte", "label": "L'heure fixe de l'écran verrouillé", "exemple": "21:47", "requis": false, "max": 5}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 10,
+  "place_mots_cles": "bas"
+}

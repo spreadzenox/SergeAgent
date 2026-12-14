@@ -1,0 +1,271 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--color-ground); }
+    #SCENE-hachures { position: absolute; inset: 0; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-ink) 7%, transparent) 0 16px, transparent 16px 64px); }
+    .SCENE-roue { position: absolute; border-radius: 50%; }
+    .SCENE-roue i { position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--color-ink) 16%, transparent) 0deg 10deg, transparent 10deg 20deg); }
+    .SCENE-roue b { position: absolute; inset: 9%; border-radius: 50%; background: color-mix(in srgb, var(--color-ink) 16%, var(--color-ground)); }
+    .SCENE-roue u { position: absolute; inset: 36%; border-radius: 50%; background: var(--color-ground); }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-objet { position: absolute; left: 0; top: 0; width: 240px; height: 240px; filter: drop-shadow(10px 10px 0 var(--color-ink)); }
+    #SCENE-tableau { position: absolute; left: 0; top: 0; background: var(--color-ink); box-shadow: 16px 16px 0 var(--color-accent); }
+    .SCENE-rivet { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: var(--color-ground); }
+    .SCENE-pli { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; background: color-mix(in srgb, var(--color-ink) 40%, transparent); }
+    .SCENE-col { position: absolute; overflow: hidden; background: var(--color-paper); }
+    .SCENE-bande { position: absolute; left: 0; top: 0; width: 100%; }
+    /* Les chiffres qui roulent sont dessinés par CSS (::before) : le contrôle ne les prend pas pour des lignes trop brèves. */
+    .SCENE-ch { text-align: center; font-family: "League Gothic", sans-serif; font-weight: 400; color: var(--color-ink); }
+    .SCENE-ch::before { content: attr(data-c); }
+    .SCENE-mot { position: absolute; font-family: "League Gothic", sans-serif; font-weight: 400; color: var(--color-ground); white-space: nowrap; }
+    #SCENE-plaque-zone { position: absolute; left: 120px; width: 660px; top: 0; text-align: center; }
+    #SCENE-plaque { display: inline-block; background: var(--color-ink); color: var(--color-ground); box-shadow: 12px 12px 0 var(--color-accent); padding: 14px 34px 10px; font-family: "League Gothic", sans-serif; font-weight: 400; line-height: 1; letter-spacing: 0.01em; }
+    #SCENE-plaque div, #SCENE-legende div { white-space: nowrap; }
+    #SCENE-legende { position: absolute; left: 120px; width: 660px; top: 0; text-align: center; font-family: "Inter", sans-serif; font-weight: 900; line-height: 1.12; color: var(--color-ink); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; box-sizing: border-box; border: 7px solid var(--color-ink); }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <div id="SCENE-hachures" data-layout-ignore></div>
+    <div id="SCENE-r1" class="SCENE-roue" data-layout-ignore><i></i><b></b><u></u></div>
+    <div id="SCENE-r2" class="SCENE-roue" data-layout-ignore><i></i><b></b><u></u></div>
+    <div id="SCENE-r3" class="SCENE-roue" data-layout-ignore><i></i><b></b><u></u></div>
+    <div id="SCENE-monde">
+      <div id="SCENE-gerbe" data-layout-ignore></div>
+      <div id="SCENE-tableau">
+        <div class="SCENE-rivet" style="left: 10px; top: 10px" data-layout-ignore></div>
+        <div class="SCENE-rivet" style="right: 10px; top: 10px" data-layout-ignore></div>
+        <div class="SCENE-rivet" style="left: 10px; bottom: 10px" data-layout-ignore></div>
+        <div class="SCENE-rivet" style="right: 10px; bottom: 10px" data-layout-ignore></div>
+      </div>
+      <div id="SCENE-plaque-zone"><div id="SCENE-plaque"></div></div>
+      <div id="SCENE-legende"></div>
+      <img id="SCENE-objet" alt="" data-layout-ignore />
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 4);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.35 : D; // début de la sortie
+    const T = (Array.isArray(v.temps) ? v.temps : []).map(Number).filter(Number.isFinite);
+    const temps = (k, defaut) => Math.min(Math.max(T[k] ?? defaut, 0), Math.max(0, FIN - 0.3));
+    const lire = (t) => Math.max(0, t - 0.1);
+    const txt = (x) => (x == null ? "" : String(x)).replace(/\s+/g, " ").trim();
+    const el = (id) => document.getElementById("SCENE-" + id);
+
+    // Chasse des caractères (millièmes d'em), mesurée une fois dans le moteur : la taille des
+    // textes ne dépend pas du moment où la police finit de charger, le rendu reste déterministe.
+    const JEU = "0123456789 !\"#$%&'()*+,-./:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz{}€’«»…–—àâäçéèêëîïôöùûüÿœÀÂÇÉÈÊËÎÏÔÙÛÜŒ×";
+    const chasse = (l) => { const m = new Map([...JEU].map((c, k) => [c, l[k]])); m.set(" ", m.get(" ")); return m; };
+    const GOTHIC = chasse([354,240,363,352,351,342,342,307,340,342,154,177,260,614,306,500,423,151,274,274,331,518,151,217,157,352,177,177,517,517,517,343,426,389,364,358,372,327,301,363,380,188,212,375,295,484,395,358,352,358,357,338,332,368,362,512,374,358,316,263,263,591,320,304,299,320,301,234,345,314,161,168,304,161,471,309,299,304,304,237,300,232,309,293,437,301,301,296,336,336,397,151,388,388,471,394,475,320,320,320,299,301,301,301,301,181,181,299,299,309,309,309,301,467,389,389,358,307,327,327,327,188,188,358,368,368,368,505,430]);
+    const INTER9 = chasse([711,452,646,669,702,646,675,595,679,675,199,381,625,662,666,1044,695,372,388,388,608,693,373,475,373,412,373,378,693,693,693,601,1059,795,668,748,723,613,584,754,750,291,596,759,565,956,770,775,656,787,668,666,687,722,795,1082,786,775,694,388,388,493,597,646,603,646,606,422,647,649,296,296,606,296,943,649,625,646,646,434,588,399,649,632,877,609,636,590,505,505,700,353,726,726,1119,500,1000,597,597,597,603,606,606,606,606,296,296,625,625,649,649,649,636,978,795,795,748,613,613,613,613,291,291,775,722,722,722,1029,693]);
+    // Coupe un texte en au plus `lignes` lignes, à la plus grande taille (px) qui tient dans larg × haut.
+    // Une ligne de plus n'est prise que si elle fait gagner plus de 10 % de taille.
+    const coupe = (texte, m, { larg, haut, max, min, lignes = 2, interligne = 1, espace = 0 }) => {
+      const mots = texte.replace(/ ([€%?!:;»])/g, " $1").replace(/« /g, "« ").split(" ").filter(Boolean);
+      if (!mots.length) return { px: min, rangs: [], large: 0 };
+      const l1 = (s) => [...s].reduce((a, c) => a + (m.get(c) ?? 560) / 1000 + espace, 0);
+      const parK = [];
+      const essaie = (groupes) => {
+        const rangs = groupes.map((g) => g.join(" "));
+        const large = Math.max(...rangs.map(l1));
+        const px = Math.min(max, larg / large, haut / (rangs.length * interligne)), avant = parK[rangs.length];
+        // À taille égale (bornée par la hauteur), on garde la coupe la plus équilibrée.
+        if (!avant || px > avant.px + 0.5 || (px > avant.px - 0.5 && large < avant.large)) parK[rangs.length] = { px, rangs, large };
+      };
+      const rec = (i, k, acc) => {
+        if (k === 1) return essaie([...acc, mots.slice(i)]);
+        for (let j = i + 1; j <= mots.length - k + 1; j++) rec(j, k - 1, [...acc, mots.slice(i, j)]);
+      };
+      for (let k = 1; k <= Math.min(lignes, mots.length); k++) rec(0, k, []);
+      const meilleur = Math.max(...parK.filter(Boolean).map((c) => c.px));
+      const choix = parK.find((c) => c && c.px >= meilleur / 1.1);
+      const px = Math.max(min, Math.floor(choix.px));
+      return { px, rangs: choix.rangs, large: choix.large * px };
+    };
+    const ecrit = (boite, { px, rangs }) => {
+      boite.style.fontSize = px + "px";
+      for (const r of rangs) { const d = document.createElement("div"); d.textContent = r; boite.appendChild(d); }
+    };
+
+    // Le nombre : « 2400 », « 4,5 » ou « 12 000 » sont acceptés ; il s'écrit à la française.
+    const brut = txt(v.nombre).replace(/[\s  ]/g, "").replace(",", ".");
+    const N = Math.abs(Number(brut)) || 0;
+    const DEC = Math.min(2, (brut.split(".")[1] || "").length);
+    const ENTIER = Math.round(N * 10 ** DEC); // le compteur roule sur cet entier
+    const chiffres = String(ENTIER).padStart(DEC + 1, "0").split("");
+    const prefixe = txt(v.prefixe), suffixe = txt(v.suffixe), legende = txt(v.legende), image = txt(v.image);
+    const lg = (s) => [...s].reduce((a, c) => a + (GOTHIC.get(c) ?? 560) / 1000 + 0.01, 0);
+
+    // Le compteur, en em : [préfixe] une case par chiffre (un écart tous les trois, une virgule) [suffixe court].
+    const CASE = 0.5, JOINT = 0.05, ECART = 0.1, VIRG = lg(","), BLANC = 0.08, BORD = 0.11;
+    const elems = [];
+    let x = BORD;
+    if (prefixe) { elems.push({ mot: prefixe, x, prefixe: true }); x += lg(prefixe) + BLANC; }
+    chiffres.forEach((c, k) => {
+      const rang = chiffres.length - 1 - k; // 0 = unités de l'entier qui roule
+      if (k > 0 && rang === DEC - 1) { x += JOINT; elems.push({ mot: ",", x }); x += VIRG; }
+      if (k > 0) x += JOINT;
+      const rangEntier = rang - DEC;
+      if (k > 0 && rangEntier >= 2 && (rangEntier + 1) % 3 === 0) x += ECART;
+      elems.push({ rang, x });
+      x += CASE;
+    });
+    const largeurSans = x + BORD;
+    const largeurAvec = suffixe ? x + BLANC + lg(suffixe) + BORD : largeurSans;
+    const LARG = 650, FMAX = 280;
+    const fSans = Math.min(FMAX, LARG / largeurSans), fAvec = Math.min(FMAX, LARG / largeurAvec);
+    // Le suffixe reste sur la ligne s'il ne fait pas trop rapetisser le nombre ; sinon il va sur une plaque.
+    const enLigne = !!suffixe && [...suffixe].length <= 3 && fAvec >= 0.72 * fSans;
+    if (enLigne) elems.push({ mot: suffixe, x: x + BLANC, suffixe: true });
+    const F = Math.floor(enLigne ? fAvec : fSans);
+    const W = Math.round((enLigne ? largeurAvec : largeurSans) * F); // largeur du boîtier
+    const HC = Math.round(F * 1.06), PAD_Y = Math.round(F * 0.11), H = HC; // hauteur d'une case, marge du boîtier
+    const tableau = el("tableau");
+    tableau.style.width = W + "px";
+    tableau.style.height = HC + 2 * PAD_Y + "px";
+    tableau.style.borderRadius = Math.round(F * 0.12) + "px";
+    const bandes = [], idsCases = [];
+    elems.forEach((e, k) => {
+      if (e.mot) {
+        const m = document.createElement("div");
+        m.className = "SCENE-mot";
+        if (e.suffixe) m.id = "SCENE-suffixe";
+        if (e.prefixe) m.id = "SCENE-prefixe";
+        m.textContent = e.mot;
+        m.style.fontSize = F + "px"; m.style.lineHeight = HC + "px";
+        m.style.left = e.x * F + "px"; m.style.top = PAD_Y + "px";
+        tableau.appendChild(m);
+        return;
+      }
+      const col = document.createElement("div");
+      col.className = "SCENE-col"; col.id = "SCENE-col" + k;
+      col.setAttribute("data-layout-ignore", "");
+      col.style.left = e.x * F + "px"; col.style.top = PAD_Y + "px";
+      col.style.width = CASE * F + "px"; col.style.height = HC + "px";
+      col.style.borderRadius = Math.round(F * 0.07) + "px";
+      const bande = document.createElement("div");
+      bande.className = "SCENE-bande";
+      for (const c of "01234567890") {
+        const ch = document.createElement("div");
+        ch.className = "SCENE-ch";
+        ch.setAttribute("data-c", c);
+        ch.style.height = ch.style.lineHeight = HC + "px";
+        ch.style.fontSize = F + "px";
+        bande.appendChild(ch);
+      }
+      col.appendChild(bande);
+      const pli = document.createElement("div"); // la fente du milieu, comme sur un compteur à volets
+      pli.className = "SCENE-pli";
+      col.appendChild(pli);
+      tableau.appendChild(col);
+      bandes.push([bande, e.rang]);
+      idsCases.push("#SCENE-col" + k);
+    });
+
+    // La pile, de haut en bas : le compteur, la plaque du suffixe long, la légende, puis l'objet.
+    const hTableau = HC + 2 * PAD_Y;
+    const PLAQUE = suffixe && !enLigne ? coupe(suffixe.toUpperCase(), GOTHIC, { larg: 590, haut: 128, max: 128, min: 56, lignes: 1, espace: 0.01 }) : null;
+    const hPlaque = PLAQUE ? PLAQUE.px + 24 : 0;
+    const LEG = coupe(legende, INTER9, { larg: 640, haut: 130, max: 58, min: 34, lignes: 2, interligne: 1.12 });
+    const hLeg = LEG.rangs.length * LEG.px * 1.12;
+    const total = hTableau + (hPlaque ? 44 + hPlaque : 0) + (hLeg ? 40 + hLeg : 0);
+    const Y0 = Math.round(476 + Math.max(0, (image ? 1236 - 260 : 1180) - 476 - total) / 2);
+    tableau.style.left = 450 - W / 2 + "px";
+    tableau.style.top = Y0 + "px";
+    let y = Y0 + hTableau;
+    if (PLAQUE) { ecrit(el("plaque"), PLAQUE); y += 44; el("plaque-zone").style.top = y + "px"; y += hPlaque; }
+    else el("plaque").style.display = "none";
+    ecrit(el("legende"), LEG);
+    if (hLeg) { y += 40; el("legende").style.top = y + "px"; y += hLeg; }
+    if (image) {
+      const t = Math.max(170, Math.min(280, 1330 - (y + 30)));
+      const o = el("objet");
+      o.src = image; o.style.width = o.style.height = t + "px";
+      o.style.left = 450 - t / 2 + "px"; o.style.top = y + 30 + "px";
+    } else el("objet").style.display = "none";
+    for (const [id, gx, gy, d] of [["r1", -260, 1180, 720], ["r2", 640, 1460, 560], ["r3", 700, -120, 480]]) {
+      const r = el(id); r.style.left = gx + "px"; r.style.top = gy + "px"; r.style.width = r.style.height = d + "px";
+    }
+    // La gerbe : quatorze éclats qui jaillissent du tableau quand il s'arrête.
+    const GERBE = [];
+    for (let k = 0; k < 14; k++) {
+      const e = document.createElement("div");
+      e.className = "SCENE-eclat"; e.id = "SCENE-g" + k;
+      e.style.background = ["var(--color-accent)", "var(--color-paper)", "var(--color-ink)"][k % 3];
+      if (k % 4 === 1) e.style.borderRadius = "50%";
+      el("gerbe").appendChild(e);
+      const angle = (-172 + k * (164 / 13)) * (Math.PI / 180); // un éventail vers le haut
+      const portee = 300 + ((k * 37) % 5) * 45;
+      GERBE.push([Math.cos(angle) * portee * 1.2, Math.sin(angle) * portee * 0.75, (k % 2 ? 1 : -1) * (120 + k * 17)]);
+    }
+
+    const tl = gsap.timeline({ paused: true });
+    const tFin = temps(0, Math.min(1.8, FIN * 0.6));
+    const dureeCompte = Math.min(1.6, Math.max(0.35, tFin - 0.15));
+    const tDebut = Math.max(0, tFin - dureeCompte);
+    const boucle = (cible, vars, periode, debut = 0) => {
+      const n = Math.max(1, Math.floor((D - debut) / periode));
+      tl.to(cible, { ...vars, duration: periode, ease: "sine.inOut", yoyo: true, repeat: n - 1 }, debut);
+    };
+
+    // Le fond vit : les hachures glissent, les roues dentées tournent.
+    tl.fromTo("#SCENE-hachures", { backgroundPosition: "0px 0px" }, { backgroundPosition: `${Math.round(D * 45)}px 0px`, duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-r1", { rotation: 0 }, { rotation: 22 * D, duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-r2", { rotation: 0 }, { rotation: -30 * D, duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-r3", { rotation: 0 }, { rotation: 34 * D, duration: D, ease: "none" }, 0);
+    // Première image : le tableau est là, à zéro ; l'objet aussi.
+    tl.set("#SCENE-tableau", { rotation: -2 }, 0);
+    tl.fromTo("#SCENE-tableau", { scale: 0.9 }, { scale: 1, duration: 0.4, ease: "back.out(2)" }, 0);
+    if (image) {
+      tl.fromTo("#SCENE-objet", { scale: 0.7, rotation: -12 }, { scale: 1, rotation: -6, duration: 0.45, ease: "back.out(2.2)" }, 0);
+      boucle("#SCENE-objet", { y: -16 }, 0.5, 0.45);
+    }
+
+    // Le compte : chaque bande roule comme un compteur kilométrique (une dizaine ne tourne
+    // que pendant que les unités passent de 9 à 0), et s'arrête pile sur le temps fort.
+    const compte = { v: 0 };
+    const pose = () => {
+      for (const [bande, rang] of bandes) {
+        const p = 10 ** rang;
+        let pos = Math.floor(compte.v / p) % 10;
+        const reste = compte.v % p;
+        pos += rang === 0 ? reste : Math.max(0, reste - (p - 1));
+        bande.style.transform = `translateY(${(-pos * H).toFixed(2)}px)`;
+      }
+    };
+    pose();
+    tl.fromTo(compte, { v: 0 }, { v: ENTIER, duration: Math.max(0.2, tFin - tDebut), ease: "power3.out", onUpdate: pose, immediateRender: false }, tDebut);
+
+    // Temps fort : le nombre est dit. Les chiffres tapent l'un après l'autre, tout réagit.
+    idsCases.forEach((id, k) => tl.to(id, { keyframes: [{ y: -18, duration: 0.06, ease: "power2.out" }, { y: 0, duration: 0.3, ease: "bounce.out" }] }, tFin + k * 0.03));
+    tl.to("#SCENE-tableau", { keyframes: [{ scale: 1.07, duration: 0.07 }, { scale: 1, duration: 0.4, ease: "back.out(3)" }] }, tFin);
+    tl.to("#SCENE-monde", { keyframes: [{ x: 12, duration: 0.033 }, { x: -7, duration: 0.033 }, { x: 0, duration: 0.04 }], ease: "none" }, tFin);
+    if (enLigne) tl.to("#SCENE-suffixe", { keyframes: [{ rotation: 12, y: -20, duration: 0.07 }, { rotation: 0, y: 0, duration: 0.45, ease: "elastic.out(1, 0.4)" }] }, tFin);
+    if (prefixe) tl.to("#SCENE-prefixe", { keyframes: [{ rotation: -12, duration: 0.07 }, { rotation: 0, duration: 0.45, ease: "elastic.out(1, 0.4)" }] }, tFin);
+    if (PLAQUE) {
+      tl.set("#SCENE-plaque", { rotation: 2 }, 0);
+      tl.fromTo("#SCENE-plaque", { opacity: 0, scale: 1.4 }, { opacity: 1, scale: 1, duration: 0.1, ease: "power4.in" }, Math.max(0, tFin - 0.08));
+    }
+    if (legende) tl.fromTo("#SCENE-legende", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out" }, tFin + 0.22);
+    if (image) tl.to("#SCENE-objet", { keyframes: [{ scale: 1.3, rotation: 10, duration: 0.1, ease: "power2.out" }, { scale: 1, rotation: -6, duration: 0.5, ease: "elastic.out(1, 0.35)" }] }, tFin);
+    for (const id of ["#SCENE-r1", "#SCENE-r2", "#SCENE-r3"]) tl.to(id + " i", { keyframes: [{ scale: 1.08, duration: 0.06 }, { scale: 1, duration: 0.4, ease: "elastic.out(1, 0.3)" }] }, tFin);
+    const cx = 450, cy = Y0 + hTableau / 2;
+    GERBE.forEach(([dx, dy, rot], k) => {
+      const id = "#SCENE-g" + k, quand = tFin + (k % 3) * 0.015;
+      tl.set(id, { x: cx, y: cy, opacity: 0 }, 0);
+      tl.fromTo(id, { x: cx, y: cy, scale: 0.2, rotation: 0, opacity: 1 }, { x: cx + dx, y: cy + dy, scale: 1, rotation: rot, duration: 0.42, ease: "power3.out", immediateRender: false }, quand);
+      tl.to(id, { y: cy + dy + 560, rotation: rot * 2, duration: 0.7, ease: "power2.in" }, quand + 0.42);
+      tl.set(id, { opacity: 0 }, quand + 1.12);
+    });
+
+    // Sortie : on plonge dans la case du milieu, dont le papier couvre l'écran.
+    if (SORTIE) {
+      const milieu = idsCases[Math.floor((idsCases.length - 1) / 2)];
+      tl.to(".SCENE-bande, .SCENE-pli", { opacity: 0, duration: 0.08, ease: "power2.in" }, FIN);
+      tl.set(["#SCENE-tableau", milieu], { zIndex: 5 }, FIN);
+      tl.set("#SCENE-tableau", { boxShadow: "none" }, FIN + 0.1);
+      tl.to(milieu, { scale: 30, duration: 0.35, ease: "power3.in" }, FIN);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

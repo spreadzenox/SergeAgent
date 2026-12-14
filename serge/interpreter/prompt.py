@@ -20,6 +20,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from serge.capabilities import CAPABILITIES
 from serge.consignes import consignes_arrivees
 from serge.db.store import utcnow
 from serge.interpreter.halt import TaskFrozen, check_halt
@@ -37,6 +38,7 @@ from serge.interpreter.tool_calls import (
     call_limits,
     drop_old_images,
     limited_call,
+    tool_text,
 )
 from serge.interpreter.tools import fixed_params, run_tool, tool_schema
 from serge.llm.client import ChatResult
@@ -55,6 +57,9 @@ class Invocation:
     max_tool_turns: int
     capability_id: str
     step_id: str
+    # L'effort de réflexion du modèle (``low`` … ``max``) ; vide : celui du
+    # modèle.
+    effort: str = ''
 
 
 def load_invocation(
@@ -62,7 +67,7 @@ def load_invocation(
 ) -> Invocation:
     row = conn.execute(
         'SELECT id, title, type, model_tier, prompt, gets_serge_intro,'
-        ' default_max_rows, max_tool_turns, capability_id, step_id'
+        ' default_max_rows, max_tool_turns, capability_id, step_id, effort'
         ' FROM invocations'
         ' WHERE id=?',
         (invocation_id,),
@@ -80,6 +85,7 @@ def load_invocation(
         int(row[7]),
         str(row[8]),
         str(row[9] or ''),
+        str(row[10] or ''),
     )
 
 
@@ -209,6 +215,13 @@ def callable_tools(
         if str(tool_id) not in links and schema is not None:
             schemas.append(schema)
             links[str(tool_id)] = None
+    # Un outil qu'Anthropic connaît : son type, pour l'appel direct.
+    natifs = {c.id: c.anthropic for c in CAPABILITIES if c.anthropic}
+    sortes = dict(conn.execute('SELECT id, capability_id FROM tools'))
+    for schema in schemas:
+        natif = natifs.get(sortes.get(schema['function']['name'], ''))
+        if natif:
+            schema['anthropic'] = natif
     return schemas, links
 
 
@@ -219,6 +232,31 @@ Record = Callable[[ChatResult | None, str], None]
 
 # Exemples : « API: OpenRouter HTTP 429 », « API: Anthropic HTTP 529 ».
 _PASSAGERE = re.compile(r'(NETWORK|EMPTY|API: \w+ HTTP (429|5\d\d))')
+
+
+def assistant_turn(result: ChatResult) -> dict[str, Any]:
+    """La réponse du modèle, telle qu'elle entre dans l'historique.
+
+    Venue d'Anthropic, elle garde aussi ses blocs tels qu'il les a rendus
+    (``blocks`` : sa réflexion comprise), qui repartent tels quels au tour
+    suivant.
+    """
+    turn: dict[str, Any] = {
+        'role': 'assistant',
+        'content': result.text or None,
+    }
+    if result.tool_calls:
+        turn['tool_calls'] = [
+            {
+                'id': call.id,
+                'type': 'function',
+                'function': {'name': call.name, 'arguments': call.arguments},
+            }
+            for call in result.tool_calls
+        ]
+    if result.blocks:
+        turn['blocks'] = [dict(block) for block in result.blocks]
+    return turn
 
 
 def _passagere(exc: Exception) -> bool:
@@ -290,7 +328,16 @@ def converse(
     seul résultat ne coûte pas à chaque tour. L'attente, les pauses et
     cette taille se règlent sur la page Pipeline (« Appels au modèle »),
     les textes ajoutés au modèle aussi.
+
+    L'historique ne fait que s'allonger. Appelé directement, Anthropic
+    retire lui-même les vieux résultats d'outils et résume un long
+    historique : une image rendue par un outil reste dans son résultat.
+    Par OpenRouter, elle part dans un message à part, et les vieilles
+    captures sont retirées ici, par paquets.
     """
+    from serge.llm.anthropic_direct import direct
+
+    chez_anthropic = direct(conn, model)
     reglages = policy_en_vigueur(conn)['llm_calls']
     pauses = [float(p) for p in reglages['retry_pauses_s']]
     max_result_chars = int(reglages['tool_result_max_chars'])
@@ -315,11 +362,12 @@ def converse(
             # Certains modèles rendent une réponse vide quand on leur
             # interdit les outils sans rien dire : on le leur dit.
             history.append({'role': 'user', 'content': fin_des_outils})
-        drop_old_images(
-            history,
-            captures_gardees,
-            serge_text(conn, 'capture_retiree', n=str(captures_gardees)),
-        )
+        if not chez_anthropic:
+            drop_old_images(
+                history,
+                captures_gardees,
+                serge_text(conn, 'capture_retiree', n=str(captures_gardees)),
+            )
         check_halt(conn, task_id)
         result = _call_model(
             caller,
@@ -337,23 +385,7 @@ def converse(
             return result, history
         if record is not None:
             record(result, 'outil')
-        history.append(
-            {
-                'role': 'assistant',
-                'content': result.text or None,
-                'tool_calls': [
-                    {
-                        'id': call.id,
-                        'type': 'function',
-                        'function': {
-                            'name': call.name,
-                            'arguments': call.arguments,
-                        },
-                    }
-                    for call in result.tool_calls
-                ],
-            }
-        )
+        history.append(assistant_turn(result))
         images: list[str] = []
         gel: tuple[str, str] | None = None
         for call in result.tool_calls:
@@ -367,20 +399,20 @@ def converse(
                     str(outcome.get('attente') or ''),
                 )
             image = outcome.pop('image', None)
-            if isinstance(image, str) and image.startswith('data:image/'):
+            vue = isinstance(image, str) and image.startswith('data:image/')
+            if vue and not chez_anthropic:
                 outcome['image'] = 'montrée dans le message suivant'
-                images.append(image)
-            history.append(
-                {
-                    'role': 'tool',
-                    'tool_call_id': call.id,
-                    'content': bounded(
-                        json.dumps(outcome, ensure_ascii=False, default=str),
-                        max_result_chars,
-                        note_coupure,
-                    ),
-                }
-            )
+                images.append(str(image))
+            resultat: dict[str, Any] = {
+                'role': 'tool',
+                'tool_call_id': call.id,
+                'content': bounded(
+                    tool_text(outcome), max_result_chars, note_coupure
+                ),
+            }
+            if vue and chez_anthropic:
+                resultat['images'] = [image]
+            history.append(resultat)
         if images:
             # Une image ne peut pas être le résultat d'un outil chez tous
             # les fournisseurs : elle part dans un message à part, juste

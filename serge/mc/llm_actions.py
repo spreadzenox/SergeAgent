@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""MC : modifier une invocation (prompt, niveau, file, priorité, allumée).
+"""MC : modifier une invocation (prompt, niveau, réflexion, file, priorité,
+allumée).
 
 Le changement est écrit dans ``invocations`` et noté au journal ; la
 prochaine tâche de l'invocation en tient compte, sans redémarrage. Créer
@@ -54,6 +55,10 @@ def _changements(body: dict) -> tuple[dict[str, object], str]:
         if not isinstance(body['model_tier'], str) or not body['model_tier']:
             return {}, 'model_tier'
         updates['model_tier'] = body['model_tier']
+    if 'effort' in body:
+        if body['effort'] not in EFFORTS:
+            return {}, 'effort'
+        updates['effort'] = EFFORTS[body['effort']]
     if 'priority' in body:
         priority = body['priority']
         if (
@@ -74,9 +79,21 @@ def _changements(body: dict) -> tuple[dict[str, object], str]:
     return updates, ''
 
 
+# La réflexion d'une invocation, telle que Mission Control la propose, et
+# l'effort demandé au modèle (vide : celui du modèle).
+EFFORTS = {
+    'celle du modèle': '',
+    'faible': 'low',
+    'moyenne': 'medium',
+    'forte': 'high',
+    'très forte': 'xhigh',
+    'maximale': 'max',
+}
+
 AIDES = {
     'prompt': f'Un texte, pas vide, de {PROMPT_MAX} caractères au plus.',
     'model_tier': 'Un niveau de la page Pipeline : fast, mid, smart, code…',
+    'effort': 'Une réflexion : ' + ', '.join(EFFORTS) + '.',
     'priority': 'Entier de 0 à 100.',
     'enabled': 'Booléen attendu.',
     'queue_id': 'Une file en base : conversations ou works.',
@@ -116,7 +133,7 @@ class LlmActionsMixin(_Base):
                 400,
                 'Rien à modifier.',
                 'fields',
-                'Donne prompt, model_tier, queue_id, priority ou enabled.',
+                'Donne prompt, model_tier, effort, queue_id, priority ou enabled.',
             )
             return
         with self._db() as conn:

@@ -1,0 +1,88 @@
+LE DESIGN D'UN PRODUIT DE SERGE
+Guide de l'atelier, à lire avant de dessiner le premier écran. Adapté
+librement de la compétence « frontend-design » publiée par Anthropic.
+
+Le but : une personne qui ouvre le produit sur son téléphone doit avoir
+envie de s'en servir et de le montrer. Un écran qui ressemble à mille
+autres pages générées est un défaut, même s'il marche.
+
+
+1. PARTIR DU SUJET
+
+Avant de choisir une couleur, réponds en trois lignes : pour qui (âge,
+moment de la journée, humeur), pour faire quoi, et ce que le monde de ce
+sujet a de reconnaissable (ses objets, ses matières, ses mots, ses
+couleurs). Un outil pour réviser le bac et un outil pour gérer un potager
+ne se ressemblent pas. Les choix visuels viennent de là, pas d'un modèle de
+page.
+
+La première page montre tout de suite la chose la plus parlante du sujet :
+l'outil lui-même quand c'est possible, prêt à servir, plutôt qu'un grand
+titre et trois arguments.
+
+
+2. UNE DIRECTION, ÉCRITE AVANT LE CODE
+
+Écris-la dans un fichier du chantier (par exemple design-notes.txt), puis
+garde-la :
+- les couleurs : 4 à 6 valeurs nommées (le fond, le texte, l'accent, les
+  états) ;
+- les polices : une ou deux familles choisies pour ce sujet (pas celle
+  qu'on prend par défaut), avec une échelle de tailles et de graisses ;
+- la mise en page : comment les écrans s'organisent sur un téléphone,
+  puis sur un ordinateur ;
+- une idée forte : la seule chose dont on se souviendra (une
+  illustration, une manière d'afficher le résultat, un geste). Le reste
+  reste calme autour d'elle.
+
+Relis-la ensuite comme un concurrent : si tu serais arrivé au même
+résultat pour n'importe quel autre produit, change ce qui est générique.
+
+
+3. CE QUI TRAHIT UNE PAGE GÉNÉRÉE (à n'utiliser que si le sujet le demande)
+
+- un fond crème avec un titre à empattements et un accent terre cuite ;
+- un fond presque noir avec un seul accent vert acide ;
+- tout découpé en cartes identiques, mêmes coins arrondis, même ombre
+  grise, des dégradés en décoration ;
+- un petit libellé en capitales au-dessus de chaque titre, des chiffres
+  « 01 / 02 / 03 » sur un contenu qui n'est pas une suite, une flèche
+  ajoutée à chaque bouton ;
+- un seul mot du titre mis en couleur ou en italique ;
+- une animation d'apparition sur chaque section.
+
+
+4. LES RÈGLES DE FOND
+
+- Lisible sur un téléphone : texte courant d'au moins 16 px, lignes de
+  moins de 80 caractères, contrastes suffisants, zones à toucher d'au
+  moins 44 px, rien qui dépasse de l'écran.
+- Le mouvement sert : il répond à un geste (ouvrir, valider, montrer ce qui
+  a changé), ou il y a un seul moment orchestré au chargement. Le réglage
+  « réduire les animations » du téléphone est respecté.
+- Chaque état a son écran : vide (il invite à agir), en cours (on voit que
+  ça travaille), résultat, erreur (elle dit ce qui s'est passé et comment
+  continuer, sans s'excuser).
+- Les mots sont du design : ceux de la personne, pas ceux du code. Un
+  bouton dit exactement ce qu'il fait (« Recevoir mon programme », pas
+  « Valider »), et la même action garde le même nom partout.
+
+
+5. SE RELIRE AVEC LES YEUX DE LA PERSONNE
+
+Le produit lancé dans le chantier, prends des captures :
+  capturer http://localhost:8080 -o captures --echelle 2
+  capturer http://localhost:8080 -o captures --echelle 2 --ordinateur
+  capturer --aide        (cliquer, taper, défiler entre deux captures)
+Regarde-les avec « Regarder une image du chantier ». Pour chaque écran,
+demande-toi :
+- en cinq secondes, comprend-on ce que fait le produit et où toucher ?
+- qu'est-ce qui fait « modèle de page » ? qu'est-ce qui est propre à ce
+  sujet ?
+- la hiérarchie est-elle claire (une chose principale par écran) ?
+- un texte est-il coupé, trop petit, trop serré, mal aligné ?
+- l'écran d'un état difficile (vide, erreur, très long contenu) tient-il ?
+- les erreurs rendues par « capturer » sont-elles toutes corrigées ?
+Corrige, reprends les captures, et recommence tant que tu trouves quelque
+chose à redire. Avant de rendre, retire un ornement : celui qui ne sert à
+rien.

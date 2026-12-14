@@ -1,0 +1,15 @@
+{
+  "nom": "fin-appel",
+  "titre": "La fin : le nom du produit, son adresse en très gros sur une plaque, un seul bouton d'action que la main touche",
+  "quand": "Toujours en dernier, quand la voix dit où aller et quoi faire. Pas de sortie : elle tient jusqu'à la fin du film.",
+  "temps": ["le nom du produit claque (déjà là dès la première image s'il est dit tout au début)", "l'adresse tombe sur sa plaque", "le bouton de l'action est tamponné"],
+  "variables": [
+    {"id": "produit", "type": "texte", "label": "Le nom du produit", "exemple": "Serge", "requis": true, "max": 24},
+    {"id": "adresse", "type": "texte", "label": "L'adresse à taper, sans https:// (elle se coupe après un / ou un tiret, ou avant un point)", "exemple": "serge-agent.fr", "requis": true, "max": 40},
+    {"id": "action", "type": "texte", "label": "La seule chose à faire, à l'impératif et courte", "exemple": "Essaie gratuitement", "requis": true, "max": 30},
+    {"id": "image", "type": "image", "label": "Un objet du sujet (un émoji), posé sur le coin de la plaque", "exemple": "assets/emoji/rocket.svg", "requis": false}
+  ],
+  "duree_min": 2,
+  "duree_max": 8,
+  "place_mots_cles": "aucune"
+}

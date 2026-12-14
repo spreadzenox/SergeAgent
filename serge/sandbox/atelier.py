@@ -38,12 +38,11 @@ from serge.sandbox.chantier import (
     chantier_id,
     ensure_chantier,
     sandbox_command,
-    sandbox_edit_file,
-    sandbox_read_file,
-    sandbox_write_file,
 )
 from serge.sandbox.docker import DockerError, docker_bytes, journal
+from serge.sandbox.fichiers import sandbox_text_editor
 from serge.sandbox.produit_en_ligne import product_command
+from serge.sandbox.scenes import sandbox_keep_scenes
 
 SORTES = {
     '.png': 'image/png',
@@ -301,10 +300,9 @@ def speech(
 RUNNERS = {
     'product_command': product_command,
     'sandbox_command': sandbox_command,
-    'sandbox_read_file': sandbox_read_file,
-    'sandbox_write_file': sandbox_write_file,
-    'sandbox_edit_file': sandbox_edit_file,
+    'sandbox_text_editor': sandbox_text_editor,
     'sandbox_image': sandbox_image,
     'sandbox_keep_file': sandbox_keep_file,
+    'sandbox_keep_scenes': sandbox_keep_scenes,
     'speech': speech,
 }

@@ -1,0 +1,16 @@
+{
+  "nom": "chiffre-compteur",
+  "titre": "Un nombre qui se compte sur un compteur à rouleaux, et tout réagit quand il s'arrête",
+  "quand": "Quand la voix donne un chiffre fort : un prix, un gain, un nombre de clients, un temps gagné.",
+  "temps": ["le nombre est dit : le compte s'arrête pile dessus"],
+  "variables": [
+    {"id": "nombre", "type": "nombre", "label": "Le nombre à compter (entier ou avec une ou deux décimales, sans signe)", "exemple": 2400, "requis": true, "max": 9999999},
+    {"id": "prefixe", "type": "texte", "label": "Ce qui précède le nombre (« + », « x », « - »)", "exemple": "+", "requis": false, "max": 3},
+    {"id": "suffixe", "type": "texte", "label": "L'unité : trois signes au plus (« € », « % », « h ») sur la même ligne, plus long (« clients ») sur une plaque dessous", "exemple": "€", "requis": false, "max": 16},
+    {"id": "legende", "type": "texte", "label": "Ce que compte ce nombre", "exemple": "gagnés le premier mois", "requis": false, "max": 50},
+    {"id": "image", "type": "image", "label": "Un objet du sujet (un émoji), posé sous le compteur", "exemple": "assets/emoji/money_bag.svg", "requis": false}
+  ],
+  "duree_min": 2,
+  "duree_max": 7,
+  "place_mots_cles": "haut"
+}

@@ -298,6 +298,7 @@ def _seed_invocation(conn: sqlite3.Connection, inv: Mapping[str, Any]) -> None:
         gets_serge_intro=int(bool(inv.get('gets_serge_intro', False))),
         default_max_rows=int(inv.get('default_max_rows', 50)),
         max_tool_turns=int(inv.get('max_tool_turns', 12)),
+        effort=str(inv.get('effort', '')),
         single_pending_param=str(inv.get('single_pending', '')),
         capability_id=str(inv.get('capability', '')),
         origin='code',

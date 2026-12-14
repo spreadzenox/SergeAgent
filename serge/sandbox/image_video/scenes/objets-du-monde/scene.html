@@ -1,0 +1,160 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--color-ground); overflow: hidden; }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-monde, #SCENE-monde * { box-sizing: border-box; }
+    /* Les rayons qui tournent derrière le mot. */
+    #SCENE-rayons { position: absolute; left: -750px; top: -430px; width: 2400px; height: 2400px; border-radius: 50%; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--color-ink) 8%, transparent) 0deg 7deg, transparent 7deg 20deg); }
+    .SCENE-onde { position: absolute; left: 90px; top: 410px; width: 720px; height: 720px; border-radius: 50%; border: 10px solid var(--color-accent); opacity: 0; }
+    #SCENE-disque { position: absolute; left: 110px; top: 430px; width: 680px; height: 680px; border-radius: 50%; background: var(--color-paper); border: 8px solid var(--color-ink); box-shadow: 18px 18px 0 var(--color-accent); }
+    #SCENE-centre { position: absolute; left: 120px; top: 0; width: 660px; text-align: center; }
+    #SCENE-mot { display: inline-block; font: 400 240px "League Gothic", sans-serif; line-height: 0.92; color: var(--color-ink); text-transform: uppercase; white-space: nowrap; }
+    #SCENE-souligne { width: 100%; height: 22px; margin-top: 6px; background: var(--color-accent); border-radius: 11px; }
+    #SCENE-sous { display: block; margin: 22px auto 0; width: 520px; font: 900 50px "Inter", sans-serif; line-height: 1.1; color: var(--color-ink); text-align: center; text-wrap: balance; }
+    .SCENE-objet { position: absolute; left: 0; top: 0; }
+    .SCENE-emoji { width: 190px; height: 190px; filter: drop-shadow(9px 9px 0 var(--color-ink)); }
+    .SCENE-capture { width: 220px; height: 150px; object-fit: cover; border: 7px solid var(--color-ink); background: var(--color-paper); box-shadow: 10px 10px 0 var(--color-ink); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -7px; top: -24px; width: 14px; height: 48px; background: var(--color-ink); }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <!-- data-font-family : déclare les polices au compilateur même si une variable casse la feuille de style (une apostrophe droite y ouvre une chaîne CSS). -->
+    <div id="SCENE-monde" data-font-family='"League Gothic", "Inter"'>
+      <div id="SCENE-rayons" data-layout-ignore></div>
+      <div id="SCENE-onde1" class="SCENE-onde" data-layout-ignore></div>
+      <div id="SCENE-onde2" class="SCENE-onde" data-layout-ignore></div>
+      <div id="SCENE-disque" data-layout-ignore></div>
+      <div id="SCENE-objets"></div>
+      <div id="SCENE-centre">
+        <div id="SCENE-bloc"><span id="SCENE-mot"></span><div id="SCENE-souligne" data-layout-ignore></div></div>
+        <span id="SCENE-sous"></span>
+      </div>
+      <div id="SCENE-eclat" class="SCENE-eclat" data-layout-ignore></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 6);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.4 : D - 0.15;
+    const $ = (id) => document.getElementById(id);
+    const chaine = (x) => String(x ?? "").trim();
+    const avant = (t, d) => Math.max(0, t - d);
+
+    // Trois temps forts : le mot claque, les objets jaillissent, le sous-mot (ou un sursaut de tous).
+    const brut = Array.isArray(v.temps) ? v.temps : [];
+    const defauts = [0.1, 0.38, 0.66];
+    const T = [];
+    for (let k = 0; k < 3; k++) {
+      let t = Number(brut[k]);
+      if (!isFinite(t)) t = defauts[k] * FIN;
+      t = Math.min(Math.max(t, 0), FIN - 0.25 * (2 - k));
+      if (k > 0) t = Math.max(t, T[k - 1] + 0.25);
+      T.push(+t.toFixed(3));
+    }
+
+    // Le mot central, aussi grand que le disque le permet.
+    const CX = 450, CY = 770;
+    const mot = $("SCENE-mot");
+    mot.textContent = chaine(v.mot) || "…";
+    let px = 240;
+    while (px > 60 && mot.offsetWidth > 540) { px -= 4; mot.style.fontSize = px + "px"; }
+    const sousTexte = chaine(v.sous_mot);
+    const sous = $("SCENE-sous");
+    if (sousTexte) {
+      sous.textContent = sousTexte;
+      let p2 = 50;
+      while (p2 > 30 && sous.offsetHeight > 110) { p2 -= 2; sous.style.fontSize = p2 + "px"; }
+    } else sous.style.display = "none";
+    $("SCENE-souligne").style.width = mot.offsetWidth + "px";
+    $("SCENE-souligne").style.margin = "6px auto 0";
+    const centre = $("SCENE-centre");
+    centre.style.top = CY - centre.offsetHeight / 2 + "px";
+
+    // Les objets : 2 à 6 images posées autour du disque, en haut et en bas, jamais sur le mot.
+    let objets = v.objets;
+    if (typeof objets === "string") { try { objets = JSON.parse(objets); } catch (e) { objets = [objets]; } }
+    if (!Array.isArray(objets)) objets = [];
+    objets = objets.map(chaine).filter(Boolean).slice(0, 6);
+    const ANGLES = [-128, 52, -52, 128, -90, 90];
+    const places = objets.map((src, k) => {
+      const a = (ANGLES[k] * Math.PI) / 180;
+      return { src, x: CX + 330 * Math.cos(a), y: CY + 400 * Math.sin(a), k };
+    });
+    places.forEach((p) => {
+      const img = document.createElement("img");
+      const capture = /\.(png|jpe?g|webp)$/i.test(p.src) && !/emoji/.test(p.src);
+      img.className = "SCENE-objet " + (capture ? "SCENE-capture" : "SCENE-emoji");
+      img.id = `SCENE-objet${p.k}`;
+      img.alt = "";
+      img.src = p.src;
+      img.setAttribute("data-layout-ignore", "");
+      $("SCENE-objets").appendChild(img);
+      p.l = capture ? 220 : 190;
+      p.h = capture ? 150 : 190;
+    });
+
+    const eclat = $("SCENE-eclat");
+    for (let j = 0; j < 10; j++) {
+      const trait = document.createElement("i");
+      trait.style.transform = `rotate(${j * 36 + 18}deg) translateY(-380px)`;
+      eclat.appendChild(trait);
+    }
+
+    const tl = gsap.timeline({ paused: true });
+    const secousse = (quand, dy) =>
+      tl.to("#SCENE-monde", { keyframes: [{ y: dy, duration: 0.033 }, { y: -dy * 0.5, duration: 0.033 }, { y: 0, duration: 0.033 }], ease: "none" }, quand);
+    const onde = (sel, quand) => {
+      tl.fromTo(sel, { opacity: 0, scale: 0.92 }, { opacity: 0.9, duration: 0.03, ease: "none" }, quand);
+      tl.to(sel, { opacity: 0, scale: 1.45, duration: 0.57, ease: "power2.out" }, quand + 0.03);
+    };
+
+    // Le décor vit dès la première image : les rayons tournent, le disque respire.
+    tl.fromTo("#SCENE-rayons", { rotation: 0 }, { rotation: 8 * D, duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-disque", { scale: 0.9, rotation: -6 }, { scale: 1, rotation: 0, duration: Math.max(0.2, T[0]), ease: "power2.out" }, 0);
+
+    // 1. Le mot claque pile sur le premier temps (déjà à moitié là s'il est dit d'emblée).
+    const deja = T[0] < 0.15;
+    tl.fromTo("#SCENE-bloc", { opacity: deja ? 0.85 : 0, scale: deja ? 1.04 : 1.8 }, { opacity: 1, scale: 1, duration: Math.max(0.06, Math.min(0.12, T[0])), ease: "power4.in" }, avant(T[0], 0.12));
+    tl.fromTo("#SCENE-souligne", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.22, ease: "power3.out" }, T[0] + 0.04);
+    tl.set("#SCENE-eclat", { x: CX, y: CY }, 0);
+    tl.fromTo("#SCENE-eclat", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, T[0]);
+    tl.to("#SCENE-eclat", { opacity: 0, scale: 1.3, duration: 0.25, ease: "power2.out" }, T[0] + 0.07);
+    tl.to("#SCENE-disque", { keyframes: [{ scale: 1.05, duration: 0.06 }, { scale: 1, duration: 0.25, ease: "back.out(3)" }] }, T[0]);
+    onde("#SCENE-onde1", T[0]);
+    secousse(T[0], 12);
+    // Le mot respire ensuite, très légèrement.
+    tl.to("#SCENE-mot", { scale: 1.03, duration: Math.max(0.3, D - T[0] - 0.4), ease: "sine.inOut" }, T[0] + 0.3);
+
+    // 2. Les objets attendent, petits, au bord du disque (ils peuplent la première image),
+    //    puis jaillissent à leur taille et flottent.
+    places.forEach((p, k) => {
+      const x = p.x - p.l / 2, y = p.y - p.h / 2;
+      const arrivee = T[1] + 0.05 * k;
+      const rot = [-10, 8, 12, -8, 4, -5][k];
+      const xa = CX + (p.x - CX) * 0.86 - p.l / 2, ya = CY + (p.y - CY) * 0.86 - p.h / 2;
+      tl.fromTo(`#SCENE-objet${k}`, { x: xa, y: ya, scale: 0.45, rotation: -rot }, { x: xa + (k % 2 ? 10 : -10), rotation: rot, duration: Math.max(0.1, avant(arrivee, 0.2)), ease: "sine.inOut" }, 0);
+      tl.to(`#SCENE-objet${k}`, { x, y, scale: 1, rotation: rot, duration: 0.32, ease: "back.out(2.2)" }, avant(arrivee, 0.2));
+      const periode = 1.1 + 0.15 * (k % 3);
+      const n = Math.max(0, Math.floor((D - arrivee - 0.4) / periode) - 1);
+      tl.to(`#SCENE-objet${k}`, { keyframes: [{ y: y - 16, rotation: rot + 5, duration: periode / 2, ease: "sine.inOut" }, { y, rotation: rot, duration: periode / 2, ease: "sine.inOut" }], repeat: n }, arrivee + 0.3);
+    });
+    secousse(T[1], -8);
+    onde("#SCENE-onde2", T[1]);
+
+    // 3. Le sous-mot se pose (s'il y en a un) et tous les objets sursautent ensemble.
+    if (sousTexte) tl.fromTo("#SCENE-sous", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.25, ease: "power3.out" }, avant(T[2], 0.1));
+    tl.to("#SCENE-disque", { keyframes: [{ scale: 1.06, rotation: 3, duration: 0.07 }, { scale: 1, rotation: 0, duration: 0.3, ease: "back.out(3)" }] }, T[2]);
+    tl.to("#SCENE-objets", { keyframes: [{ scale: 1.08, duration: 0.07 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }], transformOrigin: `${CX}px ${CY}px` }, T[2]);
+    onde("#SCENE-onde1", T[2]);
+    secousse(T[2], 10);
+
+    // La sortie : le disque grandit jusqu'à couvrir l'écran, le mot et les objets s'effacent.
+    if (SORTIE) {
+      tl.set("#SCENE-disque", { zIndex: 50, boxShadow: "none" }, D - 0.36);
+      tl.to(["#SCENE-centre", "#SCENE-objets"], { opacity: 0, duration: 0.12, ease: "power2.in" }, D - 0.36);
+      tl.to("#SCENE-disque", { scale: 7, duration: 0.35, ease: "power3.in" }, D - 0.35);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

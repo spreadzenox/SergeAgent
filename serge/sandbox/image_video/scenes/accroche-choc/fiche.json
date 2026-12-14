@@ -1,0 +1,14 @@
+{
+  "nom": "accroche-choc",
+  "titre": "L'accroche : une phrase forte en deux lignes qui claquent, sous un objet du sujet",
+  "quand": "Au tout début du film : la phrase qui donne envie de rester. Sa première image sert de vignette (l'objet et la première ligne y sont déjà).",
+  "temps": ["la première ligne claque (elle est déjà lisible dès la première image)", "la seconde ligne tombe"],
+  "variables": [
+    {"id": "ligne1", "type": "texte", "label": "La première ligne : la situation ou la question", "exemple": "Un logo à 500 € ?", "requis": true, "max": 30},
+    {"id": "ligne2", "type": "texte", "label": "La seconde ligne : le choc", "exemple": "Serge le fait pour 9 €.", "requis": true, "max": 30},
+    {"id": "image", "type": "image", "label": "Un objet du sujet (un émoji), posé au-dessus des lignes sur une étoile", "exemple": "assets/emoji/fire.svg", "requis": false}
+  ],
+  "duree_min": 2,
+  "duree_max": 6,
+  "place_mots_cles": "aucune"
+}

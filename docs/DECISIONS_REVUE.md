@@ -3986,3 +3986,69 @@ qui se fait en ce moment sur TikTok (le relecteur, aussi vérifier ce que
 la vidéo affirme) ; le monteur, une référence technique ou une idée de
 mise en scène. Une recherche coûte environ 0,012 $.
 
+### Q144 — Un Serge plus ambitieux : son harnais réparé, des sites qui se regardent, des vidéos par scènes préfaites (demandé par Clem, 14 décembre 2026)
+
+Clem trouvait Serge peu ambitieux, fade et cher à côté de Claude Code,
+et a demandé une enquête sur l'état de l'art (harnais, consignes,
+outils, environnement), puis une seule grosse PR pour que les sites
+fassent professionnel et que les vidéos TikTok soient meilleures et moins
+chères. L'enquête (un document partagé hors du dépôt) a trouvé surtout :
+une boucle qui jetait la réflexion du modèle à chaque tour et rejouait
+tout l'historique, des captures qui restaient dans le contexte jusqu'à
+la fin, des constructeurs qui n'avaient jamais vu leur produit, aucune
+direction artistique, et des vidéos écrites entièrement à la main à
+chaque fois (cher et inégal).
+
+Décidé (Clem, 14 décembre) :
+
+1. **Le harnais, réparé** (la comparaison avec l'Agent SDK d'Anthropic
+   viendra après) :
+   - un appel direct à Anthropic garde sa réflexion d'un tour à l'autre :
+     l'historique ne fait que s'allonger, et chaque réponse repart telle
+     qu'elle est venue ;
+   - Anthropic gère le contexte : au-delà de 100 000 jetons, les vieux
+     résultats d'outils s'effacent (les 5 derniers restent) ; au-delà de
+     180 000, l'historique est résumé. Réglages page Policy, « Appels
+     LLM » ;
+   - une capture reste dans le résultat de l'outil qui l'a prise, et s'en
+     va avec lui ;
+   - la réflexion se règle par invocation (page LLM, « Réflexion ») :
+     moyenne pour le monteur et les relecteurs, sur qui Sonnet réfléchit
+     de nouveau ; les autres gardent celle de leur modèle ;
+   - lire, écrire et modifier un fichier deviennent un seul éditeur, au
+     format de celui qu'Anthropic connaît (voir, créer, remplacer un
+     passage, insérer) ; le relecteur d'une vidéo l'a en lecture seule.
+2. **Les constructeurs se regardent** : le chantier part de l'image de
+   l'atelier (un Chrome sans écran, « capturer », les guides). Le
+   constructeur capture son produit sur téléphone et sur ordinateur,
+   regarde chaque écran et chacun de ses états, et le critique comme un
+   directeur artistique, d'après un guide de design
+   (`/opt/atelier/guides/design.txt`, adapté du skill frontend-design
+   d'Anthropic). Le concepteur écrit une direction artistique dans le
+   plan, le constructeur la suit, le relecteur note le design de 1 à 5.
+   Pas de navigateur qu'il pilote : Q136 tient sur ce point, et « n'essaie
+   pas le produit dans un navigateur » devient « regarde-le par des
+   captures ». Un chantier né sur une autre image est refait sur la
+   bonne, ses fichiers gardés.
+3. **Les vidéos, par scènes préfaites** (HyperFrames 0.10.44) :
+   - quatorze scènes paramétrées et éprouvées sont dans l'atelier
+     (`serge/sandbox/image_video/scenes/`) ; le monteur écrit
+     `montage.json` (les scènes, leurs variables, le mot de la voix où
+     chacune commence et où tombent ses temps forts) et « assembler »
+     écrit le projet ;
+   - une scène sur mesure seulement quand aucune ne convient, avec ce qui
+     existe : les guides du moteur, son catalogue d'effets et de
+     composants (licence Apache 2.0, jamais une vraie marque), le web ;
+   - une scène sur mesure d'une vidéo relue « bon » rejoint la
+     bibliothèque de Serge (`files/scenes/`, table `video_scenes`) : les
+     vidéos suivantes s'en servent, et la page Système la montre et la
+     retire ;
+   - des mots-clés à l'écran, calés sur le mot de la voix qui les dit
+     (revoit Q139 : pas de sous-titres, mais quelques mots qui comptent,
+     jamais un texte déjà à l'écran) ;
+   - deux passages de montage et de relecture au plus, au lieu de trois.
+4. **Pas d'essai payant avant la fusion** ; seulement un essai de l'API
+   depuis le serveur, pour moins de 0,50 $, dans un dossier temporaire.
+
+Pas fait : la comparaison avec l'Agent SDK ; le coût de chaque livrable
+par sorte de jeton dans Mission Control.

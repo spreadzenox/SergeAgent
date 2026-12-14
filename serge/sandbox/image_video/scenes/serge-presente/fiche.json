@@ -1,0 +1,15 @@
+{
+  "nom": "serge-presente",
+  "titre": "Serge se présente : un grand badge « Bonjour, je suis Serge », la pastille « IA » tamponnée, sa phrase dans une bulle",
+  "quand": "Quand la voix dit qui parle (« Je suis Serge, une IA qui… »), en général au début de la vidéo, juste après l'accroche.",
+  "temps": ["la voix dit le nom : il finit de s'écrire sur le badge", "la voix dit « IA » : la pastille IA est tamponnée", "la phrase arrive dans la bulle"],
+  "variables": [
+    {"id": "phrase", "type": "texte", "label": "Ce que fait Serge, en une phrase courte", "exemple": "Je crée ton site pendant que tu dors.", "requis": true, "max": 60},
+    {"id": "nom", "type": "texte", "label": "Le nom écrit sur le badge (Serge si vide)", "exemple": "Serge", "requis": false, "max": 12},
+    {"id": "salut", "type": "texte", "label": "Le bandeau du badge (« Bonjour, je suis » si vide)", "exemple": "Bonjour, je suis", "requis": false, "max": 20},
+    {"id": "image", "type": "image", "label": "Un objet qui dépasse derrière le badge (un émoji)", "exemple": "assets/emoji/robot.svg", "requis": false}
+  ],
+  "duree_min": 2,
+  "duree_max": 8,
+  "place_mots_cles": "aucune"
+}

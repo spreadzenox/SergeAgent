@@ -39,7 +39,6 @@ from serge.llm.anthropic_direct import (
     _catalog_prices,
     _cost,
     _error,
-    _thinking,
     anthropic_model,
 )
 from serge.paths import config_root
@@ -201,6 +200,18 @@ def search_public(
             row['age'] = str(item['page_age'])
         results.append(row)
     return {'ok': True, 'query': query, 'results': results, 'usage': usage}
+
+
+def _thinking(name: str) -> dict[str, str] | None:
+    """La réflexion coupée quand le modèle le permet : une recherche est un
+    seul appel. Sonnet 5.5 refuse ``disabled`` et prend ``between_tools`` ;
+    Opus 5.5 et Fable ne la coupent pas.
+    """
+    if name.startswith(('claude-opus-5-5', 'claude-fable', 'claude-mythos')):
+        return None
+    if name.startswith('claude-sonnet-5-5'):
+        return {'type': 'between_tools'}
+    return {'type': 'disabled'}
 
 
 def _failure(

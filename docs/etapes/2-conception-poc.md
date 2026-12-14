@@ -39,8 +39,10 @@ tickets sont dans `config/pipeline.yaml` et `config/ticket-types.yaml`.
    s'applique.
 4. **Construire le POC** (niveau « code ») travaille dans le chantier du
    business et vérifie son produit par des commandes (tests, requêtes au
-   serveur), sans navigateur : seul le relecteur navigue, avec un modèle
-   moins cher (Q96). Son compte rendu va dans `builds`. Une construction pas finie (plafond du jour atteint)
+   serveur) et par des captures de ses écrans, sur téléphone et sur
+   ordinateur, qu'il regarde et critique d'après un guide de design ; il
+   ne pilote pas de navigateur : seul le relecteur navigue, avec un modèle
+   moins cher (Q96, Q144). Son compte rendu va dans `builds`. Une construction pas finie (plafond du jour atteint)
    ou une publication ratée reprend, 3 reprises au plus.
 5. **Publier le POC en staging** : `staging-<nom du business>.<domaine>`,
    non indexé.

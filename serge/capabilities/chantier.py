@@ -55,41 +55,57 @@ CHANTIER: tuple[Capability, ...] = (
         ),
     ),
     Capability(
-        'sandbox_read_file',
-        'Lire un fichier du chantier',
-        'Rend des lignes d’un fichier du chantier : à partir d’une ligne, et'
-        ' au plus tant de lignes, pour ne pas renvoyer un gros fichier.',
-        'serge/sandbox/chantier.py',
+        'sandbox_text_editor',
+        'Voir et modifier les fichiers du chantier',
+        'Voit un fichier du chantier (ses lignes numérotées) ou un dossier'
+        ' (ses fichiers), crée un fichier, remplace un passage exact présent'
+        ' une seule fois, ou insère du texte après une ligne. Les mêmes'
+        ' paramètres que l’éditeur de texte d’Anthropic.',
+        'serge/sandbox/fichiers.py',
         (
             *_OU,
-            Param('path', 'text', True, 'Le fichier, relatif à /work.'),
-            Param('start', 'number', False, 'La première ligne (1).'),
-            Param('lines', 'number', False, 'Le nombre de lignes (400).'),
+            Param(
+                'command',
+                'text',
+                True,
+                'view (voir), create (créer ou remplacer un fichier entier),'
+                ' str_replace (remplacer un passage), insert (insérer).',
+            ),
+            Param('path', 'text', True, 'Le fichier ou le dossier (/work/…).'),
+            Param(
+                'view_range',
+                'list',
+                False,
+                'view : la première et la dernière ligne ([1, 80] ; -1 :'
+                ' jusqu’à la fin).',
+            ),
+            Param('file_text', 'text', False, 'create : tout le fichier.'),
+            Param(
+                'old_str',
+                'text',
+                False,
+                'str_replace : le passage exact, présent une seule fois.',
+            ),
+            Param(
+                'new_str', 'text', False, 'str_replace : le nouveau passage.'
+            ),
+            Param(
+                'insert_line',
+                'number',
+                False,
+                'insert : la ligne après laquelle insérer (0 : au début).',
+            ),
+            Param(
+                'insert_text', 'text', False, 'insert : le texte à insérer.'
+            ),
+            Param(
+                'lecture_seule',
+                'text',
+                False,
+                'oui : seulement voir (un relecteur ne modifie rien).',
+                frozen=True,
+            ),
         ),
-    ),
-    Capability(
-        'sandbox_write_file',
-        'Écrire un fichier du chantier',
-        'Écrit un fichier entier dans le chantier (ses dossiers sont créés).',
-        'serge/sandbox/chantier.py',
-        (
-            *_OU,
-            Param('path', 'text', True, 'Le fichier, relatif à /work.'),
-            Param('content', 'text', True, 'Tout le contenu du fichier.'),
-        ),
-    ),
-    Capability(
-        'sandbox_edit_file',
-        'Modifier un fichier du chantier',
-        'Remplace un passage exact d’un fichier du chantier par un autre.'
-        ' Le passage doit apparaître une seule fois : sinon rien ne change'
-        ' et l’outil dit pourquoi.',
-        'serge/sandbox/chantier.py',
-        (
-            *_OU,
-            Param('path', 'text', True, 'Le fichier, relatif à /work.'),
-            Param('old', 'text', True, 'Le passage exact à remplacer.'),
-            Param('new', 'text', True, 'Le nouveau passage.'),
-        ),
+        anthropic='text_editor_20250728',
     ),
 )

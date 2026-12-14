@@ -15,6 +15,7 @@ premier chantier vidéo construit ``serge-atelier-video:3f2a…`` depuis
 from __future__ import annotations
 
 import hashlib
+from functools import cache
 from pathlib import Path
 
 from serge.sandbox.docker import docker, journal
@@ -26,6 +27,7 @@ MAISON = {'serge-atelier-video': 'image_video'}
 DUREE_CONSTRUCTION = 3600
 
 
+@cache
 def empreinte(dossier: Path) -> str:
     """L'empreinte des fichiers d'un dossier d'image, noms compris."""
     somme = hashlib.sha256()

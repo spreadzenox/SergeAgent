@@ -12,7 +12,13 @@ Scénarios :
 - le réglage à « non » (au départ) : tout passe par OpenRouter ;
 - plus de crédit chez Anthropic : la tâche attend, un ticket le dit ;
 - la traduction de l'historique : captures, résultats d'outils, messages
-  réunis (logique piégeuse, testée seule).
+  réunis (logique piégeuse, testée seule) ;
+- l'historique ne s'écrit qu'à la fin (Q144) : la réponse d'Anthropic,
+  réflexion comprise, repart telle quelle ; une invocation avec un effort
+  fait réfléchir Sonnet, et Anthropic vide lui-même les vieux résultats
+  d'outils ;
+- l'éditeur de fichiers part sous le type qu'Anthropic connaît, et son nom
+  revient au nôtre.
 """
 
 from __future__ import annotations
@@ -36,7 +42,7 @@ from serge.coupe_circuit import set_heartbeat  # noqa: E402
 from serge.db.boot import init_schema  # noqa: E402
 from serge.interpreter.queue import process_one  # noqa: E402
 from serge.interpreter.tasks import enqueue_task  # noqa: E402
-from serge.llm import anthropic_direct  # noqa: E402
+from serge.llm import anthropic_direct, anthropic_format  # noqa: E402
 from serge.llm.client import chat as openrouter_chat  # noqa: E402
 from serge.pipeline_seed import seed_pipeline  # noqa: E402
 from serge.policy_store import set_setting  # noqa: E402
@@ -200,12 +206,26 @@ class DirectTests(unittest.TestCase):
         self.assertTrue(
             all('input_schema' in outil for outil in premier['tools'])
         )
-        # Le second appel renvoie l'appel d'outil et son résultat, sans la
-        # réflexion, et demande le cache.
+        # Anthropic vide lui-même les vieux résultats d'outils et résume un
+        # trop long historique, aux tailles de la Policy.
+        vider, resumer = premier['context_management']['edits']
+        self.assertEqual(vider['type'], 'clear_tool_uses_20250919')
+        self.assertEqual(
+            vider['trigger'], {'type': 'input_tokens', 'value': 100000}
+        )
+        self.assertEqual(vider['keep'], {'type': 'tool_uses', 'value': 5})
+        self.assertEqual(resumer['type'], 'compact_20260112')
+        self.assertIn('context-management-2025-06-27', premier['betas'])
+        self.assertIn('compact-2026-01-12', premier['betas'])
+        # Le second appel renvoie la réponse d'Anthropic telle quelle,
+        # réflexion comprise, puis le résultat, et demande le cache.
         self.assertEqual(second['cache_control'], {'type': 'ephemeral'})
         modele, resultat = second['messages'][1], second['messages'][2]
         self.assertEqual(modele['role'], 'assistant')
-        self.assertEqual([b['type'] for b in modele['content']], ['tool_use'])
+        self.assertEqual(
+            modele['content'],
+            [{'type': 'thinking', 'thinking': 'je lis'}, outil],
+        )
         self.assertEqual(resultat['content'][0]['type'], 'tool_result')
         self.assertEqual(resultat['content'][0]['tool_use_id'], 'toolu_1')
         usages = self.conn.execute(
@@ -218,6 +238,50 @@ class DirectTests(unittest.TestCase):
         self.assertAlmostEqual(dernier[3], 900 / 1_000_000)
         self.assertEqual(dernier[4], 'Anthropic (direct)')
         self.assertEqual(dernier[5], 'anthropic/claude-sonnet-5.5')
+
+    def test_avec_un_effort_sonnet_reflechit_et_rien_ne_change(self) -> None:
+        """Une invocation réglée à « moyenne » : Sonnet réfléchit avant
+        chaque outil ; chaque appel renvoie tout l'historique d'avant, mot
+        pour mot (sinon Anthropic jette la réflexion)."""
+        self._direct('oui')
+        self.conn.execute(
+            "UPDATE invocations SET effort='medium' WHERE id='redacteur'"
+        )
+        self.conn.commit()
+        self._tache()
+        signe = {'type': 'thinking', 'thinking': '', 'signature': 'sig-1'}
+        outil = {
+            'type': 'tool_use',
+            'id': 'toolu_1',
+            'name': 'lire_historique',
+            'input': {'table': 'x'},
+        }
+        FakeAnthropic.replies = [
+            _message([signe, {'type': 'text', 'text': 'Je lis.'}, outil]),
+            _message([{'type': 'text', 'text': '{"text": "fini"}'}]),
+        ]
+        process_one(
+            self.conn, 'works', now=MAINTENANT, caller=None, root=self.root
+        )
+        premier, second = [
+            r for c in FakeAnthropic.instances for r in c.requests
+        ]
+        self.assertEqual(
+            premier['thinking'],
+            {
+                'type': 'adaptive',
+                'block_binding': {'prefix_mismatch_behavior': 'drop_block'},
+            },
+        )
+        self.assertEqual(premier['output_config'], {'effort': 'medium'})
+        self.assertIn('thinking-binding-controls-2026-08-01', premier['betas'])
+        self.assertEqual(
+            second['messages'][: len(premier['messages'])], premier['messages']
+        )
+        self.assertEqual(
+            second['messages'][1]['content'],
+            [signe, {'type': 'text', 'text': 'Je lis.'}, outil],
+        )
 
     def test_une_cle_de_tout_le_compte_dit_son_workspace(self) -> None:
         """La clé d'un abonnement vaut pour tous les workspaces : sans
@@ -340,7 +404,7 @@ class TraductionTests(unittest.TestCase):
                 ],
             },
         ]
-        system, messages = anthropic_direct.translate(historique)
+        system, messages = anthropic_format.translate(historique)
         self.assertEqual(system, 'Tu es Serge.')
         self.assertEqual(
             [m['role'] for m in messages], ['user', 'assistant', 'user']
@@ -358,23 +422,129 @@ class TraductionTests(unittest.TestCase):
             {'type': 'base64', 'media_type': 'image/png', 'data': 'QUJD'},
         )
 
+    def test_une_capture_reste_dans_le_resultat_de_son_outil(self) -> None:
+        """Chez Anthropic, une capture va dans le résultat de l'outil qui
+        l'a prise : rien ne s'ajoute après, l'historique ne bouge pas."""
+        historique = [
+            {'role': 'user', 'content': 'Regarde.'},
+            {
+                'role': 'assistant',
+                'content': None,
+                'tool_calls': [
+                    {
+                        'id': 'a',
+                        'type': 'function',
+                        'function': {
+                            'name': 'chantier_image',
+                            'arguments': '{}',
+                        },
+                    }
+                ],
+            },
+            {
+                'role': 'tool',
+                'tool_call_id': 'a',
+                'content': '{"ok": true}',
+                'images': ['data:image/png;base64,QUJD'],
+            },
+        ]
+        _system, messages = anthropic_format.translate(historique)
+        (resultat,) = messages[2]['content']
+        self.assertEqual(resultat['type'], 'tool_result')
+        self.assertEqual(
+            [b['type'] for b in resultat['content']], ['text', 'image']
+        )
+
+    def test_l_editeur_part_sous_le_type_d_anthropic(self) -> None:
+        schema = {
+            'type': 'function',
+            'function': {'name': 'chantier_fichiers', 'parameters': {}},
+            'anthropic': 'text_editor_20250728',
+        }
+        self.assertEqual(
+            anthropic_format.tool(schema),
+            {
+                'type': 'text_editor_20250728',
+                'name': 'str_replace_based_edit_tool',
+            },
+        )
+        historique = [
+            {'role': 'user', 'content': 'Lis.'},
+            {
+                'role': 'assistant',
+                'content': None,
+                'tool_calls': [
+                    {
+                        'id': 'a',
+                        'type': 'function',
+                        'function': {
+                            'name': 'chantier_fichiers',
+                            'arguments': '{"command": "view", "path": "/work"}',
+                        },
+                    }
+                ],
+            },
+        ]
+        _system, messages = anthropic_format.translate(
+            historique, {'chantier_fichiers': 'str_replace_based_edit_tool'}
+        )
+        self.assertEqual(
+            messages[1]['content'][0]['name'], 'str_replace_based_edit_tool'
+        )
+        reponse = _message(
+            [
+                {
+                    'type': 'tool_use',
+                    'id': 't',
+                    'name': 'str_replace_based_edit_tool',
+                    'input': {'command': 'view', 'path': '/work'},
+                }
+            ]
+        )
+        resultat = anthropic_direct._result(
+            reponse,
+            'anthropic/claude-opus-5.5',
+            10,
+            lambda _m: dict(PRIX),
+            {'str_replace_based_edit_tool': 'chantier_fichiers'},
+        )
+        self.assertEqual(resultat.tool_calls[0].name, 'chantier_fichiers')
+
     def test_le_nom_et_la_reflexion_de_chaque_modele(self) -> None:
-        for modele, nom, reflexion in (
+        relie = {
+            'type': 'adaptive',
+            'block_binding': {'prefix_mismatch_behavior': 'drop_block'},
+        }
+        for modele, effort, nom, reflexion in (
             (
                 'anthropic/claude-sonnet-5.5',
+                '',
                 'claude-sonnet-5-5',
                 {'type': 'between_tools'},
             ),
             (
+                'anthropic/claude-sonnet-5.5',
+                'high',
+                'claude-sonnet-5-5',
+                relie,
+            ),
+            (
                 'anthropic/claude-haiku-5.5',
+                '',
                 'claude-haiku-5-5',
                 {'type': 'disabled'},
             ),
-            ('anthropic/claude-opus-5.5', 'claude-opus-5-5', None),
+            ('anthropic/claude-opus-5.5', '', 'claude-opus-5-5', relie),
         ):
-            requete = anthropic_direct._request(modele, '', [], None, None)
+            requete = anthropic_format.request(
+                modele, '', [], None, None, effort
+            )
             self.assertEqual(requete['model'], nom)
             self.assertEqual(requete.get('thinking'), reflexion)
+            self.assertEqual(
+                requete.get('output_config'),
+                {'effort': effort} if effort else None,
+            )
             self.assertEqual(
                 'fallbacks' in requete, not nom.startswith('claude-haiku')
             )

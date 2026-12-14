@@ -67,7 +67,8 @@ de son produit » (`PRODUCT_BUILDING`) et lance « Concevoir le produit ».
 5. **Construire le produit** (niveau « code ») : comptes, e-mails,
    abonnement par une page de paiement Stripe, le service. Son chantier
    reçoit la clé du mode test (`STRIPE_SECRET_KEY`). Le constructeur
-   vérifie par des commandes, sans navigateur (Q96). Puis **publier en
+   vérifie par des commandes et par des captures de ses écrans, sans
+   piloter de navigateur (Q96, Q144). Puis **publier en
    staging** (même clé), **relire** (niveau « web », un modèle moins cher
    qui navigue) jusqu'au paiement avec la carte de test 4242 4242 4242
    4242, comme à l'étape 2 : 3 reprises et 3 passages au plus. Le

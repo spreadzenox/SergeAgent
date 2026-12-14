@@ -42,6 +42,10 @@ class ChatResult:
     provider: str = ''
     cached_tokens: int = 0
     cache_write_tokens: int = 0
+    # La réponse telle qu'Anthropic l'a rendue (réflexion, texte, appels
+    # d'outils, résumé de l'historique), quand l'appel est parti chez lui :
+    # elle repart telle quelle au tour suivant (``anthropic_direct.py``).
+    blocks: tuple[dict[str, Any], ...] = ()
 
 
 def _usage(payload: dict[str, Any]) -> tuple[int, int]:
@@ -155,7 +159,12 @@ def chat(
     # (décisions Q62 et Q68).
     payload: dict[str, Any] = {'model': model, 'messages': messages}
     if tools:
-        payload['tools'] = tools
+        # Le type d'outil d'Anthropic (``anthropic``) ne sert qu'à l'appel
+        # direct : OpenRouter reçoit le schéma seul.
+        payload['tools'] = [
+            {k: v for k, v in tool.items() if k != 'anthropic'}
+            for tool in tools
+        ]
         payload['parallel_tool_calls'] = parallel_tool_calls
         if tool_choice is not None:
             payload['tool_choice'] = tool_choice

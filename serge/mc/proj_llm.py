@@ -13,6 +13,7 @@ import sqlite3
 from typing import Any
 
 from serge.mc.libelles import NIVEAUX
+from serge.mc.llm_actions import EFFORTS
 from serge.mc.proj_passages import passages
 from serge.mc.proj_vues import cadres_vues
 
@@ -220,6 +221,10 @@ def _champs(conn: sqlite3.Connection, inv: dict) -> list[dict[str, str]]:
                 'v': NIVEAUX.get(inv['model_tier'], inv['model_tier']),
             },
             {
+                'k': 'Réflexion',
+                'v': _reflexion(str(inv['effort'] or '')),
+            },
+            {
                 'k': 'Reçoit « Qui est Serge »',
                 'v': 'oui' if inv['gets_serge_intro'] else 'non',
             },
@@ -250,6 +255,17 @@ def _champs(conn: sqlite3.Connection, inv: dict) -> list[dict[str, str]]:
         }
     )
     return champs
+
+
+def _reflexion(effort: str) -> str:
+    """La réflexion d'une invocation, en clair : « moyenne (medium) »."""
+    nom = next((k for k, v in EFFORTS.items() if v == effort), effort)
+    if not effort:
+        return (
+            f'{nom} (Opus : moyenne ; Sonnet : seulement entre deux outils ;'
+            ' Haiku : aucune)'
+        )
+    return f'{nom} ({effort})'
 
 
 def project_llm(conn: sqlite3.Connection, ident: str) -> dict[str, Any] | None:
@@ -302,7 +318,26 @@ def project_llm(conn: sqlite3.Connection, ident: str) -> dict[str, Any] | None:
                             ' cette invocation. L’ancienne est gardée au'
                             ' journal.',
                         },
-                    }
+                    },
+                    {
+                        'libelle': 'Régler la réflexion',
+                        'route': '/owner/api/invocation',
+                        'charge': {'invocation_id': ident},
+                        'saisie': {
+                            'nom': 'effort',
+                            'label': 'Combien le modèle réfléchit avant de'
+                            ' répondre ou d’appeler un outil',
+                            'defaut': _reflexion(
+                                str(inv['effort'] or '')
+                            ).split(' (')[0],
+                            'options': list(EFFORTS),
+                            'message': 'Plus il réfléchit, mieux il'
+                            ' travaille sur un problème difficile, et plus'
+                            ' chaque appel coûte. Elle vaut dès la prochaine'
+                            ' tâche de cette invocation, pour un modèle'
+                            ' d’Anthropic appelé directement.',
+                        },
+                    },
                 ],
             },
             {

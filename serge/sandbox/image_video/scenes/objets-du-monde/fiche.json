@@ -1,0 +1,18 @@
+{
+  "nom": "objets-du-monde",
+  "titre": "Un mot central fort sur un disque, entouré des objets du sujet qui jaillissent et flottent",
+  "quand": "Quand la voix nomme le monde du client (son métier, son produit) : un mot qui le résume et ses objets autour.",
+  "temps": [
+    "le mot fort est dit : il claque au centre",
+    "les objets jaillissent tout autour (souvent quand la voix détaille)",
+    "la fin de la phrase : le sous-mot se pose, tous les objets sursautent"
+  ],
+  "variables": [
+    {"id": "mot", "type": "texte", "label": "Le mot central, court (un métier, un produit)", "exemple": "BOULANGERIE", "requis": true, "max": 14},
+    {"id": "objets", "type": "liste", "label": "De 2 à 6 images du sujet (assets/emoji/…svg, ou une capture)", "exemple": ["assets/emoji/croissant.svg", "assets/emoji/baguette_bread.svg", "assets/emoji/doughnut.svg", "assets/emoji/cookie.svg", "assets/emoji/hot_beverage.svg"], "requis": true, "max": 6},
+    {"id": "sous_mot", "type": "texte", "label": "Une courte ligne sous le mot (facultative)", "exemple": "à deux pas de chez vous", "requis": false, "max": 32}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 10,
+  "place_mots_cles": "aucune"
+}

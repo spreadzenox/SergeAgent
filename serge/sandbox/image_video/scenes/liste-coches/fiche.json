@@ -1,0 +1,14 @@
+{
+  "nom": "liste-coches",
+  "titre": "Une liste de 2 à 5 éléments sur un porte-bloc, cochés un à un par un crayon",
+  "quand": "Quand la voix énumère ce que fait le produit ou ce qu'on obtient (un temps fort par élément, dans l'ordre).",
+  "temps": ["l'élément 1 est coché", "l'élément 2 est coché", "l'élément 3 est coché (s'il existe)", "l'élément 4 est coché (s'il existe)", "l'élément 5 est coché (s'il existe)"],
+  "variables": [
+    {"id": "elements", "type": "liste", "label": "Les éléments de la liste, de 2 à 5 textes courts, dans l'ordre où la voix les dit", "exemple": ["Ton logo en 3 versions", "Ta carte de visite", "Ta bannière Instagram"], "requis": true, "max": 40},
+    {"id": "titre", "type": "texte", "label": "Le titre de la liste, en haut de la feuille", "exemple": "Ce que tu reçois", "requis": false, "max": 30},
+    {"id": "image", "type": "image", "label": "Un objet du sujet (un émoji), collé en haut du porte-bloc", "exemple": "assets/emoji/artist_palette.svg", "requis": false}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 12,
+  "place_mots_cles": "aucune"
+}

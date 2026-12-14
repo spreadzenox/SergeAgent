@@ -1,0 +1,15 @@
+{
+  "nom": "telephone-capture",
+  "titre": "Une vraie capture dans un téléphone : un doigt touche un point, puis la caméra zoome dessus",
+  "quand": "Quand la voix montre le produit en vrai (un écran, un bouton, un résultat) : la capture doit exister, rien n'est dessiné à sa place.",
+  "temps": ["le doigt touche le point", "le zoom arrive sur le point (une cible l'entoure)"],
+  "variables": [
+    {"id": "image", "type": "image", "label": "Une vraie capture d'écran de téléphone, en portrait (1170×2532 ou 780×1688)", "exemple": "assets/captures/accueil.png", "requis": true},
+    {"id": "x", "type": "nombre", "label": "Où toucher, de gauche à droite, en fraction de la largeur de la capture (0 = bord gauche, 1 = bord droit)", "exemple": 0.5, "requis": false, "max": 1},
+    {"id": "y", "type": "nombre", "label": "Où toucher, de haut en bas, en fraction de la hauteur de la capture (0 = haut, 1 = bas)", "exemple": 0.86, "requis": false, "max": 1},
+    {"id": "legende", "type": "texte", "label": "Ce qu'on voit au zoom, en quelques mots", "exemple": "Réservé en deux clics", "requis": false, "max": 40}
+  ],
+  "duree_min": 2,
+  "duree_max": 8,
+  "place_mots_cles": "aucune"
+}

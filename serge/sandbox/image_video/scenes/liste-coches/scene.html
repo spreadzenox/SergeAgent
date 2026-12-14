@@ -1,0 +1,254 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--color-ground); }
+    #SCENE-motif { position: absolute; inset: 0; background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 14%, transparent) 0 5px, transparent 6px); background-size: 54px 54px; }
+    .SCENE-forme { position: absolute; width: 60px; height: 60px; box-sizing: border-box; border: 8px solid var(--color-ink); }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-planche { position: absolute; left: 96px; top: 258px; width: 708px; height: 1060px; background: var(--color-accent); border: 9px solid var(--color-ink); border-radius: 34px; box-sizing: border-box; box-shadow: 18px 18px 0 var(--color-ink); }
+    #SCENE-feuille { position: absolute; left: 124px; top: 318px; width: 652px; height: 972px; background-color: var(--color-paper); border: 6px solid var(--color-ink); box-sizing: border-box;
+      background-image: repeating-linear-gradient(180deg, transparent 0 66px, color-mix(in srgb, var(--color-ink) 11%, transparent) 66px 70px); }
+    #SCENE-pince { position: absolute; left: 330px; top: 228px; width: 240px; height: 120px; }
+    #SCENE-pince b { position: absolute; left: 0; top: 34px; width: 240px; height: 86px; border-radius: 18px; background: var(--color-paper); border: 9px solid var(--color-ink); box-sizing: border-box; box-shadow: 8px 8px 0 var(--color-ink); }
+    #SCENE-pince i { position: absolute; left: 80px; top: 0; width: 80px; height: 70px; border-radius: 40px 40px 0 0; border: 9px solid var(--color-ink); border-bottom: 0; box-sizing: border-box; }
+    #SCENE-titre { position: absolute; left: 150px; width: 600px; top: 0; text-align: center; font-family: "League Gothic", sans-serif; font-weight: 400; line-height: 1; letter-spacing: 0.01em; color: var(--color-ink); }
+    #SCENE-titre div, .SCENE-texte div { white-space: nowrap; }
+    #SCENE-souligne { position: absolute; left: 0; top: 0; height: 14px; background: var(--color-accent); }
+    .SCENE-ligne { position: absolute; left: 152px; width: 600px; }
+    .SCENE-case { position: absolute; left: 0; top: 0; width: 66px; height: 66px; border: 8px solid var(--color-ink); border-radius: 12px; box-sizing: border-box; background: var(--color-paper); }
+    .SCENE-coche { position: absolute; left: -10px; top: -30px; width: 104px; height: 104px; overflow: visible; }
+    .SCENE-texte { position: absolute; left: 112px; top: 0; width: 490px; font-family: "Inter", sans-serif; font-weight: 900; color: var(--color-ink); }
+    #SCENE-objet { position: absolute; left: 640px; top: 150px; width: 200px; height: 200px; filter: drop-shadow(9px 9px 0 var(--color-ink)); }
+    #SCENE-crayon { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    #SCENE-crayon svg { position: absolute; left: -7px; top: -26px; width: 260px; height: 52px; overflow: visible; }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <div id="SCENE-motif" data-layout-ignore></div>
+    <div id="SCENE-f0" class="SCENE-forme" data-layout-ignore></div>
+    <div id="SCENE-f1" class="SCENE-forme" data-layout-ignore></div>
+    <div id="SCENE-f2" class="SCENE-forme" data-layout-ignore></div>
+    <div id="SCENE-f3" class="SCENE-forme" data-layout-ignore></div>
+    <div id="SCENE-f4" class="SCENE-forme" data-layout-ignore></div>
+    <div id="SCENE-f5" class="SCENE-forme" data-layout-ignore></div>
+    <div id="SCENE-monde">
+      <div id="SCENE-planche" data-layout-ignore></div>
+      <div id="SCENE-feuille">
+        <div id="SCENE-souligne" data-layout-ignore></div>
+      </div>
+      <div id="SCENE-pince" data-layout-ignore><i></i><b></b></div>
+      <img id="SCENE-objet" alt="" data-layout-ignore />
+      <div id="SCENE-titre"></div>
+      <div id="SCENE-lignes"></div>
+      <div id="SCENE-crayon" data-layout-ignore>
+        <svg viewBox="0 0 300 60">
+          <rect x="60" y="8" width="186" height="44" style="fill: var(--color-accent); stroke: var(--color-ink); stroke-width: 6" />
+          <line x1="66" y1="30" x2="240" y2="30" style="stroke: var(--color-ink); stroke-width: 4; opacity: 0.35" />
+          <rect x="246" y="8" width="44" height="44" rx="10" style="fill: var(--color-paper); stroke: var(--color-ink); stroke-width: 6" />
+          <polygon points="60,8 60,52 8,30" style="fill: var(--color-paper); stroke: var(--color-ink); stroke-width: 6; stroke-linejoin: round" />
+          <polygon points="26,23 26,37 8,30" style="fill: var(--color-ink)" />
+        </svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 4);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.35 : D; // début de la sortie
+    const T = (Array.isArray(v.temps) ? v.temps : []).map(Number).filter(Number.isFinite);
+    const temps = (k, defaut) => Math.min(Math.max(T[k] ?? defaut, 0), Math.max(0, FIN - 0.3));
+    const lire = (t) => Math.max(0, t - 0.1);
+    const txt = (x) => (x == null ? "" : String(x)).replace(/\s+/g, " ").trim();
+    const el = (id) => document.getElementById("SCENE-" + id);
+
+    // Chasse des caractères (millièmes d'em), mesurée une fois dans le moteur : la taille des
+    // textes ne dépend pas du moment où la police finit de charger, le rendu reste déterministe.
+    const JEU = "0123456789 !\"#$%&'()*+,-./:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz{}€’«»…–—àâäçéèêëîïôöùûüÿœÀÂÇÉÈÊËÎÏÔÙÛÜŒ×";
+    const chasse = (l) => { const m = new Map([...JEU].map((c, k) => [c, l[k]])); m.set(" ", m.get(" ")); return m; };
+    const GOTHIC = chasse([354,240,363,352,351,342,342,307,340,342,154,177,260,614,306,500,423,151,274,274,331,518,151,217,157,352,177,177,517,517,517,343,426,389,364,358,372,327,301,363,380,188,212,375,295,484,395,358,352,358,357,338,332,368,362,512,374,358,316,263,263,591,320,304,299,320,301,234,345,314,161,168,304,161,471,309,299,304,304,237,300,232,309,293,437,301,301,296,336,336,397,151,388,388,471,394,475,320,320,320,299,301,301,301,301,181,181,299,299,309,309,309,301,467,389,389,358,307,327,327,327,188,188,358,368,368,368,505,430]);
+    const INTER9 = chasse([711,452,646,669,702,646,675,595,679,675,199,381,625,662,666,1044,695,372,388,388,608,693,373,475,373,412,373,378,693,693,693,601,1059,795,668,748,723,613,584,754,750,291,596,759,565,956,770,775,656,787,668,666,687,722,795,1082,786,775,694,388,388,493,597,646,603,646,606,422,647,649,296,296,606,296,943,649,625,646,646,434,588,399,649,632,877,609,636,590,505,505,700,353,726,726,1119,500,1000,597,597,597,603,606,606,606,606,296,296,625,625,649,649,649,636,978,795,795,748,613,613,613,613,291,291,775,722,722,722,1029,693]);
+    // Coupe un texte en au plus `lignes` lignes, à la plus grande taille (px) qui tient dans larg × haut.
+    // Une ligne de plus n'est prise que si elle fait gagner plus de 10 % de taille.
+    const coupe = (texte, m, { larg, haut, max, min, lignes = 2, interligne = 1, espace = 0 }) => {
+      const mots = texte.replace(/ ([€%?!:;»])/g, " $1").replace(/« /g, "« ").split(" ").filter(Boolean);
+      if (!mots.length) return { px: min, rangs: [], large: 0 };
+      const l1 = (s) => [...s].reduce((a, c) => a + (m.get(c) ?? 560) / 1000 + espace, 0);
+      const parK = [];
+      const essaie = (groupes) => {
+        const rangs = groupes.map((g) => g.join(" "));
+        const large = Math.max(...rangs.map(l1));
+        const px = Math.min(max, larg / large, haut / (rangs.length * interligne)), avant = parK[rangs.length];
+        // À taille égale (bornée par la hauteur), on garde la coupe la plus équilibrée.
+        if (!avant || px > avant.px + 0.5 || (px > avant.px - 0.5 && large < avant.large)) parK[rangs.length] = { px, rangs, large };
+      };
+      const rec = (i, k, acc) => {
+        if (k === 1) return essaie([...acc, mots.slice(i)]);
+        for (let j = i + 1; j <= mots.length - k + 1; j++) rec(j, k - 1, [...acc, mots.slice(i, j)]);
+      };
+      for (let k = 1; k <= Math.min(lignes, mots.length); k++) rec(0, k, []);
+      const meilleur = Math.max(...parK.filter(Boolean).map((c) => c.px));
+      const choix = parK.find((c) => c && c.px >= meilleur / 1.1);
+      const px = Math.max(min, Math.floor(choix.px));
+      return { px, rangs: choix.rangs, large: choix.large * px };
+    };
+    const ecrit = (boite, { px, rangs }) => {
+      boite.style.fontSize = px + "px";
+      for (const r of rangs) { const d = document.createElement("div"); d.textContent = r; boite.appendChild(d); }
+    };
+
+    // Les éléments : une liste de textes (ou une chaîne JSON), de 2 à 5.
+    let brut = v.elements;
+    if (typeof brut === "string") { try { brut = JSON.parse(brut); } catch { brut = brut.split("\n"); } }
+    const items = (Array.isArray(brut) ? brut : []).map((e) => txt(e && typeof e === "object" ? e.texte : e)).filter(Boolean).slice(0, 5);
+    const titre = txt(v.titre), image = txt(v.image);
+    const lg = (s, px) => [...s].reduce((a, c) => a + (INTER9.get(c) ?? 600), 0) * px / 1000;
+
+    // Le titre en haut de la feuille, souligné.
+    let y = 352;
+    if (titre) {
+      const T1 = coupe(titre.toUpperCase(), GOTHIC, { larg: 580, haut: 200, max: 118, min: 60, lignes: 2, espace: 0.01 });
+      ecrit(el("titre"), T1);
+      el("titre").style.top = y + "px";
+      y += T1.rangs.length * T1.px + 8;
+      const s = el("souligne"); // coordonnées dans la feuille
+      const lt = Math.min(560, T1.large + 40);
+      s.style.width = lt + "px"; s.style.left = 326 - 6 - lt / 2 + "px"; s.style.top = y - 318 + "px";
+      y += 44;
+    } else { el("souligne").style.display = "none"; y += 20; }
+
+    // Les lignes : la plus grande taille (72 px au plus) où chaque élément tient en deux lignes,
+    // et où toutes tiennent dans la feuille ; elles se répartissent dans la hauteur qui reste.
+    const LARG = 486, BAS = 1250;
+    // La coupe d'un élément en au plus `kmax` lignes de LARG px, la plus équilibrée ; null si rien ne tient.
+    const enLignes = (texte, px, kmax) => {
+      const mots = texte.replace(/ ([€%?!:;»])/g, "\u00a0$1").split(" ").filter(Boolean);
+      const n = mots.length, w = (i, j) => lg(mots.slice(i, j).join(" "), px);
+      for (let k = 1; k <= Math.min(kmax, n); k++) {
+        let mieux = null;
+        const essai = (i, reste, acc, m) => {
+          if (reste === 1) {
+            const ww = w(i, n);
+            if (ww <= LARG && (!mieux || Math.max(m, ww) < mieux.m)) mieux = { m: Math.max(m, ww), r: [...acc, mots.slice(i).join(" ")] };
+            return;
+          }
+          for (let j = i + 1; j <= n - reste + 1; j++) {
+            const ww = w(i, j);
+            if (ww > LARG) break;
+            essai(j, reste - 1, [...acc, mots.slice(i, j).join(" ")], Math.max(m, ww));
+          }
+        };
+        essai(0, k, [], 0);
+        if (mieux) return mieux.r;
+      }
+      return null;
+    };
+    // Deux lignes par élément tant que le texte reste à 44 px au moins ; sinon trois.
+    let px = 64, rangs = [], hauteurs = [], trouve = false;
+    for (const [kmax, pmin] of [[2, 44], [3, 32]]) {
+      for (px = 72; px >= pmin; px -= 2) {
+        rangs = items.map((t) => enLignes(t, px, kmax));
+        if (rangs.some((r) => !r)) continue;
+        hauteurs = rangs.map((r) => Math.max(66, r.length * px * 1.12));
+        if (hauteurs.reduce((a, b) => a + b, 0) + (items.length - 1) * 30 <= BAS - y) { trouve = true; break; }
+      }
+      if (trouve) break;
+    }
+    if (!trouve) { px = 32; rangs = items.map((t) => enLignes(t, 32, 4) || [t]); hauteurs = rangs.map((r) => Math.max(66, r.length * px * 1.12)); }
+    const libre = BAS - y - hauteurs.reduce((a, b) => a + b, 0);
+    const pas = Math.min(140, libre / Math.max(1, items.length)); // l'écart entre deux lignes
+    y += Math.max(0, (libre - pas * (items.length - 1)) / 2) * 0.5;
+    const lignes = [];
+    items.forEach((t, k) => {
+      const l = document.createElement("div");
+      l.className = "SCENE-ligne"; l.id = "SCENE-l" + k;
+      l.style.top = y + "px";
+      const h = hauteurs[k];
+      const c = document.createElement("div");
+      c.className = "SCENE-case"; c.id = "SCENE-c" + k;
+      c.style.top = (h - 66) / 2 + "px";
+      c.setAttribute("data-layout-ignore", "");
+      // La coche : un trait SVG, construit élément par élément (aucun texte injecté).
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(NS, "svg"), trait = document.createElementNS(NS, "path");
+      svg.setAttribute("class", "SCENE-coche"); svg.setAttribute("id", "SCENE-v" + k); svg.setAttribute("viewBox", "0 0 100 100");
+      trait.setAttribute("d", "M14 50 L40 78 L94 8");
+      trait.setAttribute("style", "fill: none; stroke: var(--color-accent); stroke-width: 17; stroke-linecap: round; stroke-linejoin: round");
+      svg.appendChild(trait); c.appendChild(svg);
+      const tx = document.createElement("div");
+      tx.className = "SCENE-texte"; tx.id = "SCENE-t" + k;
+      tx.style.fontSize = px + "px"; tx.style.lineHeight = px * 1.12 + "px";
+      tx.style.top = (h - rangs[k].length * px * 1.12) / 2 + "px";
+      for (const r of rangs[k]) { const d = document.createElement("div"); d.textContent = r; tx.appendChild(d); }
+      l.appendChild(c); l.appendChild(tx);
+      el("lignes").appendChild(l);
+      // Le point où le crayon commence la coche, en coordonnées de la scène.
+      lignes.push({ x: 152, y: y + (h - 66) / 2 });
+      y += h + pas;
+    });
+    if (image) el("objet").src = image; else el("objet").style.display = "none";
+    const FORMES = [[30, 330, 0], [960, 420, 1], [20, 900, 2], [980, 1000, 0], [40, 1480, 1], [940, 1560, 2]];
+    FORMES.forEach(([fx, fy, sorte], k) => {
+      const f = el("f" + k);
+      f.style.left = fx + "px"; f.style.top = fy + "px";
+      f.style.background = sorte === 1 ? "var(--color-paper)" : "var(--color-accent)";
+      if (sorte === 1) f.style.borderRadius = "50%";
+      if (sorte === 2) { f.style.background = "var(--color-ink)"; f.style.border = "0"; f.style.clipPath = "polygon(50% 0, 100% 100%, 0 100%)"; }
+    });
+
+    const tl = gsap.timeline({ paused: true });
+    const boucle = (cible, vars, periode, debut = 0) => {
+      const n = Math.max(1, Math.floor((D - debut) / periode));
+      tl.to(cible, { ...vars, duration: periode, ease: "sine.inOut", yoyo: true, repeat: n - 1 }, debut);
+    };
+    // Un temps fort par élément ; ceux qui manquent se répartissent jusqu'à la sortie.
+    const tt = [];
+    items.forEach((_, k) => {
+      const defaut = 0.4 + ((FIN - 0.9) * k) / Math.max(1, items.length - 1);
+      tt.push(Math.max(temps(k, defaut), k ? tt[k - 1] + 0.3 : 0.12));
+    });
+
+    // Le fond vit : le motif glisse, les formes flottent ; la planche est déjà là à la première image.
+    tl.fromTo("#SCENE-motif", { backgroundPosition: "0px 0px" }, { backgroundPosition: `0px ${Math.round(D * 50)}px`, duration: D, ease: "none" }, 0);
+    FORMES.forEach((f, k) => {
+      tl.set("#SCENE-f" + k, { rotation: k * 25 }, 0);
+      boucle("#SCENE-f" + k, { y: k % 2 ? 24 : -24, rotation: k * 25 + (k % 2 ? 30 : -30) }, 0.85 + (k % 3) * 0.2);
+    });
+    tl.set(["#SCENE-planche", "#SCENE-feuille"], { rotation: -1.5, transformOrigin: "50% 0%" }, 0);
+    tl.fromTo(["#SCENE-planche", "#SCENE-feuille", "#SCENE-pince", "#SCENE-titre", "#SCENE-lignes"], { y: 60 }, { y: 0, duration: 0.5, ease: "back.out(1.6)" }, 0);
+    if (titre) tl.fromTo("#SCENE-souligne", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.3, ease: "power3.out" }, 0.25);
+    if (image) {
+      tl.set("#SCENE-objet", { rotation: 12 }, 0);
+      tl.fromTo("#SCENE-objet", { scale: 0.6 }, { scale: 1, duration: 0.4, ease: "back.out(2.2)" }, 0);
+      boucle("#SCENE-objet", { rotation: 4 }, 0.8, 0.4);
+    }
+    // Chaque texte arrive juste avant son temps ; la case est déjà dessinée.
+    items.forEach((_, k) => {
+      tl.fromTo("#SCENE-t" + k, { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, ease: "power2.out" }, Math.max(0, tt[k] - 0.1));
+    });
+    // Le crayon va de case en case et trace chaque coche pile sur le temps fort.
+    const C = (k, px_, py) => ({ x: lignes[k].x + px_ * 1.04 - 10, y: lignes[k].y + py * 1.04 - 30 }); // un point de la coche
+    // Le crayon, presque droit, pointe vers la case : il ne couvre que le début des lignes du dessous, pas encore écrites.
+    tl.set("#SCENE-crayon", { rotation: 64, x: 850, y: lignes.length ? lignes[0].y + 60 : 900 }, 0);
+    boucle("#SCENE-crayon svg", { y: -10 }, 0.35, 0);
+    items.forEach((_, k) => {
+      const t = tt[k];
+      const depart = C(k, 14, 50), creux = C(k, 40, 78), fin = C(k, 94, 8);
+      const avant = k ? tt[k - 1] + 0.22 : 0;
+      tl.to("#SCENE-crayon", { x: depart.x, y: depart.y, duration: Math.max(0.12, Math.min(0.35, t - 0.1 - avant)), ease: "power2.inOut" }, Math.max(avant, t - 0.45));
+      tl.to("#SCENE-crayon", { keyframes: [{ x: creux.x, y: creux.y, duration: 0.07, ease: "none" }, { x: fin.x, y: fin.y, duration: 0.12, ease: "power1.out" }] }, t - 0.07);
+      tl.fromTo("#SCENE-v" + k, { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.19, ease: "power1.in" }, t - 0.07);
+      tl.to("#SCENE-c" + k, { keyframes: [{ scale: 1.25, duration: 0.06 }, { scale: 1, duration: 0.35, ease: "back.out(3)" }] }, t);
+      tl.to("#SCENE-t" + k, { keyframes: [{ x: 10, duration: 0.05 }, { x: 0, duration: 0.25, ease: "back.out(2)" }] }, t);
+      if (image) tl.to("#SCENE-objet", { keyframes: [{ y: -30, duration: 0.08, ease: "power2.out" }, { y: 0, duration: 0.3, ease: "bounce.out" }] }, t);
+    });
+    items.forEach((_, k) => tl.set("#SCENE-v" + k, { clipPath: "inset(0% 100% 0% 0%)" }, 0));
+    // Après la dernière coche, le crayon s'écarte.
+    if (items.length) tl.to("#SCENE-crayon", { x: 900, y: lignes[lignes.length - 1].y + 120, duration: 0.4, ease: "power2.inOut" }, tt[items.length - 1] + 0.3);
+
+    // Sortie : la feuille tombe, la planche grandit et couvre l'écran.
+    if (SORTIE) {
+      tl.to(["#SCENE-feuille", "#SCENE-titre", "#SCENE-lignes", "#SCENE-pince", "#SCENE-objet", "#SCENE-crayon"], { y: "+=2300", duration: 0.32, ease: "power3.in" }, FIN);
+      tl.to("#SCENE-planche", { scale: 2.6, rotation: 0, duration: 0.35, ease: "power3.in", transformOrigin: "50% 50%" }, FIN);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

@@ -85,8 +85,8 @@ def _plan(tour: int) -> dict[str, Any]:
 def _ecrire(ident: str, path: str, content: str) -> ToolCall:
     return ToolCall(
         ident,
-        'chantier_ecrire',
-        json.dumps({'path': path, 'content': content}),
+        'chantier_fichiers',
+        json.dumps({'command': 'create', 'path': path, 'file_text': content}),
     )
 
 

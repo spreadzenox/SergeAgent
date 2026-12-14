@@ -30,6 +30,7 @@ from serge.interpreter.output import check_answer, load_fields, parse_answer
 from serge.interpreter.prompt import (
     Caller,
     Invocation,
+    assistant_turn,
     converse,
     given_blocks,
     load_invocation,
@@ -140,7 +141,7 @@ def _llm_answer(
     if caller is None:
         from serge.llm.anthropic_direct import caller_for
 
-        caller, api_key = caller_for(conn, model, root)
+        caller, api_key = caller_for(conn, model, root, inv.effort)
     system = system_prompt(conn, inv, fields)
     answers = []
     for user in contents:
@@ -245,7 +246,7 @@ def _ask(
             messages = (
                 [
                     *history,
-                    {'role': 'assistant', 'content': result.text},
+                    assistant_turn(result),
                     {'role': 'user', 'content': redemande},
                 ]
                 if redemande

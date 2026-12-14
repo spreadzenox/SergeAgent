@@ -1,0 +1,22 @@
+{
+  "nom": "avant-apres",
+  "titre": "La situation d'avant sous la pluie, un coup de raclette, la situation d'après au soleil, tamponnée",
+  "quand": "Quand la voix oppose la vie sans Serge (une corvée, une attente, un coût) à la vie avec Serge.",
+  "temps": [
+    "la situation d'avant est dite",
+    "le passage à l'après (« maintenant », « avec Serge ») : la raclette balaie l'écran",
+    "le mot fort de l'après : le tampon claque"
+  ],
+  "variables": [
+    {"id": "avant_texte", "type": "texte", "label": "La situation d'avant, en quelques mots", "exemple": "3 heures de devis chaque soir", "requis": true, "max": 40},
+    {"id": "apres_texte", "type": "texte", "label": "La situation d'après, en quelques mots", "exemple": "10 minutes, et c'est envoyé", "requis": true, "max": 40},
+    {"id": "avant_image", "type": "image", "label": "Une image de l'avant : un émoji (assets/emoji/…svg) ou une capture", "exemple": "assets/emoji/tired_face.svg", "requis": false},
+    {"id": "apres_image", "type": "image", "label": "Une image de l'après : un émoji (assets/emoji/…svg) ou une capture", "exemple": "assets/emoji/partying_face.svg", "requis": false},
+    {"id": "avant_etiquette", "type": "texte", "label": "L'étiquette de l'avant (par défaut « AVANT »)", "exemple": "AVANT", "requis": false, "max": 12},
+    {"id": "apres_etiquette", "type": "texte", "label": "L'étiquette de l'après (par défaut « APRÈS »)", "exemple": "AVEC SERGE", "requis": false, "max": 12},
+    {"id": "tampon", "type": "texte", "label": "Le mot du tampon ; vide : une coche", "exemple": "", "requis": false, "max": 8}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 10,
+  "place_mots_cles": "haut"
+}
