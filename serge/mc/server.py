@@ -34,6 +34,7 @@ from serge.mc.pipeline_actions import PipelineActionsMixin
 from serge.mc.policy_actions import PolicyActionsMixin
 from serge.mc.proj_public import project_public_statut
 from serge.mc.projectors import PAGE_SECTIONS, SnapshotCache
+from serge.mc.scene_actions import SceneActionsMixin
 from serge.mc.session_actions import SessionMixin
 from serge.mc.sse import state_payload, stream_page
 from serge.policy import PolicyError
@@ -86,6 +87,7 @@ class McHandler(
     CoupeActionsMixin,
     DiscordActionsMixin,
     ConsigneActionsMixin,
+    SceneActionsMixin,
     EcranMixin,
     EtapeActionsMixin,
     PipelineActionsMixin,
@@ -403,6 +405,7 @@ class McHandler(
             '/owner/api/voice/debloquer': self._api_voice_debloquer,
             '/owner/api/compte/enregistrer': self._api_compte_enregistrer,
             '/owner/api/compte/retirer': self._api_compte_retirer,
+            '/owner/api/scene/retirer': self._api_scene_retirer,
             '/owner/api/identite': self._api_identite,
             '/owner/api/tache/annuler': self._api_tache_annuler,
             '/owner/api/invocation/comparer': self._api_comparer,

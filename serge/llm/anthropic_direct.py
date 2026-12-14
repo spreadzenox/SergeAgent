@@ -14,6 +14,14 @@ traduit ici à chaque appel. Exemples : un résultat d'outil
 l'utilisateur, une capture ``image_url`` un bloc ``image``, et
 ``anthropic/claude-sonnet-5.5`` devient ``claude-sonnet-5-5``.
 
+La réponse d'Anthropic repart telle quelle au tour suivant, réflexion
+comprise : l'historique ne fait que s'allonger, jamais retouché. Le modèle
+garde ainsi son raisonnement d'un tour à l'autre, et le cache sert. Ce qui
+allège un long historique se fait chez Anthropic, réglé sur la page
+Pipeline (« Appels au modèle ») : les vieux résultats d'outils (captures
+comprises) sont retirés par paquets au-delà d'un nombre de jetons, et
+l'historique est résumé au-delà d'un autre.
+
 Anthropic ne donne pas le coût d'un appel : il est calculé avec ses jetons
 et les prix du catalogue d'OpenRouter, qui sont ceux d'Anthropic. Exemple :
 10 000 jetons lus, 90 000 relus en cache et 1 000 écrits avec Sonnet 5.5
@@ -25,32 +33,25 @@ from __future__ import annotations
 import json
 import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 import anthropic
 
+from serge.llm.anthropic_format import (
+    NATIFS,
+    anthropic_model,
+    request,
+    translate,
+)
 from serge.llm.client import ChatResult, LlmError, ToolCall, _keeps_cache
 from serge.llm.client import chat as openrouter_chat
 from serge.llm.runtime import read_api_key
 from serge.paths import config_root
 from serge.policy_store import policy_en_vigueur
 from serge.secrets import read_secret_file
-
-# Une réponse peut écrire un fichier entier dans un appel d'outil : la
-# réponse arrive en flux, sans limite de durée de l'appel entier.
-MAX_TOKENS = 64000
-# Un autre modèle d'Anthropic reprend la demande si le modèle la refuse
-# (classifieurs de sécurité) ; Haiku n'en a pas.
-FALLBACK_BETA = 'server-side-fallback-2026-07-01'
-_AVEC_RELAIS = (
-    'claude-sonnet-5-5',
-    'claude-opus-5',
-    'claude-fable',
-    'claude-mythos',
-)
 
 Prices = Callable[[str], dict[str, Any] | None]
 
@@ -60,14 +61,18 @@ def is_anthropic(model: str) -> bool:
     return model.lstrip('~').startswith('anthropic/')
 
 
-def anthropic_model(model: str) -> str:
-    """Le nom chez Anthropic : ``anthropic/claude-haiku-5.5`` →
-    ``claude-haiku-5-5``."""
-    return model.lstrip('~').removeprefix('anthropic/').replace('.', '-')
+def direct(conn: sqlite3.Connection, model: str) -> bool:
+    """L'appel part chez Anthropic directement : le réglage le demande, et
+    le modèle est d'Anthropic."""
+    reglages = policy_en_vigueur(conn)['llm_calls']
+    return reglages.get('anthropic_direct') == 'oui' and is_anthropic(model)
 
 
 def caller_for(
-    conn: sqlite3.Connection, model: str, root: Path | None = None
+    conn: sqlite3.Connection,
+    model: str,
+    root: Path | None = None,
+    effort: str = '',
 ) -> tuple[Callable[..., ChatResult], str]:
     """Qui appelle le modèle, et avec quelle clé : Anthropic directement si
     le réglage le demande et que le modèle est d'Anthropic, sinon
@@ -75,14 +80,26 @@ def caller_for(
 
     Une clé qui vaut pour tous les workspaces du compte (celle d'un
     abonnement) doit dire lequel sert : c'est le réglage « Anthropic,
-    identifiant du workspace », envoyé avec chaque appel.
+    identifiant du workspace », envoyé avec chaque appel. L'effort de
+    réflexion est celui de l'invocation (vide : celui du modèle).
     """
-    reglages = policy_en_vigueur(conn)['llm_calls']
-    if reglages.get('anthropic_direct') == 'oui' and is_anthropic(model):
+    if direct(conn, model):
+        reglages = policy_en_vigueur(conn)['llm_calls']
         base = root or config_root()
         cle = read_secret_file(base / 'secrets/anthropic-api-key')
         workspace = str(reglages.get('anthropic_workspace') or '').strip()
-        return partial(chat, workspace_id=workspace), cle
+        contexte = {
+            'clear': int(reglages.get('context_clear_tokens') or 0),
+            'clear_min': int(reglages.get('context_clear_min_tokens') or 0),
+            'kept': int(reglages.get('context_results_kept') or 0),
+            'compact': int(reglages.get('context_compact_tokens') or 0),
+        }
+        return (
+            partial(
+                chat, workspace_id=workspace, effort=effort, context=contexte
+            ),
+            cle,
+        )
     return openrouter_chat, read_api_key(root)
 
 
@@ -96,6 +113,8 @@ def chat(
     tool_choice: str | dict[str, Any] | None = None,
     parallel_tool_calls: bool = False,
     workspace_id: str = '',
+    effort: str = '',
+    context: Mapping[str, int] | None = None,
     client: Any = None,
     prices: Prices | None = None,
     **_openrouter: Any,
@@ -112,6 +131,12 @@ def chat(
         parallel_tool_calls: Plusieurs outils dans le même tour.
         workspace_id: Le workspace à utiliser (``wrkspc_…``), pour une clé
             qui vaut pour tous ceux du compte ; vide sinon.
+        effort: L'effort de réflexion (``low`` … ``max``) ; vide : celui
+            du modèle.
+        context: Les seuils, en jetons, au-delà desquels Anthropic retire
+            les vieux résultats d'outils (``clear``, ``clear_min``, et
+            ``kept`` résultats gardés) et résume l'historique
+            (``compact``) ; 0 : jamais.
         client: Remplace le client Anthropic (tests).
         prices: Rend les prix d'un modèle (tests ; défaut : le catalogue).
 
@@ -123,8 +148,15 @@ def chat(
             'AUTH: pas de clé Anthropic (secrets/anthropic-api-key) ;'
             ' poser la clé ou couper « appeler Anthropic directement »'
         )
-    system, history = translate(messages)
-    params = _request(model, system, history, tools, tool_choice)
+    noms = {
+        str(schema['function'].get('name')): NATIFS[str(schema['anthropic'])]
+        for schema in tools or []
+        if schema.get('anthropic') in NATIFS
+    }
+    system, history = translate(messages, noms)
+    params = request(
+        model, system, history, tools, tool_choice, effort, context or {}
+    )
     if tools and not parallel_tool_calls and tool_choice != 'none':
         params['tool_choice']['disable_parallel_tool_use'] = True
     if _keeps_cache(model, messages, tool_choice):
@@ -141,155 +173,27 @@ def chat(
     except anthropic.APIStatusError as exc:
         raise _error(exc) from exc
     latency_ms = int((time.monotonic() - started) * 1000)
-    return _result(message, model, latency_ms, prices or _catalog_prices)
-
-
-def translate(
-    history: list[dict[str, Any]],
-) -> tuple[str, list[dict[str, Any]]]:
-    """L'historique d'OpenRouter au format d'Anthropic : le prompt système
-    à part, et des messages qui alternent l'utilisateur et le modèle (deux
-    messages de suite du même côté sont réunis)."""
-    system: list[str] = []
-    out: list[dict[str, Any]] = []
-    for message in history:
-        role = message.get('role')
-        if role == 'system':
-            system.append(str(message.get('content') or ''))
-            continue
-        if role == 'tool':
-            role = 'user'
-            blocks = [
-                {
-                    'type': 'tool_result',
-                    'tool_use_id': str(message.get('tool_call_id') or ''),
-                    'content': str(message.get('content') or ''),
-                }
-            ]
-        elif role == 'assistant':
-            blocks = _blocks(message.get('content'))
-            blocks += [
-                {
-                    'type': 'tool_use',
-                    'id': str(call.get('id') or ''),
-                    'name': str((call.get('function') or {}).get('name')),
-                    'input': _input(
-                        (call.get('function') or {}).get('arguments')
-                    ),
-                }
-                for call in message.get('tool_calls') or []
-            ]
-        else:
-            role = 'user'
-            blocks = _blocks(message.get('content'))
-        if not blocks:
-            continue
-        if out and out[-1]['role'] == role:
-            out[-1]['content'].extend(blocks)
-        else:
-            out.append({'role': role, 'content': blocks})
-    return '\n\n'.join(s for s in system if s), out
-
-
-def _blocks(content: Any) -> list[dict[str, Any]]:
-    if isinstance(content, str):
-        return [{'type': 'text', 'text': content}] if content.strip() else []
-    blocks: list[dict[str, Any]] = []
-    for part in content or []:
-        if not isinstance(part, dict):
-            continue
-        if part.get('type') == 'text' and str(part.get('text') or '').strip():
-            blocks.append({'type': 'text', 'text': str(part['text'])})
-        elif part.get('type') == 'image_url':
-            url = str((part.get('image_url') or {}).get('url') or '')
-            if url:
-                blocks.append(_image(url))
-    return blocks
-
-
-def _image(url: str) -> dict[str, Any]:
-    """Une capture ``data:image/png;base64,…`` ou une adresse d'image."""
-    if url.startswith('data:') and ';base64,' in url:
-        media, data = url[len('data:') :].split(';base64,', 1)
-        source = {'type': 'base64', 'media_type': media, 'data': data}
-    else:
-        source = {'type': 'url', 'url': url}
-    return {'type': 'image', 'source': source}
-
-
-def _input(raw: Any) -> dict[str, Any]:
-    """Les paramètres d'un appel d'outil ; ``{}`` s'ils sont illisibles
-    (l'outil a alors répondu « arguments illisibles »)."""
-    if isinstance(raw, dict):
-        return raw
-    try:
-        value = json.loads(str(raw or '{}'))
-    except json.JSONDecodeError:
-        return {}
-    return value if isinstance(value, dict) else {}
-
-
-def _request(
-    model: str,
-    system: str,
-    history: list[dict[str, Any]],
-    tools: list[dict[str, Any]] | None,
-    tool_choice: str | dict[str, Any] | None,
-) -> dict[str, Any]:
-    name = anthropic_model(model)
-    params: dict[str, Any] = {
-        'model': name,
-        'max_tokens': MAX_TOKENS,
-        'messages': history,
-    }
-    if system:
-        params['system'] = system
-    if tools:
-        params['tools'] = [
-            {
-                'name': str(fn.get('name')),
-                'description': str(fn.get('description') or ''),
-                'input_schema': fn.get('parameters')
-                or {'type': 'object', 'properties': {}},
-            }
-            for schema in tools
-            if isinstance(fn := schema.get('function'), dict)
-        ]
-        params['tool_choice'] = {
-            'type': 'none' if tool_choice == 'none' else 'auto'
-        }
-    thinking = _thinking(name)
-    if thinking:
-        params['thinking'] = thinking
-    if name.startswith(_AVEC_RELAIS):
-        params['betas'] = [FALLBACK_BETA]
-        params['fallbacks'] = 'default'
-    return params
-
-
-def _thinking(name: str) -> dict[str, str] | None:
-    """La réflexion coupée quand le modèle le permet, comme par OpenRouter
-    qui ne la demande pas : Sonnet 5.5 refuse ``disabled`` et prend
-    ``between_tools`` ; Opus 5.5 et Fable ne la coupent pas.
-
-    raccourci : la réflexion d'Opus 5.5 n'est pas renvoyée au tour
-    suivant (l'historique ne la garde pas) ; non essayé avec Opus.
-    """
-    if name.startswith(('claude-opus-5-5', 'claude-fable', 'claude-mythos')):
-        return None
-    if name.startswith('claude-sonnet-5-5'):
-        return {'type': 'between_tools'}
-    return {'type': 'disabled'}
+    retour = {natif: nom for nom, natif in noms.items()}
+    return _result(
+        message, model, latency_ms, prices or _catalog_prices, retour
+    )
 
 
 def _result(
-    message: dict[str, Any], model: str, latency_ms: int, prices: Prices
+    message: dict[str, Any],
+    model: str,
+    latency_ms: int,
+    prices: Prices,
+    noms: Mapping[str, str] | None = None,
 ) -> ChatResult:
     """La réponse : son texte, ses appels d'outils, ses jetons et son coût.
 
     Si un autre modèle a repris la demande en cours de réponse (bloc
-    ``fallback``), seule sa partie compte.
+    ``fallback``), seule sa partie compte. Un résumé de l'historique fait
+    en route (``usage.iterations``) compte dans les jetons. ``noms`` : le
+    nom, chez Serge, d'un outil qu'Anthropic connaît sous un autre nom.
     """
+    noms = noms or {}
     content = [b for b in message.get('content') or [] if isinstance(b, dict)]
     relais = [i for i, b in enumerate(content) if b.get('type') == 'fallback']
     if relais:
@@ -307,7 +211,7 @@ def _result(
     calls = tuple(
         ToolCall(
             str(b.get('id')),
-            str(b.get('name')),
+            noms.get(str(b.get('name')), str(b.get('name'))),
             json.dumps(b.get('input') or {}, ensure_ascii=False),
         )
         for b in content
@@ -319,10 +223,16 @@ def _result(
             f'EMPTY: Anthropic empty reply (fin : {stop} ; modèle : {used})'
         )
     usage = message.get('usage') or {}
-    fresh = int(usage.get('input_tokens') or 0)
-    read = int(usage.get('cache_read_input_tokens') or 0)
-    written = int(usage.get('cache_creation_input_tokens') or 0)
-    out = int(usage.get('output_tokens') or 0)
+    parts = usage.get('iterations') or [usage]
+    fresh, read, written, out = (
+        sum(int(p.get(cle) or 0) for p in parts if isinstance(p, dict))
+        for cle in (
+            'input_tokens',
+            'cache_read_input_tokens',
+            'cache_creation_input_tokens',
+            'output_tokens',
+        )
+    )
     return ChatResult(
         text=text,
         tokens_in=fresh + read + written,
@@ -331,10 +241,28 @@ def _result(
         latency_ms=latency_ms,
         tool_calls=calls,
         cost_usd=_cost(prices(model), fresh, read, written, out),
-        provider='Anthropic (direct)',
+        provider=_provider(message, content),
         cached_tokens=read,
         cache_write_tokens=written,
+        blocks=tuple(content),
     )
+
+
+def _provider(message: Mapping[str, Any], content: list[dict]) -> str:
+    """« Anthropic (direct) », et ce qu'il a fait de l'historique : le
+    résumer, ou retirer une réflexion qui ne valait plus (l'historique
+    avait changé avant elle : à corriger dans le code)."""
+    notes = []
+    if any(b.get('type') == 'compaction' for b in content):
+        notes.append('historique résumé')
+    if any(
+        isinstance(t, dict)
+        and t.get('type') == 'thinking_dropped'
+        and t.get('reason') == 'prefix_binding_mismatch'
+        for t in message.get('input_transformations') or []
+    ):
+        notes.append('réflexion perdue')
+    return 'Anthropic (direct' + ''.join(f', {n}' for n in notes) + ')'
 
 
 def _cost(

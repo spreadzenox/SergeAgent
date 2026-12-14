@@ -67,4 +67,25 @@ ATELIER: tuple[Capability, ...] = (
         ),
         acts_outside=True,
     ),
+    Capability(
+        'sandbox_keep_scenes',
+        'Garder les scènes sur mesure d’une vidéo',
+        'Range dans la bibliothèque de Serge les scènes faites pour une'
+        ' vidéo (son dossier scenes/, au format des scènes de l’atelier :'
+        ' scene.html et fiche.json) : elles sont notées dans la table'
+        ' video_scenes, Mission Control les montre, et chaque atelier vidéo'
+        ' les reçoit dans /work/.scenes-serge (décision Q144).',
+        'serge/sandbox/scenes.py',
+        (
+            *_OU,
+            Param('dir', 'text', True, 'Le dossier du projet vidéo.'),
+            Param(
+                'video_id',
+                'text',
+                False,
+                'La vidéo d’où viennent les scènes (le dossier, sinon).',
+            ),
+            _TACHE,
+        ),
+    ),
 )

@@ -258,3 +258,48 @@ def project_comptes_web(
         'plafond': int(policy['web_accounts']['max_actions_per_day']),
         'boutons': _boutons_sans_etape(conn, essai=False),
     }
+
+
+def project_scenes_video(
+    conn: sqlite3.Connection, policy: Mapping[str, Any], now: str
+) -> dict[str, Any]:
+    """La bibliothèque des scènes de Serge (Q144) : celles qu'il a gardées
+    de ses vidéos relues « bon », les plus récentes d'abord.
+
+    Returns:
+        Dict {scenes: une par scène gardée, atelier: le nombre de scènes
+        de l'atelier}. Exemple de scène : ``{id: 'carte-trajet', titre:
+        'Un trajet sur une carte', quand: 'Quand la voix…', venture_id:
+        'ven_3', video_id: 'vid_12', gardee: '2026-12-14T…'}``.
+    """
+    import json
+    from pathlib import Path
+
+    from serge.sandbox.scenes import ATELIER
+
+    _ = policy, now
+    scenes = []
+    for ident, titre, venture, video, chemin, quand in conn.execute(
+        'SELECT id, title, venture_id, video_id, path, created_at'
+        " FROM video_scenes WHERE deleted_at='' ORDER BY created_at DESC"
+    ).fetchall():
+        try:
+            fiche = json.loads(
+                (Path(str(chemin)) / 'fiche.json').read_text('utf-8')
+            )
+        except (OSError, ValueError):
+            fiche = {}
+        scenes.append(
+            {
+                'id': str(ident),
+                'titre': str(titre),
+                'quand': str(fiche.get('quand') or ''),
+                'venture_id': str(venture),
+                'video_id': str(video),
+                'gardee': str(quand),
+            }
+        )
+    atelier = (
+        sum(1 for f in ATELIER.glob('*/fiche.json')) if ATELIER.is_dir() else 0
+    )
+    return {'scenes': scenes, 'atelier': atelier}

@@ -1,0 +1,224 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--color-ground); }
+    #SCENE-ondes { position: absolute; left: -750px; top: -350px; width: 2400px; height: 2400px; border-radius: 50%;
+      background: repeating-radial-gradient(circle, transparent 0 70px, color-mix(in srgb, var(--color-ink) 9%, transparent) 70px 96px); }
+    #SCENE-rond { position: absolute; left: 600px; top: 150px; width: 420px; height: 420px; border-radius: 50%; background: var(--color-accent); border: 10px solid var(--color-ink); box-sizing: border-box; }
+    #SCENE-carre { position: absolute; left: -60px; top: 1280px; width: 330px; height: 330px; border-radius: 40px;
+      background: repeating-linear-gradient(45deg, var(--color-paper) 0 26px, color-mix(in srgb, var(--color-ink) 16%, var(--color-paper)) 26px 52px); border: 10px solid var(--color-ink); box-sizing: border-box; box-shadow: 14px 14px 0 var(--color-ink); }
+    .SCENE-croix { position: absolute; width: 56px; height: 56px; }
+    .SCENE-croix::before, .SCENE-croix::after { content: ""; position: absolute; left: 20px; top: 0; width: 16px; height: 56px; background: var(--color-ink); border-radius: 4px; }
+    .SCENE-croix::after { transform: rotate(90deg); }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-tel { position: absolute; left: 178px; top: 262px; width: 544px; height: 1126px; border-radius: 76px; background: var(--color-ink); box-shadow: 20px 20px 0 var(--color-accent); }
+    #SCENE-tel b { position: absolute; width: 12px; background: var(--color-ink); border-radius: 6px; }
+    #SCENE-ecran { position: absolute; left: 22px; top: 22px; width: 500px; height: 1082px; border-radius: 56px; overflow: hidden; background: var(--color-paper); }
+    #SCENE-capture { position: absolute; left: 0; top: 0; width: 500px; height: 1082px; object-fit: cover; object-position: 50% 0%; }
+    #SCENE-flash { position: absolute; inset: 0; background: var(--color-accent); opacity: 0; }
+    .SCENE-onde { position: absolute; left: -70px; top: -70px; width: 140px; height: 140px; border-radius: 50%; border: 12px solid var(--color-accent); box-sizing: border-box; box-shadow: 0 0 0 6px var(--color-ink); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -7px; top: -24px; width: 14px; height: 48px; background: var(--color-accent); border: 5px solid var(--color-ink); box-sizing: border-box; border-radius: 4px; }
+    #SCENE-main { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    #SCENE-main svg { position: absolute; left: -112px; top: -12px; width: 220px; height: 320px; overflow: visible; filter: drop-shadow(10px 10px 0 var(--color-ink)); }
+    #SCENE-cible { position: absolute; left: 0; top: 0; width: 340px; height: 340px; }
+    #SCENE-cible svg { position: absolute; inset: 0; width: 340px; height: 340px; overflow: visible; filter: drop-shadow(9px 9px 0 var(--color-ink)); }
+    #SCENE-sortie { position: absolute; left: 0; top: 0; width: 240px; height: 240px; border-radius: 50%; background: var(--color-accent); border: 12px solid var(--color-ink); box-sizing: border-box; }
+    #SCENE-plaque { position: absolute; left: 0; top: 0; background: var(--color-paper); border: 9px solid var(--color-ink); box-shadow: 14px 14px 0 var(--color-accent); box-sizing: border-box; border-radius: 18px; }
+    #SCENE-legende { position: absolute; left: 0; top: 0; text-align: center; font-family: "Archivo Black", sans-serif; line-height: 1.08; color: var(--color-ink); }
+    #SCENE-legende div { white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <div id="SCENE-ondes" data-layout-ignore></div>
+    <div id="SCENE-rond" data-layout-ignore></div>
+    <div id="SCENE-carre" data-layout-ignore></div>
+    <div id="SCENE-x0" class="SCENE-croix" data-layout-ignore></div>
+    <div id="SCENE-x1" class="SCENE-croix" data-layout-ignore></div>
+    <div id="SCENE-x2" class="SCENE-croix" data-layout-ignore></div>
+    <div id="SCENE-x3" class="SCENE-croix" data-layout-ignore></div>
+    <div id="SCENE-monde" data-layout-ignore>
+      <div id="SCENE-tel" data-layout-ignore>
+        <b style="left: -10px; top: 230px; height: 90px"></b>
+        <b style="left: -10px; top: 340px; height: 150px"></b>
+        <b style="left: 542px; top: 300px; height: 170px"></b>
+        <div id="SCENE-ecran">
+          <img id="SCENE-capture" alt="" />
+          <div id="SCENE-flash"></div>
+        </div>
+      </div>
+      <div id="SCENE-o0" class="SCENE-onde" data-layout-ignore></div>
+      <div id="SCENE-o1" class="SCENE-onde" data-layout-ignore></div>
+      <div id="SCENE-e0" class="SCENE-eclat" data-layout-ignore></div>
+      <div id="SCENE-main" data-layout-ignore>
+        <svg viewBox="0 0 220 320">
+          <g style="stroke: var(--color-ink); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round">
+            <rect x="58" y="262" width="128" height="64" rx="10" style="fill: var(--color-accent)" />
+            <path d="M66 266 L62 176 Q60 146 90 142 L90 40 Q90 12 112 12 Q134 12 134 40 L134 128 Q160 120 168 142 Q192 136 196 162 L196 214 Q196 252 176 266 Z" style="fill: var(--color-paper)" />
+            <path d="M66 196 Q34 184 28 206 Q24 228 58 238 L72 240" style="fill: var(--color-paper)" />
+            <path d="M134 128 L134 176 M168 142 L168 184" style="fill: none" />
+            <path d="M100 36 Q112 26 124 36" style="fill: none; stroke-width: 6" />
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div id="SCENE-cible" data-layout-ignore>
+      <svg viewBox="0 0 340 340">
+        <path d="M22 104 V22 H104 M236 22 H318 V104 M318 236 V318 H236 M104 318 H22 V236" style="fill: none; stroke: var(--color-ink); stroke-width: 38; stroke-linecap: round; stroke-linejoin: round" />
+        <path d="M22 104 V22 H104 M236 22 H318 V104 M318 236 V318 H236 M104 318 H22 V236" style="fill: none; stroke: var(--color-accent); stroke-width: 18; stroke-linecap: round; stroke-linejoin: round" />
+      </svg>
+    </div>
+    <div id="SCENE-plaque" data-layout-ignore></div>
+    <div id="SCENE-legende"></div>
+    <div id="SCENE-sortie" data-layout-ignore></div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 4);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.35 : D; // début de la sortie
+    const T = (Array.isArray(v.temps) ? v.temps : []).map(Number).filter(Number.isFinite);
+    const temps = (k, defaut) => Math.min(Math.max(T[k] ?? defaut, 0), Math.max(0, FIN - 0.3));
+    const lire = (t) => Math.max(0, t - 0.1);
+    const txt = (x) => (x == null ? "" : String(x)).replace(/\s+/g, " ").trim();
+    const el = (id) => document.getElementById("SCENE-" + id);
+
+    // Chasse des caractères (millièmes d'em), mesurée une fois dans le moteur : la taille des
+    // textes ne dépend pas du moment où la police finit de charger, le rendu reste déterministe.
+    const JEU = "0123456789 !\"#$%&'()*+,-./:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz{}€’«»…–—àâäçéèêëîïôöùûüÿœÀÂÇÉÈÊËÎÏÔÙÛÜŒ×";
+    const chasse = (l) => { const m = new Map([...JEU].map((c, k) => [c, l[k]])); m.set(" ", m.get(" ")); return m; };
+    const ARCHIVO = chasse([667,667,667,667,667,667,667,667,667,667,333,333,500,660,667,1000,889,278,389,389,556,660,333,333,333,278,333,333,660,660,660,611,740,778,778,778,778,722,667,833,833,389,667,833,667,944,833,833,722,833,778,722,722,833,778,1000,778,778,722,389,389,500,667,667,667,667,667,389,667,667,333,333,667,333,1000,667,667,667,667,444,611,444,667,611,944,667,611,556,389,389,667,278,667,667,1000,500,1000,667,667,667,667,667,667,667,667,333,333,667,667,667,667,667,611,1000,778,778,778,722,722,722,722,389,389,833,833,833,833,1000,660]);
+    // Coupe un texte en au plus `lignes` lignes, à la plus grande taille (px) qui tient dans larg × haut.
+    // Une ligne de plus n'est prise que si elle fait gagner plus de 10 % de taille.
+    const coupe = (texte, m, { larg, haut, max, min, lignes = 2, interligne = 1, espace = 0 }) => {
+      const mots = texte.replace(/ ([€%?!:;»])/g, " $1").replace(/« /g, "« ").split(" ").filter(Boolean);
+      if (!mots.length) return { px: min, rangs: [], large: 0 };
+      const l1 = (s) => [...s].reduce((a, c) => a + (m.get(c) ?? 560) / 1000 + espace, 0);
+      const parK = [];
+      const essaie = (groupes) => {
+        const rangs = groupes.map((g) => g.join(" "));
+        const large = Math.max(...rangs.map(l1));
+        const px = Math.min(max, larg / large, haut / (rangs.length * interligne)), avant = parK[rangs.length];
+        // À taille égale (bornée par la hauteur), on garde la coupe la plus équilibrée.
+        if (!avant || px > avant.px + 0.5 || (px > avant.px - 0.5 && large < avant.large)) parK[rangs.length] = { px, rangs, large };
+      };
+      const rec = (i, k, acc) => {
+        if (k === 1) return essaie([...acc, mots.slice(i)]);
+        for (let j = i + 1; j <= mots.length - k + 1; j++) rec(j, k - 1, [...acc, mots.slice(i, j)]);
+      };
+      for (let k = 1; k <= Math.min(lignes, mots.length); k++) rec(0, k, []);
+      const meilleur = Math.max(...parK.filter(Boolean).map((c) => c.px));
+      const choix = parK.find((c) => c && c.px >= meilleur / 1.1);
+      const px = Math.max(min, Math.floor(choix.px));
+      return { px, rangs: choix.rangs, large: choix.large * px };
+    };
+    const ecrit = (boite, { px, rangs }) => {
+      boite.style.fontSize = px + "px";
+      for (const r of rangs) { const d = document.createElement("div"); d.textContent = r; boite.appendChild(d); }
+    };
+
+    const image = txt(v.image), legende = txt(v.legende);
+    const borne = (x, d) => { const n = Number(x); return Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : d; };
+    const fx = borne(v.x, 0.5), fy = borne(v.y, 0.5);
+    if (image) el("capture").src = image; else el("capture").style.display = "none";
+
+    // Le point touché, en coordonnées de la scène (téléphone droit).
+    const EX = 178 + 22, EY = 262 + 22, EW = 500, EH = 1082;
+    const px = EX + fx * EW, py = EY + fy * EH;
+
+    // La légende, sur une plaque en bas de la zone lisible ; le point zoomé se place au-dessus.
+    let cy = 760;
+    if (legende) {
+      const L = coupe(legende, ARCHIVO, { larg: 600, haut: 160, max: 74, min: 34, lignes: 2, interligne: 1.08 });
+      ecrit(el("legende"), L);
+      const h = L.rangs.length * L.px * 1.08, w = Math.min(660, L.large + 70);
+      const haut = 1236 - h - 36;
+      el("legende").style.width = w + "px";
+      el("legende").style.left = 450 - w / 2 + "px";
+      el("legende").style.top = haut + 18 + "px";
+      const pl = el("plaque");
+      pl.style.width = w + "px"; pl.style.height = h + 36 + "px";
+      pl.style.left = 450 - w / 2 + "px"; pl.style.top = haut + "px";
+      cy = Math.min(700, (288 + haut) / 2);
+    } else { el("plaque").style.display = "none"; }
+    // Le centre du zoom, le viseur qui l'entoure, le disque de sortie.
+    el("cible").style.left = 450 - 170 + "px"; el("cible").style.top = cy - 170 + "px";
+    el("sortie").style.left = 450 - 120 + "px"; el("sortie").style.top = cy - 120 + "px";
+
+    // Les traits de l'éclat, posés une fois autour de leur centre.
+    for (let k = 0; k < 8; k++) {
+      const i = document.createElement("i");
+      i.style.transform = `rotate(${k * 45 + 22}deg) translateY(-96px)`;
+      el("e0").appendChild(i);
+    }
+    const CROIX = [[90, 380], [880, 760], [70, 1000], [900, 1240]];
+    CROIX.forEach(([x, y], k) => { el("x" + k).style.left = x + "px"; el("x" + k).style.top = y + "px"; });
+
+    const tl = gsap.timeline({ paused: true });
+    const boucle = (cible, vars, periode, debut = 0) => {
+      const n = Math.max(1, Math.floor((D - debut) / periode));
+      tl.to(cible, { ...vars, duration: periode, ease: "sine.inOut", yoyo: true, repeat: n - 1 }, debut);
+    };
+    const t1 = temps(0, Math.min(0.8, D * 0.25));
+    const t2 = Math.max(temps(1, t1 + 0.75), t1 + 0.45);
+    const zDebut = Math.max(t1 + 0.18, t2 - 0.5);
+    const Z = 2.3;
+
+    // Le fond vit : les ondes respirent, les formes flottent.
+    boucle("#SCENE-ondes", { scale: 1.12, rotation: 8 }, 1.1);
+    tl.set("#SCENE-rond", { scale: 1 }, 0);
+    boucle("#SCENE-rond", { y: 40, x: -20 }, 1.3);
+    tl.set("#SCENE-carre", { rotation: -14 }, 0);
+    boucle("#SCENE-carre", { rotation: -4, y: -30 }, 1.5);
+    CROIX.forEach((_, k) => {
+      tl.set("#SCENE-x" + k, { rotation: k * 20 }, 0);
+      boucle("#SCENE-x" + k, { rotation: k * 20 + 45, y: k % 2 ? 22 : -22 }, 0.9 + k * 0.15);
+    });
+
+    // Le téléphone est déjà là à la première image ; il se redresse en arrivant.
+    tl.fromTo("#SCENE-tel", { y: 60 }, { y: 0, duration: 0.55, ease: "back.out(1.5)" }, 0);
+    tl.fromTo("#SCENE-tel", { rotation: -5 }, { rotation: 0, duration: Math.max(0.3, t1 - 0.05), ease: "power2.out" }, 0);
+
+    // La main arrive du bas à droite : le bout du doigt touche le point pile sur t1.
+    tl.set("#SCENE-main", { x: px + 330, y: py + 560, rotation: -24 }, 0);
+    tl.to("#SCENE-main", { x: px, y: py, rotation: -14, duration: Math.max(0.2, Math.min(0.6, t1 - 0.02)), ease: "power3.out" }, Math.max(0, t1 - 0.62));
+    tl.to("#SCENE-main", { keyframes: [{ scale: 0.88, duration: 0.06, ease: "power2.in" }, { scale: 1, duration: 0.22, ease: "back.out(3)" }] }, t1);
+    // Le toucher : deux ondes, un éclat, l'écran s'allume, le téléphone encaisse.
+    ["#SCENE-o0", "#SCENE-o1"].forEach((o, k) => {
+      tl.set(o, { x: px, y: py, scale: 0.2, opacity: 0 }, 0);
+      tl.to(o, { keyframes: [{ opacity: 1, scale: 0.5, duration: 0.04 }, { scale: 2.2 + k, opacity: 0, duration: 0.5 + k * 0.15, ease: "power2.out" }] }, t1 + k * 0.08);
+    });
+    tl.set("#SCENE-e0", { x: px, y: py, opacity: 0 }, 0);
+    tl.fromTo("#SCENE-e0", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, t1);
+    tl.to("#SCENE-e0", { opacity: 0, scale: 1.45, duration: 0.24, ease: "power2.out" }, t1 + 0.07);
+    tl.to("#SCENE-flash", { keyframes: [{ opacity: 0.3, duration: 0.04 }, { opacity: 0, duration: 0.25 }] }, t1);
+    tl.to("#SCENE-tel", { keyframes: [{ y: 10, duration: 0.05 }, { y: 0, duration: 0.3, ease: "back.out(3)" }] }, t1);
+    tl.to("#SCENE-rond", { keyframes: [{ scale: 1.08, duration: 0.06 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }] }, t1);
+
+    // Le zoom : la main s'efface, le monde grossit autour du point, qui vient au centre pile sur t2.
+    tl.to("#SCENE-main", { x: px + 420, y: py + 900, rotation: -30, duration: 0.4, ease: "power3.in" }, zDebut);
+    tl.set("#SCENE-monde", { transformOrigin: `${px}px ${py}px` }, 0);
+    tl.to("#SCENE-monde", { x: 450 - px, y: cy - py, scale: Z, duration: t2 - zDebut, ease: "power3.inOut" }, zDebut);
+    tl.to(["#SCENE-rond", "#SCENE-carre"], { opacity: 0, duration: 0.2 }, zDebut + 0.1);
+    // Puis la caméra pousse encore, doucement, jusqu'à la fin.
+    if (FIN - t2 > 0.3) tl.to("#SCENE-monde", { scale: Z * 1.07, duration: FIN - t2, ease: "sine.inOut" }, t2);
+    // Le viseur est tamponné autour du point, puis bat.
+    tl.fromTo("#SCENE-cible", { scale: 1.8, opacity: 0, rotation: -20 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.16, ease: "power4.in" }, t2 - 0.16);
+    tl.to("#SCENE-ondes", { keyframes: [{ scale: 1.2, duration: 0.06 }, { scale: 1.12, duration: 0.3 }] }, t2);
+    if (FIN - t2 > 0.6) boucle("#SCENE-cible", { scale: 1.1 }, 0.4, t2 + 0.2);
+    // La légende tombe juste après la cible.
+    if (legende) {
+      const tL = Math.min(t2 + 0.08, Math.max(0, FIN - 0.4));
+      tl.fromTo(["#SCENE-plaque", "#SCENE-legende"], { scale: 1.5, opacity: 0, rotation: -3 }, { scale: 1, opacity: 1, rotation: -1.5, duration: 0.16, ease: "power4.in" }, tL);
+      tl.to(["#SCENE-plaque", "#SCENE-legende"], { keyframes: [{ y: 8, duration: 0.05 }, { y: 0, duration: 0.25, ease: "back.out(3)" }] }, tL + 0.16);
+    }
+
+    // Sortie : un disque part du point touché et couvre l'écran.
+    tl.set("#SCENE-sortie", { scale: 0 }, 0);
+    if (SORTIE) {
+      tl.set("#SCENE-sortie", { zIndex: 5 }, 0);
+      tl.fromTo("#SCENE-sortie", { scale: 0 }, { scale: 15, duration: 0.35, ease: "power3.in" }, FIN);
+      tl.to("#SCENE-cible", { scale: 1.6, opacity: 0, duration: 0.2, ease: "power2.in" }, FIN);
+      tl.to(["#SCENE-plaque", "#SCENE-legende"], { y: 900, duration: 0.3, ease: "power3.in" }, FIN);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

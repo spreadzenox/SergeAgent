@@ -456,8 +456,9 @@ class ComptesWebTests(unittest.TestCase):
             'Un humain a validé 127.0.0.1',
             json.dumps(inscrit.messages[0], ensure_ascii=False),
         )
+        # Le résultat : ses champs courts en JSON sur la première ligne.
         tape = next(
-            json.loads(m['content'])
+            json.loads(m['content'].split('\n', 1)[0])
             for m in inscrit.messages[-1]
             if m['role'] == 'tool' and m['tool_call_id'].endswith('b')
         )

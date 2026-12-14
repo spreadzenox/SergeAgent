@@ -120,6 +120,13 @@ dépasse son disque permis.
 - **Modifier un fichier** : remplacer un passage exact par un autre. C'est
   moins cher que de réécrire tout le fichier.
 
+Depuis la décision Q144, les trois derniers sont un seul outil, « Voir et
+modifier les fichiers du chantier », au format de l'éditeur de texte
+qu'Anthropic connaît (`text_editor_20250728`) : voir un fichier (lignes
+numérotées) ou un dossier, créer un fichier, remplacer un passage exact,
+insérer après une ligne. Un modèle d'Anthropic appelé en direct le
+reçoit sous son type natif, qu'il a appris à manier.
+
 Le chantier d'une tâche est un paramètre figé, tiré du business de la
 tâche : une invocation n'agit jamais dans le chantier d'un autre
 business. Le modèle ne peut pas choisir un autre chantier.

@@ -1,0 +1,15 @@
+{
+  "nom": "prix-barre",
+  "titre": "Le prix habituel sur une étiquette, barré, puis le prix de Serge tamponné",
+  "quand": "Quand la voix compare le prix habituel d'un service à celui de Serge.",
+  "temps": ["le prix habituel apparaît", "il est barré", "le prix de Serge est tamponné"],
+  "variables": [
+    {"id": "prix_habituel", "type": "texte", "label": "Le prix habituel", "exemple": "450 €", "requis": true, "max": 10},
+    {"id": "prix_serge", "type": "texte", "label": "Le prix de Serge", "exemple": "19 €", "requis": true, "max": 10},
+    {"id": "legende", "type": "texte", "label": "Une ligne sous les prix", "exemple": "chez un avocat", "requis": false, "max": 40},
+    {"id": "image", "type": "image", "label": "Un objet du service (un émoji), collé au coin de l'étiquette", "exemple": "assets/emoji/page_facing_up.svg", "requis": false}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 8,
+  "place_mots_cles": "haut"
+}

@@ -31,43 +31,7 @@
      }
     },
     {
-     "tool": "chantier_lire",
-     "mode": "callable",
-     "params": {
-      "venture_id": {
-       "source": "fixed",
-       "value": "essai"
-      },
-      "deliverable": {
-       "source": "fixed",
-       "value": "chantier"
-      },
-      "profile": {
-       "source": "fixed",
-       "value": "chantier"
-      }
-     }
-    },
-    {
-     "tool": "chantier_ecrire",
-     "mode": "callable",
-     "params": {
-      "venture_id": {
-       "source": "fixed",
-       "value": "essai"
-      },
-      "deliverable": {
-       "source": "fixed",
-       "value": "chantier"
-      },
-      "profile": {
-       "source": "fixed",
-       "value": "chantier"
-      }
-     }
-    },
-    {
-     "tool": "chantier_modifier",
+     "tool": "chantier_fichiers",
      "mode": "callable",
      "params": {
       "venture_id": {

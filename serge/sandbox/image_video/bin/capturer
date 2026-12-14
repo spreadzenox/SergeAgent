@@ -1,13 +1,14 @@
 #!/usr/bin/env node
-// Prend des captures d'un site, comme le voit un visiteur, pour les montrer
-// dans une vidéo.
+// Prend des captures d'un site, comme le voit un visiteur : pour les montrer
+// dans une vidéo, ou pour relire le site qu'on construit.
 //
 // Usage :
-//   capturer <adresse> -o assets/captures [--ordinateur] [--pleine-page] [--etapes etapes.json]
+//   capturer <adresse> -o captures [--ordinateur] [--pleine-page] [--echelle 2] [--etapes etapes.json]
 //
-// Par défaut l'écran est celui d'un téléphone (390 x 844, images de
-// 1170 x 2532 px) : c'est le cadrage d'une vidéo verticale. Sans étapes,
-// une seule capture : « accueil.png ».
+// Par défaut l'écran est celui d'un téléphone (390 x 844) en échelle 3
+// (images de 1170 x 2532 px, pour une vidéo) ; « --echelle 1 » ou « 2 » fait
+// des images plus légères, pour les regarder. Sans étapes, une seule
+// capture : « accueil.png ». Rend aussi les erreurs de la page.
 //
 // etapes.json est une liste, suivie dans l'ordre :
 //   {"capture": "accueil"}                       une capture, nommée
@@ -27,7 +28,7 @@ const puppeteer = requiert("puppeteer-core");
 
 const args = process.argv.slice(2);
 if (!args.length || args.includes("--aide") || args.includes("-h")) {
-  console.log(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 19).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+  console.log(readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(1, 20).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
   process.exit(args.length ? 0 : 2);
 }
 const option = (nom) => {
@@ -39,6 +40,7 @@ const sortie = option("-o") || "assets/captures";
 const ordinateur = args.includes("--ordinateur");
 const pleinePage = args.includes("--pleine-page");
 const fichierEtapes = option("--etapes");
+const echelle = Math.min(3, Math.max(1, Number(option("--echelle")) || (ordinateur ? 2 : 3)));
 if (!adresse) {
   console.error("capturer : donne l'adresse du site (https://…)");
   process.exit(2);
@@ -49,8 +51,16 @@ mkdirSync(sortie, { recursive: true });
 const chrome = process.env.CHROME_ATELIER || execFileSync("hyperframes", ["browser", "path"], { encoding: "utf8" }).trim().split("\n").pop();
 const navigateur = await puppeteer.launch({ executablePath: chrome, headless: true, args: ["--no-sandbox", "--hide-scrollbars"] });
 const page = await navigateur.newPage();
-await page.setViewport(ordinateur ? { width: 1280, height: 800, deviceScaleFactor: 2 } : { width: 390, height: 844, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+await page.setViewport(ordinateur ? { width: 1280, height: 800, deviceScaleFactor: echelle } : { width: 390, height: 844, deviceScaleFactor: echelle, isMobile: true, hasTouch: true });
 const faites = [];
+// Ce qu'un visiteur ne voit pas mais qui casse la page : erreurs du code,
+// ressources introuvables.
+const erreurs = [];
+const note = (texte) => erreurs.length < 20 && erreurs.push(String(texte).slice(0, 300));
+page.on("pageerror", (e) => note(`erreur : ${e.message}`));
+page.on("console", (m) => m.type() === "error" && note(`console : ${m.text()}`));
+page.on("requestfailed", (r) => note(`échec : ${r.url()} (${r.failure()?.errorText || "?"})`));
+page.on("response", (r) => r.status() >= 400 && note(`${r.status()} : ${r.url()}`));
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 // Un élément désigné par son texte visible, son libellé, son texte d'exemple, ou un sélecteur CSS.
@@ -95,9 +105,9 @@ try {
       throw new Error(`étape inconnue : ${JSON.stringify(etape)}`);
     }
   }
-  console.log(JSON.stringify({ ok: true, captures: faites, titre: await page.title(), adresse: page.url() }, null, 1));
+  console.log(JSON.stringify({ ok: true, captures: faites, titre: await page.title(), adresse: page.url(), erreurs }, null, 1));
 } catch (erreur) {
-  console.log(JSON.stringify({ ok: false, raison: String(erreur.message || erreur).slice(0, 400), captures: faites }, null, 1));
+  console.log(JSON.stringify({ ok: false, raison: String(erreur.message || erreur).slice(0, 400), captures: faites, erreurs }, null, 1));
   process.exitCode = 1;
 } finally {
   await navigateur.close();

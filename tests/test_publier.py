@@ -98,9 +98,9 @@ class PublierTests(unittest.TestCase):
     def _ecrire(self, path: str, content: str) -> None:
         run_capability(
             self.conn,
-            'sandbox_write_file',
+            'sandbox_text_editor',
             '',
-            {**ESSAI, 'path': path, 'content': content},
+            {**ESSAI, 'command': 'create', 'path': path, 'file_text': content},
             'x',
         )
 

@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""Assemble une vidéo à partir de scènes préfaites, calées sur la voix.
+
+Usage, depuis le dossier du projet :
+    assembler                  lit montage.json, écrit index.html et compositions/
+    assembler --scenes         la liste des scènes : ce qu'elles montrent, leurs
+                               temps forts et leurs variables
+
+montage.json (les mots sont ceux de assets/mots.json, par leur numéro « i ») :
+{
+  "palette": {"fond": "#FFD60A", "encre": "#111111", "accent": "#E10600", "papier": "#FFFFFF"},
+  "voix": "assets/voix.wav",
+  "scenes": [
+    {"scene": "accroche-choc", "des": 0, "temps": [0, 4], "variables": {"ligne1": "…"}},
+    {"scene": "prix-barre", "des": 9, "temps": [10, 12, 15], "variables": {…}},
+    {"composition": "compositions/ma-scene.html", "des": 20}
+  ],
+  "mots_cles": [{"mot": 12, "texte": "19 €"}, {"mot": 20, "texte": "2 minutes", "jusqu_au_mot": 24}],
+  "sons": [{"mot": 15, "son": "impactPunch_medium_001.ogg", "volume": 0.3}],
+  "fin": 2
+}
+
+- « des » : la scène commence quand la voix dit ce mot (la première à 0 s) et
+  dure jusqu'à la suivante ; la dernière, jusqu'à « fin » secondes après la voix.
+- « temps » : un mot par temps fort de la scène (sa fiche dit lesquels).
+- Un mot peut aussi s'écrire {"mot": 12, "decalage": -0.1}.
+- Une scène se cherche dans scenes/ du projet (une scène faite ici, au même
+  format), puis dans la bibliothèque de Serge (/work/.scenes-serge), puis
+  dans celle de l'atelier (/opt/atelier/scenes). « composition » : une
+  composition écrite à la main, montée telle quelle.
+- « temps » : un temps fort marqué « (s'il existe) » dans la fiche peut manquer.
+- Les mots-clés s'affichent par-dessus les scènes, calés sur leur mot, à la
+  place que la scène leur laisse (sa fiche : « haut », « bas » ou « aucune ») ;
+  « place » la change. Deux à quatre mots, 28 caractères au plus.
+- Dans un texte, l'apostrophe devient « ’ » (la droite casse les polices).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ATELIER = Path(os.environ.get('ATELIER', '/opt/atelier'))
+BIBLIOTHEQUES = os.environ.get(
+    'ATELIER_SCENES', f'scenes:/work/.scenes-serge:{ATELIER}/scenes'
+).split(':')
+PALETTE = {'fond': 'ground', 'encre': 'ink', 'accent': 'accent', 'papier': 'paper'}
+# Le bandeau des mots-clés, dans les zones sûres de TikTok, Reels et Shorts
+# (texte entre y 288 et 1248) : en haut il pousse vers le bas, en bas vers le haut.
+ZONES = {'haut': (296, 'flex-start'), 'bas': (1060, 'flex-end')}
+# Au plus deux lignes dans 170 px de haut : la place que les scènes laissent.
+LIGNE = 552  # px de texte dans le bandeau
+CHASSE = 0.72  # largeur moyenne d'un caractère, en em
+MOT_CLE_MAX = 28
+IMAGE = 1 / 30
+
+
+class Erreur(ValueError):
+    pass
+
+
+def _fiches() -> dict[str, tuple[Path, dict]]:
+    """Les scènes connues, la première bibliothèque l'emportant."""
+    trouvees: dict[str, tuple[Path, dict]] = {}
+    for racine in BIBLIOTHEQUES:
+        dossier = Path(racine)
+        if not dossier.is_dir():
+            continue
+        for fiche in sorted(dossier.glob('*/fiche.json')):
+            nom = fiche.parent.name
+            if nom not in trouvees and (fiche.parent / 'scene.html').is_file():
+                try:
+                    trouvees[nom] = (fiche.parent, json.loads(fiche.read_text('utf-8')))
+                except json.JSONDecodeError as exc:
+                    print(f'fiche illisible : {fiche} ({exc})', file=sys.stderr)
+    return trouvees
+
+
+def _quand(mots: list[dict], ref, quoi: str) -> float:
+    decalage = 0.0
+    if isinstance(ref, dict):
+        decalage = float(ref.get('decalage') or 0)
+        ref = ref.get('mot')
+    if not isinstance(ref, int) or not 0 <= ref < len(mots):
+        raise Erreur(f'{quoi} : le mot {ref!r} n’existe pas (0 à {len(mots) - 1})')
+    return max(0.0, round(float(mots[ref]['debut']) + decalage, 3))
+
+
+def _duree_du_son(chemin: Path) -> float | None:
+    try:
+        fait = subprocess.run(
+            ['ffprobe', '-v', 'error', '-show_entries', 'format=duration',
+             '-of', 'csv=p=0', str(chemin)],
+            capture_output=True, text=True, timeout=60, check=False,
+        )
+        return round(float(fait.stdout.strip()), 3)
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def _typo(valeur):
+    """L'apostrophe française dans un texte : le moteur pose les variables
+    dans une feuille de style, qu'une apostrophe droite casse (les polices
+    ne se chargent plus)."""
+    if isinstance(valeur, str):
+        return valeur.replace("'", '’')
+    if isinstance(valeur, list):
+        return [_typo(v) for v in valeur]
+    if isinstance(valeur, dict):
+        return {k: _typo(v) for k, v in valeur.items()}
+    return valeur
+
+
+def _verifie(nom: str, fiche: dict, valeurs: dict, avert: list[str]) -> dict:
+    sortie = {}
+    for var in fiche.get('variables') or []:
+        ident = var['id']
+        valeur = valeurs.get(ident)
+        if valeur in (None, '', []):
+            if var.get('requis'):
+                raise Erreur(f'{nom} : la variable « {ident} » manque ({var.get("label", "")})')
+            continue
+        if var.get('type') == 'image' and not Path(str(valeur)).is_file():
+            avert.append(f'{nom} : l’image {valeur} est absente du projet')
+        maxi = var.get('max')
+        if maxi and isinstance(valeur, str) and len(valeur) > int(maxi):
+            avert.append(f'{nom} : « {ident} » a {len(valeur)} caractères (au plus {maxi})')
+        sortie[ident] = valeur if var.get('type') == 'image' else _typo(valeur)
+    inconnues = set(valeurs) - {v['id'] for v in fiche.get('variables') or []}
+    if inconnues:
+        avert.append(f'{nom} : variables inconnues, ignorées : {", ".join(sorted(inconnues))}')
+    return sortie
+
+
+def _mots_cles(montage: dict, mots: list[dict], plan: list[dict], total: float, avert: list[str]) -> str:
+    cles = sorted(
+        ((_quand(mots, c.get('mot'), 'mot-clé'), c) for c in montage.get('mots_cles') or []),
+        key=lambda x: x[0],
+    )
+    elements, tweens = [], []
+    for k, (debut, cle) in enumerate(cles):
+        texte = str(cle.get('texte') or '').strip()
+        if not texte:
+            continue
+        nb = len(texte.split())
+        lu = 0.5 + 0.3 * nb
+        if cle.get('jusqu_au_mot') is not None:
+            fin = _quand(mots, cle['jusqu_au_mot'], 'mot-clé')
+        else:
+            fin = debut + max(lu, 1.2)
+        if k + 1 < len(cles):
+            fin = min(fin, cles[k + 1][0] - 0.1)
+        fin = min(fin, total)
+        if fin - debut < lu - 0.05:
+            avert.append(f'mot-clé « {texte} » : {fin - debut:.2f} s à l’écran, il en faudrait {lu:.1f}')
+        scene = next((s for s in reversed(plan) if s['de'] <= debut + 0.01), plan[0])
+        place = cle.get('place') or scene.get('place') or 'haut'
+        if place == 'aucune':
+            avert.append(f'mot-clé « {texte} » : la scène {scene["id"]} est déjà pleine de texte')
+            place = 'haut'
+        elif cle.get('place') and scene.get('place') not in (None, place, 'aucune'):
+            avert.append(f'mot-clé « {texte} » : la scène {scene["id"]} laisse la place '
+                         f'« {scene["place"]} », pas « {place} »')
+        y, calage = ZONES.get(place, ZONES['haut'])
+        if len(texte) > MOT_CLE_MAX:
+            avert.append(f'mot-clé « {texte} » : {len(texte)} caractères, au plus {MOT_CLE_MAX}')
+        une_ligne = LIGNE / (CHASSE * max(4, len(texte)))
+        if une_ligne >= 64:
+            taille = int(min(96, une_ligne))
+        else:
+            taille = int(max(40, min(64, 1.84 * une_ligne)))
+        elements.append(
+            f'<div id="mc-{k}" class="mc" style="top:{y}px;align-items:{calage};font-size:{taille}px">'
+            '<span></span></div>'
+        )
+        apparait = max(0.0, round(debut - 0.1, 3))
+        tweens.append(
+            f'document.querySelector("#mc-{k} span").textContent = {json.dumps(texte, ensure_ascii=False)};\n'
+            f'    tl.fromTo("#mc-{k}", {{ opacity: 0, scale: 0.6, rotation: -6 }}, '
+            f'{{ opacity: 1, scale: 1, rotation: -2, duration: 0.16, ease: "back.out(2.5)" }}, {apparait});\n'
+            f'    tl.to("#mc-{k}", {{ opacity: 0, scale: 0.9, duration: 0.12, ease: "power2.in" }}, {round(fin - 0.12, 3)});'
+        )
+    if not elements:
+        return ''
+    return f"""<template>
+  <style>
+    #root {{ position: absolute; inset: 0; pointer-events: none; }}
+    .mc {{ position: absolute; left: 130px; width: 620px; height: 170px; display: flex; align-items: center; justify-content: center; opacity: 0; }}
+    .mc span {{ display: inline-block; box-sizing: border-box; max-width: 620px; padding: 10px 28px; background: var(--color-paper); color: var(--color-ink);
+      font-family: "Archivo Black", sans-serif; line-height: 1.05; text-align: center; border: 6px solid var(--color-ink);
+      border-radius: 18px; box-shadow: 10px 10px 0 var(--color-accent); }}
+  </style>
+  <div id="root" data-composition-id="mots-cles" data-width="1080" data-height="1920">
+    {chr(10).join('    ' + e for e in elements).strip()}
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    {chr(10).join('    ' + t for t in tweens).strip()}
+    window.__timelines["mots-cles"] = tl;
+  </script>
+</template>
+"""
+
+
+def assembler(dossier: Path) -> dict:
+    montage = json.loads((dossier / 'montage.json').read_text('utf-8'))
+    mots = json.loads((dossier / 'assets/mots.json').read_text('utf-8'))
+    if not mots:
+        raise Erreur('assets/mots.json est vide : lance « aligner » d’abord')
+    fiches = _fiches()
+    avert: list[str] = []
+    voix = dossier / str(montage.get('voix') or 'assets/voix.wav')
+    if not voix.is_file():
+        raise Erreur(f'la voix {voix.relative_to(dossier)} est absente')
+    duree_voix = _duree_du_son(voix) or round(float(mots[-1]['fin']) + 0.3, 3)
+    total = round(max(duree_voix, float(mots[-1]['fin'])) + float(montage.get('fin', 2)), 3)
+    entrees = montage.get('scenes') or []
+    if not entrees:
+        raise Erreur('montage.json : aucune scène')
+    debuts = [0.0] + [_quand(mots, e.get('des'), f'scène {k + 1}') for k, e in enumerate(entrees[1:], 1)]
+    if debuts != sorted(debuts):
+        raise Erreur('les scènes ne sont pas dans l’ordre de la voix')
+    plan = []
+    (dossier / 'compositions').mkdir(exist_ok=True)
+    for k, entree in enumerate(entrees):
+        de = debuts[k]
+        a = debuts[k + 1] if k + 1 < len(entrees) else total
+        duree = round(a - de, 3)
+        if entree.get('composition'):
+            chemin = Path(str(entree['composition']))
+            if not (dossier / chemin).is_file():
+                raise Erreur(f'scène {k + 1} : {chemin} est absente')
+            ident = chemin.stem
+            plan.append({'id': ident, 'src': str(chemin), 'de': de, 'duree': duree, 'valeurs': None,
+                         'place': entree.get('place_mots_cles', 'haut')})
+            continue
+        nom = str(entree.get('scene') or '')
+        if nom not in fiches:
+            raise Erreur(f'scène {k + 1} : « {nom} » n’existe pas (assembler --scenes)')
+        source, fiche = fiches[nom]
+        ident = f's{k + 1}-{nom}'
+        valeurs = _verifie(nom, fiche, entree.get('variables') or {}, avert)
+        decrits = fiche.get('temps') or []
+        # Un temps fort facultatif le dit dans sa fiche : « (s'il existe) ».
+        requis = sum(1 for t in decrits if '(s’il' not in t.replace("'", '’'))
+        temps = [round(_quand(mots, t, f'{nom}, temps fort') - de, 3) for t in entree.get('temps') or []]
+        if not requis <= len(temps) <= len(decrits):
+            avert.append(f'{ident} : {len(temps)} temps forts donnés, sa fiche en décrit '
+                         f'{requis if requis == len(decrits) else f"de {requis} à {len(decrits)}"}')
+        if any(t < 0 or t > duree for t in temps):
+            avert.append(f'{ident} : un temps fort tombe hors de la scène ({temps}, durée {duree})')
+        if duree < float(fiche.get('duree_min') or 0):
+            avert.append(f'{ident} : {duree} s, sa fiche en demande au moins {fiche["duree_min"]}')
+        if fiche.get('duree_max') and duree > float(fiche['duree_max']):
+            avert.append(f'{ident} : {duree} s, sa fiche en permet au plus {fiche["duree_max"]}')
+        valeurs.update({'duree': duree, 'temps': temps, 'sortie': k + 1 < len(entrees)})
+        html = (source / 'scene.html').read_text('utf-8').replace('SCENE', ident)
+        (dossier / 'compositions' / f'{ident}.html').write_text(html, 'utf-8')
+        extras = [f for f in source.iterdir() if f.is_file() and f.name not in ('scene.html', 'fiche.json')]
+        if extras:
+            cible = dossier / 'assets/scenes' / nom
+            cible.mkdir(parents=True, exist_ok=True)
+            for f in extras:
+                shutil.copy2(f, cible / f.name)
+        plan.append({'id': ident, 'src': f'compositions/{ident}.html', 'de': de, 'duree': duree,
+                     'valeurs': valeurs, 'place': fiche.get('place_mots_cles', 'haut')})
+    mots_cles = _mots_cles(montage, mots, plan, total, avert)
+    if mots_cles:
+        (dossier / 'compositions/mots-cles.html').write_text(mots_cles, 'utf-8')
+    sons = _sons(montage, mots, dossier, avert)
+    _ecrit_index(dossier, montage, plan, total, voix.relative_to(dossier), duree_voix, bool(mots_cles), sons)
+    return {
+        'ok': True,
+        'duree': total,
+        'scenes': [{'id': s['id'], 'de': s['de'], 'duree': s['duree']} for s in plan],
+        'mots_cles': len(montage.get('mots_cles') or []),
+        'sons': len(sons),
+        'avertissements': avert,
+    }
+
+
+def _sons(montage: dict, mots: list[dict], dossier: Path, avert: list[str]) -> list[dict]:
+    sons, pistes = [], {}
+    for k, son in enumerate(montage.get('sons') or []):
+        nom = Path(str(son.get('son') or '')).name
+        source = ATELIER / 'sons' / nom
+        if not source.is_file():
+            avert.append(f'son « {nom} » absent de {ATELIER}/sons')
+            continue
+        (dossier / 'assets/sons').mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, dossier / 'assets/sons' / nom)
+        debut = round(_quand(mots, son.get('mot'), f'son {nom}') + IMAGE, 3)
+        duree = _duree_du_son(source) or 0.5
+        piste = next(p for p in range(5, 12) if pistes.get(p, 0) <= debut)
+        pistes[piste] = debut + duree
+        volume = min(0.36, max(0.05, float(son.get('volume') or 0.25)))
+        sons.append({'id': f'fx-{k + 1:02d}', 'src': f'assets/sons/{nom}', 'de': debut,
+                     'duree': duree, 'piste': piste, 'volume': volume})
+    return sons
+
+
+def _ecrit_index(dossier, montage, plan, total, voix, duree_voix, mots_cles, sons) -> None:
+    palette = montage.get('palette') or {}
+    couleurs = ' '.join(
+        f'--color-{css}: {palette[fr]};' for fr, css in PALETTE.items() if palette.get(fr)
+    )
+    hotes = []
+    for s in plan:
+        valeurs = ''
+        if s['valeurs'] is not None:
+            brut = json.dumps(s['valeurs'], ensure_ascii=False).replace('&', '&amp;').replace("'", '&#39;')
+            valeurs = f"\n        data-variable-values='{brut}'"
+        hotes.append(
+            f'<div id="{s["id"]}" data-composition-id="{s["id"]}" data-composition-src="{s["src"]}" '
+            f'data-track-kind="graphics"\n        data-start="{s["de"]}" data-duration="{s["duree"]}" '
+            f'data-track-index="1" data-width="1080" data-height="1920"{valeurs}></div>'
+        )
+    if mots_cles:
+        hotes.append(
+            '<div id="mots-cles" data-composition-id="mots-cles" data-composition-src="compositions/mots-cles.html" '
+            f'data-track-kind="graphics"\n        data-start="0" data-duration="{total}" data-track-index="3" '
+            'data-width="1080" data-height="1920"></div>'
+        )
+    hotes.append(
+        f'<audio id="voix" class="clip" src="{voix}" data-start="0" data-duration="{duree_voix}" '
+        'data-track-index="4" data-volume="1"></audio>'
+    )
+    for son in sons:
+        hotes.append(
+            f'<audio id="{son["id"]}" class="clip" src="{son["src"]}" data-start="{son["de"]}" '
+            f'data-duration="{son["duree"]}" data-track-index="{son["piste"]}" data-volume="{son["volume"]}"></audio>'
+        )
+    mots_js = '\n    <script src="assets/mots.js"></script>' if (dossier / 'assets/mots.js').is_file() else ''
+    (dossier / 'index.html').write_text(
+        f"""<!doctype html>
+<html lang="fr" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>{mots_js}
+    <style>
+      :root {{ {couleurs} }}
+      * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+      html, body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--color-ground); }}
+      #root {{ position: relative; width: 1080px; height: 1920px; overflow: hidden; }}
+      #mots-cles {{ z-index: 5; }}
+    </style>
+  </head>
+  <body>
+    <!-- Écrit par « assembler » d'après montage.json : change montage.json, pas ce fichier. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{total}" data-width="1080" data-height="1920">
+      {(chr(10) + '      ').join(hotes)}
+    </div>
+    <script>
+      window.__timelines["main"] = gsap.timeline({{ paused: true }});
+    </script>
+  </body>
+</html>
+""",
+        'utf-8',
+    )
+
+
+def catalogue() -> list[dict]:
+    return [
+        {'nom': nom, 'ou': str(dossier.parent), 'titre': f.get('titre'), 'quand': f.get('quand'),
+         'temps': f.get('temps'), 'duree': [f.get('duree_min'), f.get('duree_max')],
+         'variables': [
+             f'{v["id"]} ({v.get("type")}{", requis" if v.get("requis") else ""}) : {v.get("label")} — ex. {json.dumps(v.get("exemple"), ensure_ascii=False)}'
+             for v in f.get('variables') or []
+         ]}
+        for nom, (dossier, f) in sorted(_fiches().items())
+    ]
+
+
+def main(argv: list[str]) -> int:
+    if '--aide' in argv or '-h' in argv:
+        print(__doc__)
+        return 0
+    if '--scenes' in argv:
+        print(json.dumps(catalogue(), ensure_ascii=False, indent=1))
+        return 0
+    try:
+        resultat = assembler(Path.cwd())
+    except (Erreur, OSError, json.JSONDecodeError, KeyError, TypeError) as exc:
+        print(json.dumps({'ok': False, 'erreur': str(exc)}, ensure_ascii=False))
+        return 1
+    print(json.dumps(resultat, ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

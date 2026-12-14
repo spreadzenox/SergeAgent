@@ -158,7 +158,13 @@ class McInvocationEditTests(McServerCase):
                     '/owner/api/invocation',
                     {'invocation_id': 'redacteur'},
                     'prompt',
-                )
+                ),
+                (
+                    'Régler la réflexion',
+                    '/owner/api/invocation',
+                    {'invocation_id': 'redacteur'},
+                    'effort',
+                ),
             ],
         )
         self.assertEqual(cadre['actions'][0]['saisie']['defaut'], 'Écris.')

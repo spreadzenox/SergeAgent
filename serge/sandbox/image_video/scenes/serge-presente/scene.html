@@ -1,0 +1,202 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--color-ground); }
+    #SCENE-damier { position: absolute; inset: 0; background-size: 140px 140px;
+      background-image: conic-gradient(color-mix(in srgb, var(--color-ink) 8%, transparent) 0 25%, transparent 0 50%, color-mix(in srgb, var(--color-ink) 8%, transparent) 0 75%, transparent 0); }
+    #SCENE-bande { position: absolute; left: -200px; top: 1420px; width: 1480px; height: 120px; background: var(--color-ink);
+      background-image: repeating-linear-gradient(-45deg, transparent 0 46px, var(--color-accent) 46px 80px); border-top: 10px solid var(--color-accent); border-bottom: 10px solid var(--color-accent); }
+    .SCENE-etoile { position: absolute; left: 0; top: 0; width: 90px; height: 90px; margin: -45px 0 0 -45px; background: var(--color-ink);
+      clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+    .SCENE-etoile i { position: absolute; inset: 14px; background: var(--color-accent); clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-objet { position: absolute; left: 70px; top: 0; width: 230px; height: 230px; filter: drop-shadow(8px 8px 0 var(--color-ink)); }
+    #SCENE-badge { position: absolute; left: 130px; top: 0; width: 640px; height: 518px; background: var(--color-accent); border: 10px solid var(--color-ink); border-radius: 40px; box-sizing: border-box; box-shadow: 20px 20px 0 var(--color-ink); }
+    #SCENE-haut { position: absolute; left: 18px; top: 18px; width: 584px; height: 150px; border-radius: 24px 24px 10px 10px; background: var(--color-ink); }
+    #SCENE-salut { position: absolute; left: 20px; top: 0; width: 400px; text-align: center; font-family: "League Gothic", sans-serif; line-height: 1; letter-spacing: 0.02em; color: var(--color-ground); }
+    #SCENE-corps { position: absolute; left: 18px; top: 180px; width: 584px; height: 300px; border-radius: 10px 10px 24px 24px; background: var(--color-paper); }
+    #SCENE-nom { position: absolute; left: 0; top: 0; width: 584px; text-align: center; font-family: "Archivo Black", sans-serif; line-height: 1; color: var(--color-ink); }
+    #SCENE-trait { position: absolute; left: 60px; top: 252px; width: 444px; height: 12px; border-radius: 6px; background: var(--color-accent); }
+    #SCENE-pastille { position: absolute; left: 602px; top: 0; width: 220px; height: 220px; border-radius: 50%; background: var(--color-ink); box-shadow: 0 0 0 14px var(--color-accent), 0 0 0 24px var(--color-ink), 14px 14px 0 24px var(--color-ink); }
+    #SCENE-ia { position: absolute; left: 0; top: 0; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; font-family: "Archivo Black", sans-serif; font-size: 96px; line-height: 1; color: var(--color-ground); }
+    #SCENE-bulle { position: absolute; left: 0; top: 0; background: var(--color-paper); border: 9px solid var(--color-ink); border-radius: 34px; box-sizing: border-box; box-shadow: 14px 14px 0 var(--color-accent); }
+    #SCENE-queue { position: absolute; left: 0; top: 0; width: 90px; height: 70px; overflow: visible; }
+    #SCENE-phrase { position: absolute; left: 0; top: 0; text-align: center; font-family: "Inter", sans-serif; font-weight: 900; line-height: 1.14; color: var(--color-ink); }
+    #SCENE-salut div, #SCENE-nom div, #SCENE-phrase div { white-space: nowrap; }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -7px; top: -26px; width: 14px; height: 52px; background: var(--color-ink); border-radius: 4px; }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <div id="SCENE-damier" data-layout-ignore></div>
+    <div id="SCENE-bande" data-layout-ignore></div>
+    <div id="SCENE-monde">
+      <img id="SCENE-objet" alt="" data-layout-ignore />
+      <div id="SCENE-s0" class="SCENE-etoile" data-layout-ignore><i></i></div>
+      <div id="SCENE-s1" class="SCENE-etoile" data-layout-ignore><i></i></div>
+      <div id="SCENE-s2" class="SCENE-etoile" data-layout-ignore><i></i></div>
+      <div id="SCENE-s3" class="SCENE-etoile" data-layout-ignore><i></i></div>
+      <div id="SCENE-badge">
+        <div id="SCENE-haut"><div id="SCENE-salut"></div></div>
+        <div id="SCENE-corps">
+          <div id="SCENE-nom"></div>
+          <div id="SCENE-trait" data-layout-ignore></div>
+        </div>
+      </div>
+      <div id="SCENE-e0" class="SCENE-eclat" data-layout-ignore></div>
+      <div id="SCENE-pastille"><div id="SCENE-ia">IA</div></div>
+      <div id="SCENE-bulle"></div>
+      <svg id="SCENE-queue" viewBox="0 0 90 70" data-layout-ignore>
+        <polygon points="6,70 30,4 84,70" style="fill: var(--color-paper)" />
+        <polyline points="6,70 30,4 84,70" style="fill: none; stroke: var(--color-ink); stroke-width: 9; stroke-linejoin: round" />
+      </svg>
+      <div id="SCENE-phrase"></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 4);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.35 : D; // début de la sortie
+    const T = (Array.isArray(v.temps) ? v.temps : []).map(Number).filter(Number.isFinite);
+    const temps = (k, defaut) => Math.min(Math.max(T[k] ?? defaut, 0), Math.max(0, FIN - 0.3));
+    const lire = (t) => Math.max(0, t - 0.1);
+    const txt = (x) => (x == null ? "" : String(x)).replace(/\s+/g, " ").trim();
+    const el = (id) => document.getElementById("SCENE-" + id);
+
+    // Chasse des caractères (millièmes d'em), mesurée une fois dans le moteur : la taille des
+    // textes ne dépend pas du moment où la police finit de charger, le rendu reste déterministe.
+    const JEU = "0123456789 !\"#$%&'()*+,-./:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz{}€’«»…–—àâäçéèêëîïôöùûüÿœÀÂÇÉÈÊËÎÏÔÙÛÜŒ×";
+    const chasse = (l) => { const m = new Map([...JEU].map((c, k) => [c, l[k]])); m.set(" ", m.get(" ")); return m; };
+    const GOTHIC = chasse([354,240,363,352,351,342,342,307,340,342,154,177,260,614,306,500,423,151,274,274,331,518,151,217,157,352,177,177,517,517,517,343,426,389,364,358,372,327,301,363,380,188,212,375,295,484,395,358,352,358,357,338,332,368,362,512,374,358,316,263,263,591,320,304,299,320,301,234,345,314,161,168,304,161,471,309,299,304,304,237,300,232,309,293,437,301,301,296,336,336,397,151,388,388,471,394,475,320,320,320,299,301,301,301,301,181,181,299,299,309,309,309,301,467,389,389,358,307,327,327,327,188,188,358,368,368,368,505,430]);
+    const ARCHIVO = chasse([667,667,667,667,667,667,667,667,667,667,333,333,500,660,667,1000,889,278,389,389,556,660,333,333,333,278,333,333,660,660,660,611,740,778,778,778,778,722,667,833,833,389,667,833,667,944,833,833,722,833,778,722,722,833,778,1000,778,778,722,389,389,500,667,667,667,667,667,389,667,667,333,333,667,333,1000,667,667,667,667,444,611,444,667,611,944,667,611,556,389,389,667,278,667,667,1000,500,1000,667,667,667,667,667,667,667,667,333,333,667,667,667,667,667,611,1000,778,778,778,722,722,722,722,389,389,833,833,833,833,1000,660]);
+    const INTER9 = chasse([711,452,646,669,702,646,675,595,679,675,199,381,625,662,666,1044,695,372,388,388,608,693,373,475,373,412,373,378,693,693,693,601,1059,795,668,748,723,613,584,754,750,291,596,759,565,956,770,775,656,787,668,666,687,722,795,1082,786,775,694,388,388,493,597,646,603,646,606,422,647,649,296,296,606,296,943,649,625,646,646,434,588,399,649,632,877,609,636,590,505,505,700,353,726,726,1119,500,1000,597,597,597,603,606,606,606,606,296,296,625,625,649,649,649,636,978,795,795,748,613,613,613,613,291,291,775,722,722,722,1029,693]);
+    // Coupe un texte en au plus `lignes` lignes, à la plus grande taille (px) qui tient dans larg × haut.
+    // Une ligne de plus n'est prise que si elle fait gagner plus de 10 % de taille.
+    const coupe = (texte, m, { larg, haut, max, min, lignes = 2, interligne = 1, espace = 0 }) => {
+      const mots = texte.replace(/ ([€%?!:;»])/g, " $1").replace(/« /g, "« ").split(" ").filter(Boolean);
+      if (!mots.length) return { px: min, rangs: [], large: 0 };
+      const l1 = (s) => [...s].reduce((a, c) => a + (m.get(c) ?? 560) / 1000 + espace, 0);
+      const parK = [];
+      const essaie = (groupes) => {
+        const rangs = groupes.map((g) => g.join(" "));
+        const large = Math.max(...rangs.map(l1));
+        const px = Math.min(max, larg / large, haut / (rangs.length * interligne)), avant = parK[rangs.length];
+        // À taille égale (bornée par la hauteur), on garde la coupe la plus équilibrée.
+        if (!avant || px > avant.px + 0.5 || (px > avant.px - 0.5 && large < avant.large)) parK[rangs.length] = { px, rangs, large };
+      };
+      const rec = (i, k, acc) => {
+        if (k === 1) return essaie([...acc, mots.slice(i)]);
+        for (let j = i + 1; j <= mots.length - k + 1; j++) rec(j, k - 1, [...acc, mots.slice(i, j)]);
+      };
+      for (let k = 1; k <= Math.min(lignes, mots.length); k++) rec(0, k, []);
+      const meilleur = Math.max(...parK.filter(Boolean).map((c) => c.px));
+      const choix = parK.find((c) => c && c.px >= meilleur / 1.1);
+      const px = Math.max(min, Math.floor(choix.px));
+      return { px, rangs: choix.rangs, large: choix.large * px };
+    };
+    const ecrit = (boite, { px, rangs }) => {
+      boite.style.fontSize = px + "px";
+      for (const r of rangs) { const d = document.createElement("div"); d.textContent = r; boite.appendChild(d); }
+    };
+
+    const nom = txt(v.nom) || "Serge", phrase = txt(v.phrase), image = txt(v.image);
+    const salut = txt(v.salut) || "Bonjour, je suis";
+
+    // Le badge : la salutation sur le bandeau, le nom en très gros sur le blanc.
+    // Le badge est posé haut s'il y a une phrase dessous, au milieu sinon ; la pastille mord son coin haut droit,
+    // à droite du bandeau (qui s'arrête avant elle).
+    const B = phrase ? 330 : 500;
+    el("badge").style.top = B + "px";
+    el("objet").style.top = B - 150 + "px";
+    el("pastille").style.top = B + 32 - 110 + "px";
+    const S = coupe(salut.toUpperCase(), GOTHIC, { larg: 400, haut: 120, max: 116, min: 50, lignes: 1, espace: 0.02 });
+    ecrit(el("salut"), S);
+    el("salut").style.top = (150 - S.px) / 2 + 4 + "px";
+    const N = coupe(nom, ARCHIVO, { larg: 510, haut: 210, max: 210, min: 70, lignes: 1 });
+    ecrit(el("nom"), N);
+    el("nom").style.top = (252 - N.px) / 2 + 2 + "px";
+    el("trait").style.width = Math.min(500, N.large + 30) + "px";
+    el("trait").style.left = 292 - Math.min(500, N.large + 30) / 2 + "px";
+
+    // La phrase dans une bulle sous le badge, posée au plus bas sur 1236.
+    const BAS = 1236;
+    if (phrase) {
+      const P = coupe(phrase, INTER9, { larg: 600, haut: BAS - (B + 518 + 72) - 60, max: 78, min: 40, lignes: 4, interligne: 1.14 });
+      ecrit(el("phrase"), P);
+      const h = P.rangs.length * P.px * 1.14, w = Math.max(420, Math.min(660, P.large + 80));
+      const haut = Math.min(B + 518 + 72, BAS - h - 60);
+      Object.assign(el("bulle").style, { width: w + "px", height: h + 60 + "px", left: 450 - w / 2 + "px", top: haut + "px" });
+      Object.assign(el("phrase").style, { width: w + "px", left: 450 - w / 2 + "px", top: haut + 30 + "px" });
+      Object.assign(el("queue").style, { left: 450 - w / 2 + 70 + "px", top: haut - 61 + "px" });
+    } else { el("bulle").style.display = "none"; el("queue").style.display = "none"; }
+    if (image) el("objet").src = image; else el("objet").style.display = "none";
+    for (let k = 0; k < 8; k++) {
+      const i = document.createElement("i");
+      i.style.transform = `rotate(${k * 45 + 22}deg) translateY(-150px)`;
+      el("e0").appendChild(i);
+    }
+    const ETOILES = [[70, 880, 1.3], [880, 700, 1.1], [910, 1180, 1.5], [56, 1330, 0.9]];
+
+    const tl = gsap.timeline({ paused: true });
+    const boucle = (cible, vars, periode, debut = 0) => {
+      const n = Math.max(1, Math.floor((D - debut) / periode));
+      tl.to(cible, { ...vars, duration: periode, ease: "sine.inOut", yoyo: true, repeat: n - 1 }, debut);
+    };
+    const secousse = (quand, dx) =>
+      tl.to("#SCENE-monde", { keyframes: [{ x: dx, duration: 0.033 }, { x: -dx * 0.6, duration: 0.033 }, { x: 0, duration: 0.04 }], ease: "none" }, quand);
+    const t1 = temps(0, 0.3);
+    const t2 = Math.max(temps(1, t1 + 0.7), t1 + 0.3);
+    const t3 = Math.max(temps(2, t2 + 0.6), t2 + 0.25);
+
+    // Le fond vit : le damier glisse, la bande défile, les étoiles scintillent.
+    tl.fromTo("#SCENE-damier", { backgroundPosition: "0px 0px" }, { backgroundPosition: `${Math.round(D * 45)}px ${Math.round(D * 30)}px`, duration: D, ease: "none" }, 0);
+    tl.set("#SCENE-bande", { rotation: -6 }, 0);
+    tl.fromTo("#SCENE-bande", { x: 0 }, { x: -Math.round(D * 70), duration: D, ease: "none" }, 0);
+    ETOILES.forEach(([x, y, s], k) => {
+      tl.set("#SCENE-s" + k, { x, y, scale: s, rotation: k * 20 }, 0);
+      boucle("#SCENE-s" + k, { scale: s * 0.6, rotation: k * 20 + 45 }, 0.5 + k * 0.12);
+    });
+
+    // Le badge est là dès la première image ; il se pose en tournant un peu.
+    tl.set("#SCENE-badge", { transformOrigin: "50% 50%" }, 0);
+    tl.fromTo("#SCENE-badge", { rotation: -7, y: 40 }, { rotation: -3, y: 0, duration: 0.5, ease: "back.out(1.8)" }, 0);
+    boucle("#SCENE-badge", { rotation: -1.5, y: -10 }, 1.2, 0.5);
+    if (image) {
+      tl.set("#SCENE-objet", { rotation: -14 }, 0);
+      tl.fromTo("#SCENE-objet", { y: 120 }, { y: 0, duration: 0.45, ease: "back.out(2)" }, 0.05);
+      boucle("#SCENE-objet", { y: -22, rotation: -6 }, 0.7, 0.5);
+    }
+
+    // Temps 1 : le nom. Il s'écrit d'un trait de gauche à droite et finit pile sur t1 ; le badge claque.
+    if (t1 > 0.32) tl.fromTo("#SCENE-nom", { clipPath: "inset(0% 100% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.3, ease: "power2.inOut" }, t1 - 0.3);
+    tl.fromTo("#SCENE-trait", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.2, ease: "power3.out" }, t1);
+    tl.to("#SCENE-nom", { keyframes: [{ scale: 1.1, duration: 0.06 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }] }, t1);
+    tl.to("#SCENE-corps", { keyframes: [{ y: 6, duration: 0.05 }, { y: 0, duration: 0.25, ease: "back.out(3)" }] }, t1);
+    ETOILES.forEach((_, k) => tl.to("#SCENE-s" + k, { keyframes: [{ scale: ETOILES[k][2] * 1.6, duration: 0.07 }, { scale: ETOILES[k][2], duration: 0.3 }] }, t1 + k * 0.03));
+
+    // Temps 2 : la pastille « IA » est tamponnée sur le coin du badge.
+    tl.fromTo("#SCENE-pastille", { scale: 2.2, rotation: -40, opacity: 0 }, { scale: 1, rotation: 12, opacity: 1, duration: 0.16, ease: "power4.in" }, t2 - 0.16);
+    secousse(t2, 14);
+    tl.set("#SCENE-e0", { x: 712, y: B + 32 }, 0);
+    tl.fromTo("#SCENE-e0", { opacity: 0, scale: 0.5 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, t2);
+    tl.to("#SCENE-e0", { opacity: 0, scale: 1.4, duration: 0.24, ease: "power2.out" }, t2 + 0.07);
+    tl.to("#SCENE-badge", { keyframes: [{ rotation: -5, duration: 0.05 }, { rotation: -3, duration: 0.35, ease: "back.out(3)" }] }, t2);
+    if (image) tl.to("#SCENE-objet", { keyframes: [{ y: -60, duration: 0.09, ease: "power2.out" }, { y: 0, duration: 0.35, ease: "bounce.out" }] }, t2);
+    if (FIN - t2 > 0.8) boucle("#SCENE-pastille", { rotation: 4, scale: 1.05 }, 0.6, t2 + 0.3);
+
+    // Temps 3 : la bulle s'ouvre sous le badge, la phrase est lisible un dixième avant.
+    if (phrase) {
+      const tb = lire(t3);
+      tl.fromTo(["#SCENE-bulle", "#SCENE-queue"], { scale: 0.3, opacity: 0, transformOrigin: "20% 0%" }, { scale: 1, opacity: 1, duration: 0.22, ease: "back.out(2)" }, Math.max(0, tb - 0.12));
+      tl.fromTo("#SCENE-phrase", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, tb);
+      tl.to(["#SCENE-bulle", "#SCENE-phrase", "#SCENE-queue"], { keyframes: [{ y: 8, duration: 0.05 }, { y: 0, duration: 0.25, ease: "back.out(3)" }] }, t3 + 0.1);
+    }
+
+    // Sortie : la pastille « IA » grandit et couvre l'écran.
+    if (SORTIE) {
+      tl.set("#SCENE-pastille", { zIndex: 5 }, FIN);
+      tl.to("#SCENE-pastille", { scale: 16, rotation: 40, duration: 0.35, ease: "power3.in" }, FIN);
+      tl.to("#SCENE-ia", { opacity: 0, duration: 0.1 }, FIN);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

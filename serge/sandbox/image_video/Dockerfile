@@ -1,12 +1,15 @@
-# L'atelier vidéo de Serge : de quoi monter, contrôler et rendre une vidéo
+# L'atelier de Serge : de quoi monter, contrôler et rendre une vidéo
 # verticale avec HyperFrames, aligner la voix sur le texte, et capturer le
-# site d'un produit. Construite par Serge au premier usage du profil
-# « video » (serge/sandbox/images.py), une fois par version de ces fichiers.
+# site d'un produit. Les constructeurs de produits s'en servent aussi
+# (profil « chantier », Q144) : ils y capturent leur site pour le relire, et
+# y lisent les guides. Construite par Serge au premier usage
+# (serge/sandbox/images.py), une fois par version de ces fichiers.
 FROM node:22-bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive \
     CONTAINER=true \
     HYPERFRAMES_NO_TELEMETRY=1 \
+    HYPERFRAMES_SKIP_SKILLS=1 \
     HF_HOME=/opt/atelier/modeles \
     HF_HUB_DISABLE_XET=1 \
     NODE_PATH=/usr/local/lib/node_modules \
@@ -26,7 +29,7 @@ RUN apt-get update \
 # Le moteur, à une version figée : une vidéo se refait à l'identique.
 # ffmpeg et ffprobe sont ceux avec lesquels le moteur a été essayé
 # (ffmpeg 7.0.2) : celui de Debian 12 est plus ancien.
-RUN npm install -g hyperframes@0.9.104 puppeteer-core@25.19.0 \
+RUN npm install -g hyperframes@0.10.44 puppeteer-core@25.19.0 \
         ffmpeg-static@5.3.0 ffprobe-static@3.1.0 \
     && ln -s /usr/local/lib/node_modules/ffmpeg-static/ffmpeg /usr/local/bin/ffmpeg \
     && ln -s /usr/local/lib/node_modules/ffprobe-static/bin/linux/x64/ffprobe \
@@ -47,10 +50,19 @@ RUN python3 -m venv /opt/atelier/venv \
 COPY bin /opt/atelier/bin
 COPY sons /opt/atelier/sons
 COPY exemple /opt/atelier/exemple
+COPY guides /opt/atelier/guides
+# Les scènes préfaites, que « assembler » empile d'après montage.json (Q144).
+COPY scenes /opt/atelier/scenes
 # Les commandes vont aussi dans /usr/local/bin : Serge lance chaque commande
-# par un shell de connexion, qui remet le PATH de Debian.
+# par un shell de connexion, qui remet le PATH de Debian. Les guides du
+# moteur (son mouvement, son look, ses sous-titres, sa relecture) rejoignent
+# ceux de l'atelier, à la version du moteur.
 RUN chmod +x /opt/atelier/bin/* \
     && ln -s /opt/atelier/bin/* /usr/local/bin/ \
+    && ln -s /usr/local/lib/node_modules/hyperframes/dist/skills/hyperframes/references \
+        /opt/atelier/guides/hyperframes \
+    && ln -s /usr/local/lib/node_modules/hyperframes/dist/docs /opt/atelier/guides/hyperframes-docs \
+    && assembler --scenes > /dev/null \
     && aligner --prechauffe
 
 WORKDIR /work

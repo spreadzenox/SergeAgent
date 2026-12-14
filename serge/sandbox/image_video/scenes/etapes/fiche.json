@@ -1,0 +1,18 @@
+{
+  "nom": "etapes",
+  "titre": "Deux à quatre étapes numérotées qui tombent une à une, reliées par un fil, chacune avec son émoji",
+  "quand": "Quand la voix déroule une vraie suite d'étapes (comment ça marche, ce que fait Serge dans l'ordre).",
+  "temps": [
+    "la 1re étape est dite : son numéro claque",
+    "la 2e étape est dite",
+    "la 3e étape est dite (s'il y en a une ; sinon ce temps est ignoré)",
+    "la 4e étape est dite (s'il y en a une ; sinon ce temps est ignoré)"
+  ],
+  "variables": [
+    {"id": "etapes", "type": "liste", "label": "Les étapes dans l'ordre, de 2 à 4 : objets {\"texte\" (30 caractères au plus), \"emoji\" (assets/emoji/…svg, facultatif)}", "exemple": [{"texte": "Tu décris ton idée", "emoji": "assets/emoji/speech_balloon.svg"}, {"texte": "Serge construit le site", "emoji": "assets/emoji/hammer_and_wrench.svg"}, {"texte": "Les premiers clients arrivent", "emoji": "assets/emoji/party_popper.svg"}], "requis": true, "max": 4},
+    {"id": "titre", "type": "texte", "label": "Un titre au-dessus des étapes (facultatif)", "exemple": "EN 3 ÉTAPES", "requis": false, "max": 24}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 12,
+  "place_mots_cles": "aucune"
+}

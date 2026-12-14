@@ -174,9 +174,10 @@ class FauxModeles:
                     ),
                     appel(
                         'b',
-                        'chantier_ecrire',
+                        'chantier_fichiers',
+                        command='create',
                         path=f'{video}/index.html',
-                        content='<html>v1</html>',
+                        file_text='<html>v1</html>',
                     ),
                     appel('n', 'prendre_une_note', note=NOTE_DU_MONTEUR),
                 ),
@@ -191,10 +192,11 @@ class FauxModeles:
                 tool_calls=(
                     appel(
                         'c',
-                        'chantier_modifier',
+                        'chantier_fichiers',
+                        command='str_replace',
                         path=f'{video}/index.html',
-                        old='v1',
-                        new='v2',
+                        old_str='v1',
+                        new_str='v2',
                     ),
                 ),
             )
@@ -217,7 +219,12 @@ class FauxModeles:
                         'chantier_image',
                         path=f'{video}/revue/review-beats.jpg',
                     ),
-                    appel('e', 'chantier_lire', path=f'{video}/index.html'),
+                    appel(
+                        'e',
+                        'chantier_fichiers',
+                        command='view',
+                        path=f'{video}/index.html',
+                    ),
                 ),
             )
         verdict = self.verdicts.pop(0) if self.verdicts else 'bon'

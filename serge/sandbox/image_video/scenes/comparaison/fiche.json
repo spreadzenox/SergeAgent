@@ -1,0 +1,26 @@
+{
+  "nom": "comparaison",
+  "titre": "Deux colonnes face à face : le prix ou le temps habituel contre celui de Serge ; les barres poussent, un tampon claque sur la gagnante",
+  "quand": "Quand la voix compare deux chiffres (prix, délai, temps passé) : ce qu'on paie ou attend d'habitude, puis avec Serge.",
+  "temps": [
+    "le chiffre de gauche (l'habitude) est dit : sa barre touche son sommet",
+    "le chiffre de droite (Serge) est dit : sa barre touche son sommet",
+    "le mot fort du verdict : le tampon claque sur la gagnante"
+  ],
+  "variables": [
+    {"id": "gauche_label", "type": "texte", "label": "Ce qu'on compare à gauche (l'habitude)", "exemple": "Une agence", "requis": true, "max": 18},
+    {"id": "gauche_valeur", "type": "texte", "label": "Son chiffre, unité comprise ; il défile en comptant", "exemple": "2 000 €", "requis": true, "max": 12},
+    {"id": "droite_label", "type": "texte", "label": "Ce qu'on compare à droite (Serge)", "exemple": "Avec Serge", "requis": true, "max": 18},
+    {"id": "droite_valeur", "type": "texte", "label": "Son chiffre, unité comprise", "exemple": "49 €", "requis": true, "max": 12},
+    {"id": "gauche_mesure", "type": "nombre", "label": "Hauteur de la barre de gauche, si les deux chiffres n'ont pas la même unité (sinon lue dans le chiffre)", "exemple": "", "requis": false},
+    {"id": "droite_mesure", "type": "nombre", "label": "Hauteur de la barre de droite, dans la même unité que celle de gauche", "exemple": "", "requis": false},
+    {"id": "gagnante", "type": "texte", "label": "« gauche » ou « droite » ; vide : la plus petite barre gagne (un prix, un délai)", "exemple": "", "requis": false, "max": 6},
+    {"id": "gauche_image", "type": "image", "label": "Image au-dessus du chiffre de gauche (assets/emoji/…svg)", "exemple": "assets/emoji/money_with_wings.svg", "requis": false},
+    {"id": "droite_image", "type": "image", "label": "Image au-dessus du chiffre de droite", "exemple": "assets/emoji/smiling_face_with_sunglasses.svg", "requis": false},
+    {"id": "tampon", "type": "texte", "label": "Le mot du tampon ; vide : une coche", "exemple": "", "requis": false, "max": 8},
+    {"id": "titre", "type": "texte", "label": "Ce qu'on compare, en haut (facultatif)", "exemple": "UN SITE VITRINE", "requis": false, "max": 24}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 10,
+  "place_mots_cles": "aucune"
+}

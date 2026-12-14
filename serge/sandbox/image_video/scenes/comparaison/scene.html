@@ -1,0 +1,296 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--color-ground); overflow: hidden; }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-monde, #SCENE-monde * { box-sizing: border-box; }
+    #SCENE-rayures { position: absolute; left: -300px; top: -300px; width: 1680px; height: 2520px; background: repeating-linear-gradient(-35deg, color-mix(in srgb, var(--color-ink) 6%, transparent) 0 34px, transparent 34px 88px); }
+    #SCENE-titre { position: absolute; left: 120px; top: 318px; width: 660px; text-align: center; font: 400 70px "Archivo Black", sans-serif; line-height: 1.05; color: var(--color-ink); }
+    #SCENE-titre span { display: inline-block; background: var(--color-paper); padding: 8px 24px 12px; box-shadow: 9px 9px 0 var(--color-ink); }
+    /* Les graduations derrière les barres. */
+    .SCENE-grad { position: absolute; left: 130px; width: 640px; height: 4px; background: color-mix(in srgb, var(--color-ink) 16%, transparent); }
+    #SCENE-sol { position: absolute; left: 112px; top: 0; width: 676px; height: 14px; background: var(--color-ink); border-radius: 7px; }
+    .SCENE-barre { position: absolute; left: 0; top: 0; width: 230px; border: 7px solid var(--color-ink); border-bottom: none; }
+    .SCENE-perdante { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--color-ink) 55%, var(--color-ground)) 0 18px, color-mix(in srgb, var(--color-ink) 38%, var(--color-ground)) 18px 36px); }
+    .SCENE-gagnante { background: var(--color-accent); box-shadow: inset 22px 0 0 color-mix(in srgb, var(--color-paper) 30%, transparent); }
+    .SCENE-valeur { position: absolute; left: 0; top: 0; width: 300px; text-align: center; }
+    .SCENE-valeur span { display: inline-block; background: var(--color-paper); border: 6px solid var(--color-ink); padding: 4px 18px 6px; font: 400 96px "League Gothic", sans-serif; line-height: 1; color: var(--color-ink); white-space: nowrap; box-shadow: 7px 7px 0 var(--color-ink); }
+    .SCENE-etiquette { position: absolute; left: 0; top: 0; width: 300px; text-align: center; font: 400 66px "League Gothic", sans-serif; line-height: 1; color: var(--color-ink); text-transform: uppercase; white-space: nowrap; }
+    .SCENE-image { position: absolute; left: 0; top: 0; width: 118px; height: 118px; object-fit: contain; filter: drop-shadow(7px 7px 0 var(--color-ink)); }
+    #SCENE-vs { position: absolute; left: 0; top: 0; width: 130px; height: 130px; border-radius: 50%; background: var(--color-ink); border: 7px solid var(--color-ground); text-align: center; font: 400 56px "Archivo Black", sans-serif; line-height: 116px; color: var(--color-ground); }
+    #SCENE-tampon { position: absolute; left: 0; top: 0; }
+    #SCENE-tampon-corps { position: relative; min-width: 180px; height: 180px; border-radius: 90px; border: 14px solid var(--color-accent); background: var(--color-paper); color: var(--color-ink); font: 400 54px "Archivo Black", sans-serif; line-height: 152px; text-align: center; padding: 0 34px; white-space: nowrap; box-shadow: 8px 8px 0 var(--color-ink); }
+    #SCENE-tampon-corps::after { content: ""; position: absolute; inset: 8px; border-radius: 76px; border: 4px solid var(--color-accent); }
+    #SCENE-coche { position: absolute; left: 40px; top: 28px; width: 88px; height: 54px; border-left: 22px solid var(--color-accent); border-bottom: 22px solid var(--color-accent); transform: rotate(-45deg) translate(-6px, 14px); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -6px; top: -20px; width: 12px; height: 40px; background: var(--color-ink); }
+    #SCENE-rideau { position: absolute; left: 0; top: 0; width: 216px; background: var(--color-accent); }
+    .SCENE-confetti { position: absolute; left: 0; top: 0; width: 18px; height: 30px; }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <!-- data-font-family : déclare les polices au compilateur même si une variable casse la feuille de style (une apostrophe droite y ouvre une chaîne CSS). -->
+    <div id="SCENE-monde" data-font-family='"League Gothic", "Archivo Black"'>
+      <div id="SCENE-rayures" data-layout-ignore></div>
+      <div id="SCENE-grads" data-layout-ignore></div>
+      <div id="SCENE-titre"><span id="SCENE-titre-txt"></span></div>
+      <div id="SCENE-vs" data-layout-allow-overlap data-layout-allow-occlusion>VS</div>
+      <div id="SCENE-colonnes"></div>
+      <div id="SCENE-sol" data-layout-ignore></div>
+      <div id="SCENE-confettis" data-layout-ignore></div>
+      <div id="SCENE-tampon" data-layout-allow-overlap data-layout-allow-occlusion><div id="SCENE-tampon-corps"></div></div>
+      <div id="SCENE-eclat" class="SCENE-eclat" data-layout-ignore></div>
+      <div id="SCENE-rideau" data-layout-ignore></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 6);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.4 : D - 0.15;
+    const $ = (id) => document.getElementById(id);
+    const chaine = (x) => String(x ?? "").trim();
+    const avant = (t, d) => Math.max(0, t - d);
+
+    // Trois temps forts : la barre de gauche, celle de droite, le tampon ; dans l'ordre et dans la scène.
+    const brut = Array.isArray(v.temps) ? v.temps : [];
+    const defauts = [0.12, 0.42, 0.72];
+    const T = [];
+    for (let k = 0; k < 3; k++) {
+      let t = Number(brut[k]);
+      if (!isFinite(t)) t = defauts[k] * FIN;
+      t = Math.min(Math.max(t, 0), FIN - 0.25 * (2 - k));
+      if (k > 0) t = Math.max(t, T[k - 1] + 0.25);
+      T.push(+t.toFixed(3));
+    }
+
+    // Le premier nombre d'un texte (« 2 000 € », « 1,5 jour ») : sa valeur, et de quoi le réécrire en comptant.
+    const lireNombre = (texte) => {
+      const m = texte.match(/\d[\d\s  ]*(?:[.,]\d+)?/);
+      if (!m) return null;
+      const brut = m[0].replace(/[\s  ]+$/, "");
+      const virgule = /,\d+$/.test(brut) || /\.\d{1,2}$/.test(brut);
+      const decimales = virgule ? brut.split(/[.,]/).pop().length : 0;
+      const valeur = Number(brut.replace(/[\s  .]/g, (c) => (c === "." && virgule ? "." : "")).replace(",", "."));
+      if (!isFinite(valeur)) return null;
+      return { valeur, decimales, avant: texte.slice(0, m.index), apres: texte.slice(m.index + brut.length), milliers: /[\s  ]/.test(brut), sep: brut.includes(",") ? "," : "." };
+    };
+    const ecrire = (n, x) => {
+      let s = x.toFixed(n.decimales);
+      let [ent, dec] = s.split(".");
+      if (n.milliers) ent = ent.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+      return n.avant + ent + (dec ? n.sep + dec : "") + n.apres;
+    };
+
+    const cotes = ["gauche", "droite"].map((cote) => ({
+      cote,
+      label: chaine(v[`${cote}_label`]) || (cote === "gauche" ? "D’habitude" : "Avec Serge"),
+      valeur: chaine(v[`${cote}_valeur`]),
+      image: chaine(v[`${cote}_image`]),
+      mesure: Number(v[`${cote}_mesure`]),
+    }));
+    cotes.forEach((c) => {
+      c.nombre = lireNombre(c.valeur);
+      if (!(c.mesure > 0)) c.mesure = c.nombre ? c.nombre.valeur : NaN;
+    });
+    // La gagnante : celle qu'on nomme, sinon la plus petite mesure (un prix, un temps), sinon la droite.
+    let gagne = chaine(v.gagnante).toLowerCase();
+    if (gagne !== "gauche" && gagne !== "droite") {
+      const [a, b] = cotes.map((c) => c.mesure);
+      gagne = isFinite(a) && isFinite(b) && a < b ? "gauche" : "droite";
+    }
+    const G = gagne === "gauche" ? 0 : 1;
+
+    // Mise en page : titre en haut (facultatif), le sol en bas, les barres entre les deux.
+    const titre = chaine(v.titre);
+    if (titre) {
+      $("SCENE-titre-txt").textContent = titre;
+      let px = 70;
+      while (px > 36 && $("SCENE-titre-txt").offsetWidth > 650) { px -= 2; $("SCENE-titre").style.fontSize = px + "px"; }
+    } else $("SCENE-titre").style.display = "none";
+    const SOL = 1112;
+    const HAUT = titre ? $("SCENE-titre").offsetTop + $("SCENE-titre").offsetHeight + 40 : 330;
+    const avecImage = cotes.some((c) => c.image);
+    const DESSUS = 136 + (avecImage ? 132 : 0); // la valeur (et l'image) au-dessus de la barre
+    const MAXI = Math.max(160, SOL - HAUT - DESSUS);
+    const MINI = 70;
+    const [ma, mb] = cotes.map((c) => c.mesure);
+    const grand = Math.max(ma || 0, mb || 0);
+    cotes.forEach((c, k) => {
+      if (isFinite(ma) && isFinite(mb) && grand > 0) c.h = Math.max(MINI, (MAXI * c.mesure) / grand);
+      else c.h = k === G ? MAXI * 0.28 : MAXI; // sans nombres : la gagnante est la petite barre
+      c.cx = k === 0 ? 290 : 610;
+    });
+    $("SCENE-sol").style.top = SOL + "px";
+    for (let y = SOL - 90, j = 0; y > HAUT && j < 9; y -= 90, j++) {
+      const g = document.createElement("div");
+      g.className = "SCENE-grad";
+      g.style.top = y + "px";
+      $("SCENE-grads").appendChild(g);
+    }
+
+    cotes.forEach((c, k) => {
+      const barre = document.createElement("div");
+      barre.className = "SCENE-barre " + (k === G ? "SCENE-gagnante" : "SCENE-perdante");
+      barre.id = `SCENE-barre${k}`;
+      barre.style.height = c.h + "px";
+      barre.setAttribute("data-layout-ignore", "");
+      $("SCENE-colonnes").appendChild(barre);
+      const val = document.createElement("div");
+      val.className = "SCENE-valeur";
+      val.id = `SCENE-valeur${k}`;
+      const span = document.createElement("span");
+      span.id = `SCENE-valeur${k}-txt`;
+      span.textContent = c.valeur || "?";
+      val.appendChild(span);
+      $("SCENE-colonnes").appendChild(val);
+      // La valeur se réduit pour tenir dans sa colonne.
+      let px = 96;
+      while (px > 40 && span.offsetWidth > 298) { px -= 2; span.style.fontSize = px + "px"; }
+      const eti = document.createElement("div");
+      eti.className = "SCENE-etiquette";
+      eti.id = `SCENE-etiquette${k}`;
+      eti.textContent = c.label;
+      $("SCENE-colonnes").appendChild(eti);
+      px = 66;
+      while (px > 30 && eti.scrollWidth > 300) { px -= 2; eti.style.fontSize = px + "px"; }
+      if (c.image) {
+        const img = document.createElement("img");
+        img.className = "SCENE-image";
+        img.id = `SCENE-image${k}`;
+        img.alt = "";
+        img.src = c.image;
+        img.setAttribute("data-layout-ignore", "");
+        $("SCENE-colonnes").appendChild(img);
+      }
+      c.hv = val.offsetHeight;
+      c.lv = span.offsetWidth;
+      c.sel = { barre: "#" + barre.id, val: "#" + val.id, txt: "#" + span.id, eti: "#" + eti.id, img: c.image ? `#SCENE-image${k}` : null };
+    });
+
+    // Le tampon : un mot court (facultatif), sinon une coche dessinée.
+    const corps = $("SCENE-tampon-corps");
+    const tampon = chaine(v.tampon);
+    if (tampon) {
+      corps.textContent = tampon;
+      let px = 54;
+      while (px > 30 && corps.offsetWidth > 300) { px -= 2; corps.style.fontSize = px + "px"; }
+    } else {
+      const coche = document.createElement("div");
+      coche.id = "SCENE-coche";
+      corps.appendChild(coche);
+    }
+    const largeurTampon = corps.offsetWidth;
+
+    const eclat = $("SCENE-eclat");
+    for (let j = 0; j < 8; j++) {
+      const trait = document.createElement("i");
+      trait.style.transform = `rotate(${j * 45 + 22}deg) translateY(-150px)`;
+      eclat.appendChild(trait);
+    }
+    // Les confettis de la gagnante : positions et couleurs fixes.
+    const CONF = 16;
+    for (let j = 0; j < CONF; j++) {
+      const p = document.createElement("div");
+      p.className = "SCENE-confetti";
+      p.id = `SCENE-conf${j}`;
+      p.style.background = ["var(--color-accent)", "var(--color-ink)", "var(--color-paper)"][j % 3];
+      $("SCENE-confettis").appendChild(p);
+    }
+
+    const tl = gsap.timeline({ paused: true });
+    const secousse = (quand, dy) =>
+      tl.to("#SCENE-monde", { keyframes: [{ y: dy, duration: 0.033 }, { y: -dy * 0.5, duration: 0.033 }, { y: 0, duration: 0.033 }], ease: "none" }, quand);
+
+    tl.fromTo("#SCENE-rayures", { x: 0 }, { x: -107 * Math.max(2, Math.round(D * 0.6)), duration: D, ease: "none" }, 0);
+    if (titre) tl.fromTo("#SCENE-titre-txt", { scale: 0.85, rotation: -3 }, { scale: 1, rotation: -2, duration: 0.35, ease: "back.out(2)" }, 0);
+    // Le VS est là dès la première image et tourne doucement.
+    // Le VS se place entre les colonnes, là où aucun chiffre ni image ne le gêne.
+    const gene = [];
+    cotes.forEach((c) => {
+      const yv = SOL - c.h - c.hv - 16;
+      if (Math.abs(c.cx - 450) - c.lv / 2 < 70) gene.push([yv, yv + c.hv]);
+      if (c.sel.img && Math.abs(c.cx - 450) - 59 < 70) gene.push([yv - 128, yv - 10]);
+    });
+    const libre = (y) => gene.every(([a, b]) => y + 70 < a || y - 70 > b);
+    let vsY = Math.min(SOL - 200, (HAUT + SOL) / 2);
+    for (let d = 0; d < 900; d += 10) {
+      if (vsY + d <= SOL - 75 && libre(vsY + d)) { vsY += d; break; }
+      if (vsY - d >= HAUT + 70 && libre(vsY - d)) { vsY -= d; break; }
+    }
+    tl.set("#SCENE-vs", { x: 450 - 65, y: vsY - 65 }, 0);
+    tl.fromTo("#SCENE-vs", { rotation: -14, scale: 0.9 }, { rotation: 10, scale: 1, duration: D, ease: "sine.inOut" }, 0);
+
+    cotes.forEach((c, k) => {
+      const t = T[k];
+      const gauche = c.cx - 115;
+      // Les étiquettes sous le sol sont posées d'emblée : on sait ce qu'on compare.
+      tl.set(c.sel.eti, { x: c.cx - 150, y: SOL + 26 }, 0);
+      tl.fromTo(c.sel.eti, { opacity: 0.5, y: SOL + 60 }, { opacity: 1, y: SOL + 26, duration: 0.3, ease: "power3.out" }, 0.05 * k);
+      // La barre pousse et touche son sommet pile sur le temps fort.
+      tl.set(c.sel.barre, { x: gauche, y: SOL - c.h, transformOrigin: "50% 100%" }, 0);
+      // (dite dès le début, la barre est déjà à moitié sortie sur la première image)
+      const pousse = Math.min(0.45, Math.max(0.2, t));
+      const deja = t < 0.2 ? 0.5 : 0;
+      tl.fromTo(c.sel.barre, { scaleY: deja }, { scaleY: 1, duration: Math.max(0.06, t - avant(t, pousse)), ease: "power2.in" }, avant(t, pousse));
+      tl.to(c.sel.barre, { keyframes: [{ scaleY: 1.06, duration: 0.08, ease: "power2.out" }, { scaleY: 1, duration: 0.2, ease: "back.out(3)" }] }, t);
+      // La valeur monte avec la barre en comptant, puis se pose.
+      const yVal = SOL - c.h - c.hv - 16;
+      tl.set(c.sel.val, { x: c.cx - 150 }, 0);
+      const debut = avant(t, pousse), duree = Math.max(0.06, t - debut);
+      tl.fromTo(c.sel.val, { opacity: deja, y: SOL - c.h * deja - c.hv - 16 }, { opacity: 1, y: yVal, duration: duree, ease: "power2.in" }, debut);
+      if (c.nombre) {
+        const el = document.querySelector(c.sel.txt);
+        const compte = { x: 0 };
+        tl.fromTo(compte, { x: c.nombre.valeur * deja }, {
+          x: c.nombre.valeur, duration: duree, ease: "power2.in",
+          onUpdate: () => { el.textContent = compte.x >= c.nombre.valeur ? c.valeur : ecrire(c.nombre, compte.x); },
+        }, debut);
+      }
+      tl.fromTo(c.sel.val, { rotation: 0 }, { keyframes: [{ rotation: k ? 4 : -4, duration: 0.08 }, { rotation: 0, duration: 0.25, ease: "back.out(3)" }] }, t);
+      if (c.sel.img) {
+        tl.set(c.sel.img, { x: c.cx - 59, y: yVal - 128 }, 0);
+        tl.fromTo(c.sel.img, { opacity: 0, scale: 0.2, rotation: -30 }, { opacity: 1, scale: 1, rotation: k ? 8 : -8, duration: 0.3, ease: "back.out(2.6)" }, t + 0.02);
+        const n = Math.max(0, Math.floor((D - t - 0.4) / 1.0) - 1);
+        tl.to(c.sel.img, { keyframes: [{ y: yVal - 142, duration: 0.5, ease: "sine.inOut" }, { y: yVal - 128, duration: 0.5, ease: "sine.inOut" }], repeat: n }, t + 0.32);
+      }
+      secousse(t, 6);
+    });
+
+    // Le tampon claque sur la gagnante ; la perdante tremble ; des confettis partent.
+    const gg = cotes[G], pp = cotes[1 - G];
+    // Sur une haute barre, le tampon claque dessus ; sur une petite, dans le vide au-dessus de son chiffre.
+    const sommet = SOL - gg.h - gg.hv - 16 - (gg.sel.img ? 132 : 0);
+    const cyTampon = sommet - HAUT > 230 ? Math.max(HAUT + 100, (HAUT + sommet) / 2) : Math.min(SOL - 110, SOL - gg.h * 0.45);
+    tl.set("#SCENE-tampon", { x: gg.cx - largeurTampon / 2, y: cyTampon - 90, rotation: -12 }, 0);
+    tl.fromTo("#SCENE-tampon-corps", { opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, duration: 0.1, ease: "power4.in" }, avant(T[2], 0.1));
+    tl.set("#SCENE-eclat", { x: gg.cx, y: cyTampon }, 0);
+    tl.fromTo("#SCENE-eclat", { opacity: 0, scale: 0.45 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, T[2]);
+    tl.to("#SCENE-eclat", { opacity: 0, scale: 1.5, duration: 0.22, ease: "power2.out" }, T[2] + 0.07);
+    secousse(T[2], -12);
+    tl.to(pp.sel.barre, { keyframes: [{ x: pp.cx - 115 - 12, duration: 0.05 }, { x: pp.cx - 115 + 10, duration: 0.05 }, { x: pp.cx - 115 - 6, duration: 0.05 }, { x: pp.cx - 115, duration: 0.05 }], ease: "none" }, T[2] + 0.04);
+    const yHaut = SOL - gg.h - gg.hv - 16;
+    for (let j = 0; j < CONF; j++) {
+      const ang = (-90 + (j - (CONF - 1) / 2) * 11) * (Math.PI / 180);
+      const portee = 260 + (j % 4) * 70;
+      const x0 = gg.cx - 9, y0 = yHaut + 20;
+      tl.set(`#SCENE-conf${j}`, { x: x0, y: y0, opacity: 0 }, 0);
+      // (l'opacité passe par un set : revenir en arrière avant le tampon les cache bien)
+      tl.set(`#SCENE-conf${j}`, { opacity: 1 }, T[2]);
+      tl.fromTo(`#SCENE-conf${j}`, { x: x0, y: y0, rotation: 0, scale: 0.4 },
+        { x: x0 + Math.cos(ang) * portee, y: y0 + Math.sin(ang) * portee * 0.8 + 160, rotation: 360 + j * 40, scale: 1, duration: 1.1, ease: "power2.out" }, T[2]);
+      tl.to(`#SCENE-conf${j}`, { opacity: 0, duration: 0.3 }, T[2] + 0.8);
+    }
+
+    // La sortie : un rideau de la couleur de la gagnante prend sa place et enfle jusqu'à couvrir l'écran.
+    if (SORTIE) {
+      const cy = SOL - gg.h / 2;
+      const sx = ((2 * Math.max(gg.cx, 1080 - gg.cx)) / 216) * 1.6;
+      const sy = ((2 * Math.max(cy, 1920 - cy)) / gg.h) * 1.6;
+      $("SCENE-rideau").style.height = gg.h + "px";
+      tl.set("#SCENE-rideau", { x: gg.cx - 108, y: SOL - gg.h, opacity: 0, transformOrigin: "50% 50%" }, 0);
+      tl.set("#SCENE-rideau", { opacity: 1 }, D - 0.36);
+      tl.to(["#SCENE-tampon", "#SCENE-eclat", "#SCENE-vs", "#SCENE-titre", gg.sel.val, gg.sel.eti, pp.sel.val, pp.sel.eti, ...(gg.sel.img ? [gg.sel.img] : []), ...(pp.sel.img ? [pp.sel.img] : [])], { opacity: 0, duration: 0.12, ease: "power2.in" }, D - 0.36);
+      tl.to("#SCENE-rideau", { scaleX: sx, scaleY: sy, duration: 0.35, ease: "power3.in" }, D - 0.35);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

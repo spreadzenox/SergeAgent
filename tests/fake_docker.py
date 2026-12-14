@@ -296,6 +296,26 @@ def _rm(args: list[str]) -> int:
     return 0
 
 
+def _cp(args: list[str]) -> int:
+    """``cp SOURCE NOM:CHEMIN`` : un fichier ou un dossier du serveur entre
+    dans le volume du conteneur."""
+    import shutil
+
+    source, cible = Path(args[-2]), args[-1]
+    name, _, chemin = cible.partition(':')
+    state = _state(name)
+    if state is None:
+        return _refuse(f'No such container: {name}', 1)
+    work = ROOT / 'volumes' / _dossier_volume(state['volume'])
+    dest = Path(chemin.replace('/work', str(work), 1))
+    if source.is_dir():
+        shutil.copytree(source, dest, dirs_exist_ok=True)
+    else:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, dest)
+    return 0
+
+
 def main(args: list[str]) -> int:
     ROOT.mkdir(parents=True, exist_ok=True)
     with (ROOT / 'calls.jsonl').open('a', encoding='utf-8') as log:
@@ -323,6 +343,8 @@ def main(args: list[str]) -> int:
         return _image(rest)
     if command == 'rm':
         return _rm(rest)
+    if command == 'cp':
+        return _cp(rest)
     if command == 'logs':
         print('Error: listen EADDRINUSE: le produit ne démarre pas')
         return 0

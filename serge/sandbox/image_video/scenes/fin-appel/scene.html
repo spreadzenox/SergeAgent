@@ -1,0 +1,241 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--color-ground); }
+    #SCENE-raies { position: absolute; left: -400px; top: -400px; width: 1880px; height: 2720px;
+      background-image: repeating-linear-gradient(-30deg, transparent 0 80px, color-mix(in srgb, var(--color-ink) 7%, transparent) 80px 120px); }
+    .SCENE-conf { position: absolute; left: 0; top: 0; width: 30px; height: 46px; box-sizing: border-box; border: 6px solid var(--color-ink); }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-nom { position: absolute; left: 120px; top: 0; width: 660px; text-align: center; font-family: "League Gothic", sans-serif; line-height: 0.95; letter-spacing: 0.01em; color: var(--color-ink); }
+    #SCENE-trait { position: absolute; left: 0; top: 0; height: 18px; background: var(--color-accent); border: 6px solid var(--color-ink); box-sizing: border-box; }
+    #SCENE-plaque { position: absolute; left: 0; top: 0; background: var(--color-paper); border: 10px solid var(--color-ink); border-radius: 30px; box-sizing: border-box; box-shadow: 18px 18px 0 var(--color-ink); }
+    #SCENE-adresse { position: absolute; left: 0; top: 0; text-align: center; font-family: "Inter", sans-serif; font-weight: 900; line-height: 1.08; letter-spacing: -0.01em; color: var(--color-ink); }
+    #SCENE-bouton { position: absolute; left: 0; top: 0; background: var(--color-ink); border-radius: 80px; box-shadow: 0 14px 0 var(--color-accent), 0 14px 0 8px var(--color-ink); }
+    #SCENE-action { position: absolute; left: 0; top: 0; text-align: center; font-family: "Inter", sans-serif; font-weight: 900; line-height: 1.1; color: var(--color-ground); }
+    #SCENE-nom div, #SCENE-adresse div, #SCENE-action div { white-space: nowrap; }
+    #SCENE-objet { position: absolute; left: 0; top: 0; width: 170px; height: 170px; filter: drop-shadow(8px 8px 0 var(--color-ink)); }
+    #SCENE-main { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    #SCENE-main svg { position: absolute; left: -112px; top: -12px; width: 200px; height: 291px; overflow: visible; filter: drop-shadow(9px 9px 0 var(--color-ink)); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -7px; top: -26px; width: 14px; height: 52px; background: var(--color-ink); border-radius: 4px; }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <div id="SCENE-raies" data-layout-ignore></div>
+    <div id="SCENE-confettis" data-layout-ignore></div>
+    <div id="SCENE-monde">
+      <div id="SCENE-trait" data-layout-ignore></div>
+      <div id="SCENE-nom"></div>
+      <div id="SCENE-e0" class="SCENE-eclat" data-layout-ignore></div>
+      <div id="SCENE-e1" class="SCENE-eclat" data-layout-ignore></div>
+      <div id="SCENE-plaque" data-layout-ignore></div>
+      <div id="SCENE-adresse"></div>
+      <img id="SCENE-objet" alt="" data-layout-ignore />
+      <div id="SCENE-bouton" data-layout-ignore></div>
+      <div id="SCENE-action"></div>
+      <div id="SCENE-main" data-layout-ignore>
+        <svg viewBox="0 0 220 320">
+          <g style="stroke: var(--color-ink); stroke-width: 9; stroke-linejoin: round; stroke-linecap: round">
+            <rect x="58" y="262" width="128" height="64" rx="10" style="fill: var(--color-accent)" />
+            <path d="M66 266 L62 176 Q60 146 90 142 L90 40 Q90 12 112 12 Q134 12 134 40 L134 128 Q160 120 168 142 Q192 136 196 162 L196 214 Q196 252 176 266 Z" style="fill: var(--color-paper)" />
+            <path d="M66 196 Q34 184 28 206 Q24 228 58 238 L72 240" style="fill: var(--color-paper)" />
+            <path d="M134 128 L134 176 M168 142 L168 184" style="fill: none" />
+            <path d="M100 36 Q112 26 124 36" style="fill: none; stroke-width: 6" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 4);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.35 : D; // début de la sortie
+    const T = (Array.isArray(v.temps) ? v.temps : []).map(Number).filter(Number.isFinite);
+    const temps = (k, defaut) => Math.min(Math.max(T[k] ?? defaut, 0), Math.max(0, FIN - 0.3));
+    const lire = (t) => Math.max(0, t - 0.1);
+    const txt = (x) => (x == null ? "" : String(x)).replace(/\s+/g, " ").trim();
+    const el = (id) => document.getElementById("SCENE-" + id);
+
+    // Chasse des caractères (millièmes d'em), mesurée une fois dans le moteur : la taille des
+    // textes ne dépend pas du moment où la police finit de charger, le rendu reste déterministe.
+    const JEU = "0123456789 !\"#$%&'()*+,-./:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz{}€’«»…–—àâäçéèêëîïôöùûüÿœÀÂÇÉÈÊËÎÏÔÙÛÜŒ×";
+    const chasse = (l) => { const m = new Map([...JEU].map((c, k) => [c, l[k]])); m.set(" ", m.get(" ")); return m; };
+    const GOTHIC = chasse([354,240,363,352,351,342,342,307,340,342,154,177,260,614,306,500,423,151,274,274,331,518,151,217,157,352,177,177,517,517,517,343,426,389,364,358,372,327,301,363,380,188,212,375,295,484,395,358,352,358,357,338,332,368,362,512,374,358,316,263,263,591,320,304,299,320,301,234,345,314,161,168,304,161,471,309,299,304,304,237,300,232,309,293,437,301,301,296,336,336,397,151,388,388,471,394,475,320,320,320,299,301,301,301,301,181,181,299,299,309,309,309,301,467,389,389,358,307,327,327,327,188,188,358,368,368,368,505,430]);
+    const INTER9 = chasse([711,452,646,669,702,646,675,595,679,675,199,381,625,662,666,1044,695,372,388,388,608,693,373,475,373,412,373,378,693,693,693,601,1059,795,668,748,723,613,584,754,750,291,596,759,565,956,770,775,656,787,668,666,687,722,795,1082,786,775,694,388,388,493,597,646,603,646,606,422,647,649,296,296,606,296,943,649,625,646,646,434,588,399,649,632,877,609,636,590,505,505,700,353,726,726,1119,500,1000,597,597,597,603,606,606,606,606,296,296,625,625,649,649,649,636,978,795,795,748,613,613,613,613,291,291,775,722,722,722,1029,693]);
+    // Coupe un texte en au plus `lignes` lignes, à la plus grande taille (px) qui tient dans larg × haut.
+    // Une ligne de plus n'est prise que si elle fait gagner plus de 10 % de taille.
+    const coupe = (texte, m, { larg, haut, max, min, lignes = 2, interligne = 1, espace = 0 }) => {
+      const mots = texte.replace(/ ([€%?!:;»])/g, " $1").replace(/« /g, "« ").split(" ").filter(Boolean);
+      if (!mots.length) return { px: min, rangs: [], large: 0 };
+      const l1 = (s) => [...s].reduce((a, c) => a + (m.get(c) ?? 560) / 1000 + espace, 0);
+      const parK = [];
+      const essaie = (groupes) => {
+        const rangs = groupes.map((g) => g.join(" "));
+        const large = Math.max(...rangs.map(l1));
+        const px = Math.min(max, larg / large, haut / (rangs.length * interligne)), avant = parK[rangs.length];
+        // À taille égale (bornée par la hauteur), on garde la coupe la plus équilibrée.
+        if (!avant || px > avant.px + 0.5 || (px > avant.px - 0.5 && large < avant.large)) parK[rangs.length] = { px, rangs, large };
+      };
+      const rec = (i, k, acc) => {
+        if (k === 1) return essaie([...acc, mots.slice(i)]);
+        for (let j = i + 1; j <= mots.length - k + 1; j++) rec(j, k - 1, [...acc, mots.slice(i, j)]);
+      };
+      for (let k = 1; k <= Math.min(lignes, mots.length); k++) rec(0, k, []);
+      const meilleur = Math.max(...parK.filter(Boolean).map((c) => c.px));
+      const choix = parK.find((c) => c && c.px >= meilleur / 1.1);
+      const px = Math.max(min, Math.floor(choix.px));
+      return { px, rangs: choix.rangs, large: choix.large * px };
+    };
+    const ecrit = (boite, { px, rangs }) => {
+      boite.style.fontSize = px + "px";
+      for (const r of rangs) { const d = document.createElement("div"); d.textContent = r; boite.appendChild(d); }
+    };
+
+    const produit = txt(v.produit), image = txt(v.image), action = txt(v.action);
+    // L'adresse se lit sans « https:// » ; elle se coupe après un « / » ou un « - », ou avant un « . », jamais ailleurs.
+    const adresse = txt(v.adresse).replace(/^https?:\/\//i, "").replace(/\/$/, "").replace(/\s+/g, "");
+    const lg = (s) => [...s].reduce((a, c) => a + (INTER9.get(c) ?? 600) / 1000 - 0.01, 0);
+    const coupeAdresse = (s, larg, haut, max) => {
+      const options = [[s]];
+      for (let i = 2; i < s.length - 1; i++) if (s[i - 1] === "/" || s[i - 1] === "-" || s[i] === ".") options.push([s.slice(0, i), s.slice(i)]);
+      let un = null, deux = null;
+      for (const r of options) {
+        const large = Math.max(...r.map(lg));
+        const px = Math.min(max, larg / large, haut / (r.length * 1.08));
+        if (r.length === 1) un = { px, rangs: r, large: large * px };
+        else if (!deux || px > deux.px) deux = { px, rangs: r, large: large * px };
+      }
+      // Une adresse se lit mieux d'un seul tenant : on ne la coupe que si, sur une ligne, elle serait trop petite.
+      const c = deux && (!un || (un.px < 66 && deux.px > un.px * 1.1)) ? deux : un;
+      return { px: Math.floor(c.px), rangs: c.rangs, large: c.large };
+    };
+
+    // La pile : le nom, l'adresse en très gros sur sa plaque, le bouton de l'action.
+    const N = produit ? coupe(produit.toUpperCase(), GOTHIC, { larg: 640, haut: 250, max: 230, min: 90, lignes: 2, interligne: 0.95, espace: 0.01 }) : null;
+    const A = adresse ? coupeAdresse(adresse, 630, 300, 150) : null;
+    const B = action ? coupe(action, INTER9, { larg: 520, haut: 150, max: 70, min: 36, lignes: 2, interligne: 1.1 }) : null;
+    const hN = N ? N.rangs.length * N.px * 0.95 : 0;
+    const hA = A ? A.rangs.length * A.px * 1.08 + 70 : 0;
+    const hB = B ? B.rangs.length * B.px * 1.1 + 64 : 0;
+    const ecarts = (N ? 1 : 0) + (A ? 1 : 0) + (B ? 1 : 0) - 1;
+    const total = hN + hA + hB + Math.max(0, ecarts) * 80 + (N ? 30 : 0);
+    let y = 312 + Math.max(0, (930 - total) * 0.4);
+    if (N) {
+      ecrit(el("nom"), N);
+      el("nom").style.top = y + "px";
+      const w = Math.min(640, N.large + 30);
+      Object.assign(el("trait").style, { width: w + "px", left: 450 - w / 2 + "px", top: y + hN + 4 + "px" });
+      y += hN + 30 + 80;
+    } else { el("trait").style.display = "none"; }
+    const P = {};
+    if (A) {
+      ecrit(el("adresse"), A);
+      const w = Math.min(700, A.large + 70);
+      P.x = 450 - w / 2; P.y = y; P.w = w; P.h = hA;
+      Object.assign(el("plaque").style, { width: w + "px", height: hA + "px", left: P.x + "px", top: y + "px" });
+      Object.assign(el("adresse").style, { width: w + "px", left: P.x + "px", top: y + 35 + "px" });
+      y += hA + 80;
+    } else { el("plaque").style.display = "none"; }
+    const Q = {};
+    if (B) {
+      ecrit(el("action"), B);
+      const w = Math.min(640, Math.max(380, B.large + 110));
+      Q.x = 450 - w / 2; Q.y = y; Q.w = w; Q.h = hB;
+      Object.assign(el("bouton").style, { width: w + "px", height: hB + "px", left: Q.x + "px", top: y + "px" });
+      Object.assign(el("action").style, { width: w + "px", left: Q.x + "px", top: y + 32 + "px" });
+    } else { el("bouton").style.display = "none"; el("main").style.display = "none"; }
+    if (image && A) {
+      el("objet").src = image;
+      Object.assign(el("objet").style, { left: Math.min(P.x + P.w - 110, 840) + "px", top: P.y - 120 + "px" });
+    } else { el("objet").style.display = "none"; }
+
+    // Les éclats et les confettis (positions fixes : le rendu reste le même à chaque fois).
+    for (const id of ["e0", "e1"]) for (let k = 0; k < 8; k++) {
+      const i = document.createElement("i");
+      i.style.transform = `rotate(${k * 45 + 22}deg) translateY(-120px)`;
+      el(id).appendChild(i);
+    }
+    const CONF = [[60, 0.0, 1.9, 0], [180, 0.7, 2.3, 1], [300, 0.3, 2.0, 2], [420, 1.1, 2.6, 0], [560, 0.5, 2.1, 1], [690, 0.9, 2.4, 2],
+      [820, 0.2, 1.8, 0], [950, 0.6, 2.2, 1], [1020, 1.3, 2.5, 2], [120, 1.5, 2.2, 2], [480, 1.7, 1.9, 0], [880, 1.6, 2.3, 1],
+      [250, 2.0, 2.1, 1], [760, 2.1, 2.0, 0], [620, 2.4, 2.4, 2], [30, 2.6, 2.2, 1]];
+    CONF.forEach(([x, , , sorte], k) => {
+      const c = document.createElement("div");
+      c.className = "SCENE-conf"; c.id = "SCENE-c" + k;
+      c.style.background = ["var(--color-accent)", "var(--color-paper)", "var(--color-ink)"][sorte];
+      if (sorte === 1) { c.style.width = "40px"; c.style.height = "40px"; c.style.borderRadius = "50%"; }
+      el("confettis").appendChild(c);
+    });
+
+    const tl = gsap.timeline({ paused: true });
+    const boucle = (cible, vars, periode, debut = 0) => {
+      const n = Math.max(1, Math.floor((D - debut) / periode));
+      tl.to(cible, { ...vars, duration: periode, ease: "sine.inOut", yoyo: true, repeat: n - 1 }, debut);
+    };
+    const secousse = (quand, dx) =>
+      tl.to("#SCENE-monde", { keyframes: [{ x: dx, duration: 0.033 }, { x: -dx * 0.6, duration: 0.033 }, { x: 0, duration: 0.04 }], ease: "none" }, quand);
+    const eclate = (id, x, y, quand) => {
+      tl.set(id, { x, y, opacity: 0 }, 0);
+      tl.fromTo(id, { opacity: 0, scale: 0.45 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, quand);
+      tl.to(id, { opacity: 0, scale: 1.5, duration: 0.22, ease: "power2.out" }, quand + 0.07);
+    };
+    const t1 = temps(0, 0.15);
+    const t2 = Math.max(temps(1, t1 + 0.6), t1 + 0.3);
+    const t3 = Math.max(temps(2, t2 + 0.6), t2 + 0.3);
+
+    // Le fond vit : les raies glissent, les confettis tombent sans fin (en boucles comptées).
+    tl.fromTo("#SCENE-raies", { x: 0 }, { x: -Math.round(D * 60), duration: D, ease: "none" }, 0);
+    // Chaque confetti descend d'un seul mouvement linéaire ; sa hauteur est ramenée en haut quand il sort en bas.
+    const tour = gsap.utils.unitize((y) => ((((y + 80) % 2080) + 2080) % 2080) - 80);
+    CONF.forEach(([x, dep, duree], k) => {
+      const y0 = -80 + (dep / duree) * 2080;
+      tl.set("#SCENE-c" + k, { x }, 0);
+      tl.fromTo("#SCENE-c" + k, { y: y0, rotation: k * 37 }, { y: y0 + (2080 * D) / duree, rotation: k * 37 + (300 * D) / duree, duration: D, ease: "none", modifiers: { y: tour } }, 0);
+      tl.fromTo("#SCENE-c" + k, { scaleX: 1 }, { scaleX: 0.2, duration: 0.3 + (k % 3) * 0.08, ease: "sine.inOut", yoyo: true, repeat: Math.max(1, Math.floor(D / (0.3 + (k % 3) * 0.08))) - 1 }, 0);
+    });
+
+    // Temps 1 : le nom claque (il est déjà là à la première image si t1 est tout au début).
+    if (N) {
+      if (t1 > 0.3) {
+        tl.fromTo("#SCENE-nom", { opacity: 0, scale: 1.5 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power4.in" }, t1 - 0.16);
+      } else {
+        tl.to("#SCENE-nom", { keyframes: [{ scale: 1.08, duration: 0.06 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }] }, t1);
+      }
+      tl.fromTo("#SCENE-trait", { scaleX: 0, transformOrigin: "50% 50%" }, { scaleX: 1, duration: 0.25, ease: "back.out(2)" }, t1);
+      boucle("#SCENE-trait", { scaleX: 0.92 }, 0.5, t1 + 0.25);
+    }
+    // Temps 2 : la plaque de l'adresse tombe, la page tremble.
+    if (A) {
+      // La plaque est là dès la première image, vide ; l'adresse y est tamponnée pile sur t2.
+      tl.set(["#SCENE-plaque", "#SCENE-adresse"], { rotation: -2 }, 0);
+      tl.fromTo("#SCENE-plaque", { y: 90 }, { y: 0, duration: 0.45, ease: "back.out(1.8)" }, 0);
+      tl.fromTo("#SCENE-adresse", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power4.in" }, Math.max(0, lire(t2) - 0.06));
+      tl.to("#SCENE-plaque", { keyframes: [{ scale: 1.05, duration: 0.06 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }] }, t2);
+      secousse(t2, 14);
+      eclate("#SCENE-e0", P.x - 10, P.y + P.h / 2, t2);
+      eclate("#SCENE-e1", P.x + P.w + 10, P.y + P.h / 2, t2);
+      if (N) tl.to("#SCENE-nom", { keyframes: [{ y: -14, duration: 0.06 }, { y: 0, duration: 0.3, ease: "bounce.out" }] }, t2);
+      if (image) {
+        tl.fromTo("#SCENE-objet", { scale: 0, rotation: -40 }, { scale: 1, rotation: 10, duration: 0.3, ease: "back.out(2.5)" }, t2 + 0.05);
+        boucle("#SCENE-objet", { rotation: -4, y: -14 }, 0.6, t2 + 0.35);
+      }
+    }
+    // Temps 3 : le bouton de l'action est tamponné, puis la main le touche encore et encore.
+    if (B) {
+      // Le bouton est là dès la première image, vide ; l'action y est tamponnée pile sur t3.
+      tl.fromTo("#SCENE-bouton", { y: 110 }, { y: 0, duration: 0.5, ease: "back.out(1.8)" }, 0.05);
+      tl.fromTo("#SCENE-action", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power4.in" }, Math.max(0, lire(t3) - 0.06));
+      tl.to("#SCENE-bouton", { keyframes: [{ scale: 1.08, duration: 0.06 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }] }, t3);
+      secousse(t3, 10);
+      tl.to(["#SCENE-plaque", "#SCENE-adresse"], { keyframes: [{ y: -10, duration: 0.06 }, { y: 0, duration: 0.3, ease: "bounce.out" }] }, t3);
+      const bx = Q.x + Q.w - 70, by = Q.y + Q.h - 26;
+      tl.set("#SCENE-main", { x: bx + 300, y: by + 1100, rotation: -22 }, 0);
+      tl.to("#SCENE-main", { x: bx, y: by, rotation: -16, duration: 0.4, ease: "power3.out" }, t3);
+      const periode = 0.42, debut = t3 + 0.4;
+      const n = Math.floor((D - debut) / periode);
+      if (n >= 1) {
+        tl.to("#SCENE-main", { y: by - 46, duration: periode / 2, ease: "sine.inOut", yoyo: true, repeat: 2 * n - 1 }, debut);
+        tl.to(["#SCENE-bouton", "#SCENE-action"], { keyframes: [{ scale: 0.96, duration: 0.06 }, { scale: 1, duration: periode - 0.06, ease: "back.out(3)" }], repeat: n - 1 }, debut + periode);
+      }
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

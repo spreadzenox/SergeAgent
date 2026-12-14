@@ -57,6 +57,7 @@ from serge.mc.proj_systeme import (
     project_essais,
     project_non_rattaches,
     project_population,
+    project_scenes_video,
 )
 from serge.mc.proj_taches import (
     project_file,
@@ -204,6 +205,7 @@ PROJECTORS: dict[str, Callable[..., dict[str, Any]]] = {
     'non_rattaches': project_non_rattaches,
     'essais': project_essais,
     'comptes_web': project_comptes_web,
+    'scenes_video': project_scenes_video,
     'carte': project_carte,
     'carte_etat': project_carte_etat,
     'tickets': project_tickets,
@@ -248,6 +250,7 @@ PAGE_SECTIONS: dict[str, list[str]] = {
         'ilots',
         'essais',
         'comptes_web',
+        'scenes_video',
         'population',
         'non_rattaches',
     ],

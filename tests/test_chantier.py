@@ -16,6 +16,8 @@ Scénarios :
   au journal du service ;
 - une modification dont le passage manque, ou revient deux fois, ne
   change rien ;
+- un chantier né sur une ancienne image de l'atelier est refait sur la
+  nouvelle, et garde ses fichiers ;
 - pendant une commande, qui peut durer vingt minutes, la base reste libre
   pour les autres (Mission Control, l'autre file).
 """
@@ -50,6 +52,7 @@ from serge.interpreter.triggers import fire_button  # noqa: E402
 from serge.llm.client import ChatResult, ToolCall  # noqa: E402
 from serge.mc.proj_taches import fiche_tache  # noqa: E402
 from serge.policy_store import set_setting  # noqa: E402
+from serge.sandbox import chantier  # noqa: E402
 from serge.sandbox.docker import DockerError, secret_env  # noqa: E402
 from tests.boutons_d_essai import poser  # noqa: E402
 
@@ -95,9 +98,10 @@ class FauxModele:
             calls = (
                 appel(
                     'a',
-                    'chantier_ecrire',
+                    'chantier_fichiers',
+                    command='create',
                     path='app/hello.py',
-                    content='print("bonjour")\n',
+                    file_text='print("bonjour")\n',
                 ),
                 appel(
                     'b', 'chantier_commande', command='python3 app/hello.py'
@@ -108,12 +112,18 @@ class FauxModele:
             calls = (
                 appel(
                     'c',
-                    'chantier_modifier',
+                    'chantier_fichiers',
+                    command='str_replace',
                     path='app/hello.py',
-                    old='bonjour',
-                    new='bonsoir',
+                    old_str='bonjour',
+                    new_str='bonsoir',
                 ),
-                appel('d', 'chantier_lire', path='app/hello.py'),
+                appel(
+                    'd',
+                    'chantier_fichiers',
+                    command='view',
+                    path='app/hello.py',
+                ),
             )
             return ChatResult('', 10, 10, 'faux', 1, tool_calls=calls)
         reponse = {
@@ -150,6 +160,9 @@ class ChantierTests(unittest.TestCase):
             self.conn, capacite, '', {**ESSAI, **args}, 'essai'
         )
 
+    def _fichier(self, command: str, **args: Any) -> dict[str, Any]:
+        return self._outil('sandbox_text_editor', command=command, **args)
+
     def test_essayer_le_chantier(self) -> None:
         modele = FauxModele()
         self.assertIsNotNone(
@@ -175,13 +188,19 @@ class ChantierTests(unittest.TestCase):
         self.assertEqual(sorties[0]['ok'], True)
         self.assertEqual(sorties[1]['exit_code'], 0)
         self.assertIn('bonjour', sorties[1]['output'])
+        # Relu par l'éditeur : les lignes numérotées.
         relu = json.loads(modele.messages[2][-1]['content'])
-        self.assertEqual(relu['text'], 'print("bonsoir")')
+        self.assertEqual(relu['content'], '     1→print("bonsoir")')
+        self.assertEqual(relu['lignes'], '1 à 1 sur 1')
         # Le chantier d'essai, avec les chiffres de son profil.
         run = next(a for a in self._appels_docker() if a[0] == 'run')
         self.assertEqual(run[run.index('--memory') + 1], '4096m')
         self.assertEqual(run[run.index('--cpus') + 1], '2')
-        self.assertIn('node:22-bookworm', run)
+        # Le chantier part de l'image de l'atelier (Q144) : ses outils
+        # (capturer, le guide de design) servent aux constructeurs.
+        self.assertTrue(
+            any(a.startswith('serge-atelier-video:') for a in run), run
+        )
         # Le réseau des chantiers et du navigateur (PR 2).
         self.assertEqual(run[run.index('--network') + 1], 'serge-chantiers')
         self.assertEqual(
@@ -278,7 +297,7 @@ class ChantierTests(unittest.TestCase):
             self.assertIn('secret refusé', journal.getvalue(), refuse)
 
     def test_un_seul_chantier_tourne(self) -> None:
-        self._outil('sandbox_write_file', path='a.txt', content='A')
+        self._fichier('create', path='a.txt', file_text='A')
         autre = {'venture_id': 'ven_2', 'deliverable': 'poc'}
         self._outil('sandbox_command', command='true', **autre)
         etats = dict(
@@ -288,8 +307,8 @@ class ChantierTests(unittest.TestCase):
             etats, {'essai-chantier': 'stopped', 'ven_2-poc': 'running'}
         )
         # Rallumé, le chantier d'essai retrouve son fichier.
-        relu = self._outil('sandbox_read_file', path='a.txt')
-        self.assertEqual(relu['text'], 'A')
+        relu = self._fichier('view', path='a.txt')
+        self.assertEqual(relu['content'], '     1→A')
         self.assertIn(
             ['start', 'serge-chantier-essai-chantier'], self._appels_docker()
         )
@@ -342,6 +361,31 @@ class ChantierTests(unittest.TestCase):
             self._appels_docker(),
         )
 
+    def test_un_chantier_sur_une_ancienne_image_est_refait(self) -> None:
+        """Une nouvelle version de l'atelier : le chantier est refait sur
+        elle, et ses fichiers, sur son volume, restent."""
+        self._fichier('create', path='garde.txt', file_text='gardé')
+        etat = self.dossier / (
+            'docker/containers/serge-chantier-essai-chantier/state.json'
+        )
+        data = json.loads(etat.read_text())
+        data['image'] = 'serge-atelier-video:ancienne'
+        etat.write_text(json.dumps(data))
+        chantier._A_JOUR.clear()
+        relu = self._fichier('view', path='garde.txt')
+        self.assertIn('gardé', relu['content'])
+        appels = self._appels_docker()
+        self.assertIn(['rm', '-f', 'serge-chantier-essai-chantier'], appels)
+        lances = [
+            a
+            for a in appels
+            if a[0] == 'run' and 'serge-chantier-essai-chantier' in a
+        ]
+        self.assertEqual(len(lances), 2)
+        nouvelle = json.loads(etat.read_text())['image']
+        self.assertTrue(nouvelle.startswith('serge-atelier-video:'))
+        self.assertNotEqual(nouvelle, 'serge-atelier-video:ancienne')
+
     def test_un_chantier_trop_gros_est_arrete(self) -> None:
         self.assertEqual(
             set_setting(self.conn, 'sandbox.chantier.disk_mb', 1024, 'test'),
@@ -377,18 +421,57 @@ class ChantierTests(unittest.TestCase):
         self.assertIn('pull access denied', journal.getvalue())
 
     def test_une_modification_ambigue_ne_change_rien(self) -> None:
-        self._outil('sandbox_write_file', path='b.txt', content='x x')
+        self._fichier('create', path='b.txt', file_text='x x')
         for passage, code in (
             ('x', 'passage_multiple'),
             ('y', 'passage_introuvable'),
         ):
-            resultat = self._outil(
-                'sandbox_edit_file', path='b.txt', old=passage, new='z'
+            resultat = self._fichier(
+                'str_replace', path='b.txt', old_str=passage, new_str='z'
             )
             self.assertEqual(resultat['code'], code)
         self.assertEqual(
-            self._outil('sandbox_read_file', path='b.txt')['text'], 'x x'
+            self._fichier('view', path='b.txt')['content'], '     1→x x'
         )
+
+    def test_l_editeur_insere_montre_et_decoupe(self) -> None:
+        """L'éditeur de fichiers (Q144) : insérer après une ligne montre
+        les lignes autour ; un long fichier s'arrête à la taille d'un
+        résultat d'outil et dit quelle plage demander ensuite ; un dossier
+        se liste sans ses dépendances ; un relecteur ne modifie rien."""
+        self._fichier('create', path='c.txt', file_text='un\ndeux\n')
+        insere = self._fichier(
+            'insert', path='c.txt', insert_line=1, insert_text='entre'
+        )
+        self.assertEqual(
+            insere['content'], '     1→un\n     2→entre\n     3→deux'
+        )
+        self.assertEqual(
+            self._fichier('view', path='c.txt', view_range=[2, 2])['content'],
+            '     2→entre',
+        )
+        self.assertEqual(
+            set_setting(
+                self.conn, 'llm_calls.tool_result_max_chars', 1000, 'test'
+            ),
+            '',
+        )
+        self._fichier(
+            'create',
+            path='long.txt',
+            file_text=''.join(f'ligne {i}\n' for i in range(1, 501)),
+        )
+        long = self._fichier('view', path='long.txt')
+        self.assertLess(len(long['content']), 1000)
+        self.assertIn('view_range', long['suite'])
+        self._fichier('create', path='node_modules/x/y.js', file_text='')
+        liste = self._fichier('view', path='/work')['content']
+        self.assertIn('c.txt', liste)
+        self.assertNotIn('node_modules/x', liste)
+        refus = self._fichier(
+            'create', path='d.txt', file_text='non', lecture_seule='oui'
+        )
+        self.assertEqual(refus['code'], 'lecture_seule')
 
 
 if __name__ == '__main__':

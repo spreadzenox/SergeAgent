@@ -1,0 +1,208 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--color-ground); overflow: hidden; }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-monde, #SCENE-monde * { box-sizing: border-box; }
+    #SCENE-points { position: absolute; left: -120px; top: -120px; width: 1320px; height: 2160px; background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 11%, transparent) 0 5px, transparent 6px); background-size: 54px 54px; }
+    /* Le grand numéro de l'étape en cours, derrière tout. */
+    .SCENE-geant { position: absolute; left: 0; top: 0; width: 760px; height: 1200px; text-align: center; font: 400 1200px "League Gothic", sans-serif; line-height: 1200px; color: color-mix(in srgb, var(--color-ink) 9%, transparent); }
+    #SCENE-titre { position: absolute; left: 120px; top: 318px; width: 660px; font: 400 76px "Archivo Black", sans-serif; line-height: 1.05; color: var(--color-ink); letter-spacing: 1px; }
+    #SCENE-titre span { display: inline-block; background: var(--color-paper); padding: 8px 24px 12px; box-shadow: 9px 9px 0 var(--color-ink); }
+    /* Le fil qui relie les numéros. */
+    .SCENE-fil { position: absolute; left: 0; top: 0; width: 16px; border-radius: 8px; background: repeating-linear-gradient(180deg, var(--color-ink) 0 26px, transparent 26px 44px); }
+    .SCENE-place { position: absolute; left: 262px; top: 0; width: 518px; border: 6px dashed color-mix(in srgb, var(--color-ink) 30%, transparent); }
+    .SCENE-carte { position: absolute; left: 262px; top: 0; width: 518px; background: var(--color-paper); border: 6px solid var(--color-ink); box-shadow: 12px 12px 0 var(--color-ink); display: flex; align-items: center; padding: 0 28px 0 58px; }
+    .SCENE-texte { width: 100%; font: 400 90px "League Gothic", sans-serif; line-height: 1; color: var(--color-ink); overflow-wrap: break-word; text-wrap: balance; }
+    .SCENE-disque { position: absolute; left: 0; top: 0; width: 160px; height: 160px; border-radius: 50%; }
+    .SCENE-ombre-disque { border: 7px dashed color-mix(in srgb, var(--color-ink) 35%, transparent); }
+    .SCENE-plein { background: var(--color-ink); border: 7px solid var(--color-ink); box-shadow: 9px 9px 0 var(--color-accent); text-align: center; font: 400 124px "League Gothic", sans-serif; line-height: 146px; color: var(--color-ground); }
+    .SCENE-emoji { position: absolute; left: 0; top: 0; width: 112px; height: 112px; filter: drop-shadow(7px 7px 0 var(--color-ink)); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -6px; top: -18px; width: 12px; height: 36px; background: var(--color-accent); }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <!-- data-font-family : déclare les polices au compilateur même si une variable casse la feuille de style (une apostrophe droite y ouvre une chaîne CSS). -->
+    <div id="SCENE-monde" data-font-family='"League Gothic", "Archivo Black"'>
+      <div id="SCENE-points" data-layout-ignore></div>
+      <div id="SCENE-geants" data-layout-ignore></div>
+      <div id="SCENE-titre"><span id="SCENE-titre-txt"></span></div>
+      <div id="SCENE-fils" data-layout-ignore></div>
+      <div id="SCENE-etapes"></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 6);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.4 : D - 0.15;
+    const $ = (id) => document.getElementById(id);
+    const chaine = (x) => String(x ?? "").trim();
+    const avant = (t, d) => Math.max(0, t - d);
+
+    // Les étapes : 2 à 4, chacune un texte et un émoji (facultatif). Une liste JSON en texte est acceptée.
+    let liste = v.etapes;
+    if (typeof liste === "string") { try { liste = JSON.parse(liste); } catch (e) { liste = []; } }
+    if (!Array.isArray(liste)) liste = [];
+    liste = liste.map((e) => (typeof e === "string" ? { texte: e } : e || {})).filter((e) => chaine(e.texte)).slice(0, 4);
+    const N = Math.max(1, liste.length);
+
+    // Un temps fort par étape : ceux de la voix, sinon répartis ; toujours dans l'ordre et dans la scène.
+    const brut = Array.isArray(v.temps) ? v.temps : [];
+    const T = [];
+    for (let k = 0; k < N; k++) {
+      let t = Number(brut[k]);
+      if (!isFinite(t)) t = (0.08 + (0.8 * k) / Math.max(1, N - 1)) * FIN * (N > 1 ? 1 : 0.1);
+      t = Math.min(Math.max(t, 0), FIN - 0.1 * (N - 1 - k));
+      if (k > 0) t = Math.max(t, T[k - 1] + 0.25);
+      T.push(+t.toFixed(3));
+    }
+
+    // Mise en page : le titre (facultatif) en haut, puis les étapes réparties dans la zone lisible.
+    const titre = chaine(v.titre);
+    if (titre) $("SCENE-titre-txt").textContent = titre;
+    else $("SCENE-titre").style.display = "none";
+    if (titre) {
+      const el = $("SCENE-titre-txt");
+      let px = 76;
+      while (px > 40 && el.offsetWidth > 640) { px -= 2; $("SCENE-titre").style.fontSize = px + "px"; }
+    }
+    const HAUT = titre ? 470 : 330, BAS = 1240;
+    const pas = Math.min(270, (BAS - HAUT) / N);
+    const hauteurCarte = Math.min(210, pas - 34);
+    const debutY = HAUT + ((BAS - HAUT) - pas * N) / 2;
+    const lignes = liste.map((e, k) => {
+      const y = debutY + k * pas + (pas - hauteurCarte) / 2;
+      const carte = document.createElement("div");
+      carte.className = "SCENE-carte";
+      carte.id = `SCENE-carte${k}`;
+      carte.style.top = y + "px";
+      carte.style.height = hauteurCarte + "px";
+      const texte = document.createElement("div");
+      texte.className = "SCENE-texte";
+      texte.id = `SCENE-texte${k}`;
+      texte.textContent = chaine(e.texte);
+      carte.appendChild(texte);
+      // Sa place, en pointillés, est marquée dès la première image.
+      const place = document.createElement("div");
+      place.className = "SCENE-place";
+      place.id = `SCENE-place${k}`;
+      place.style.top = y + "px";
+      place.style.height = hauteurCarte + "px";
+      place.setAttribute("data-layout-ignore", "");
+      $("SCENE-etapes").appendChild(place);
+      $("SCENE-etapes").appendChild(carte);
+      // Le texte se réduit jusqu'à tenir dans sa carte.
+      let px = Math.min(96, hauteurCarte * 0.62);
+      texte.style.fontSize = px + "px";
+      while (px > 40 && (texte.scrollWidth > texte.clientWidth + 1 || texte.offsetHeight > hauteurCarte - 28)) {
+        px -= 2;
+        texte.style.fontSize = px + "px";
+      }
+      const cy = y + hauteurCarte / 2;
+      const ombre = document.createElement("div");
+      ombre.className = "SCENE-disque SCENE-ombre-disque";
+      ombre.id = `SCENE-ombre${k}`;
+      $("SCENE-etapes").appendChild(ombre);
+      const disque = document.createElement("div");
+      disque.className = "SCENE-disque SCENE-plein";
+      disque.id = `SCENE-disque${k}`;
+      const numero = document.createElement("span");
+      numero.id = `SCENE-numero${k}`;
+      numero.textContent = String(k + 1);
+      disque.appendChild(numero);
+      $("SCENE-etapes").appendChild(disque);
+      let emoji = null;
+      const src = chaine(e.emoji || e.image);
+      if (src) {
+        emoji = document.createElement("img");
+        emoji.className = "SCENE-emoji";
+        emoji.id = `SCENE-emoji${k}`;
+        emoji.alt = "";
+        emoji.src = src;
+        emoji.setAttribute("data-layout-ignore", "");
+        $("SCENE-etapes").appendChild(emoji);
+      }
+      const eclat = document.createElement("div");
+      eclat.className = "SCENE-eclat";
+      eclat.id = `SCENE-eclat${k}`;
+      eclat.setAttribute("data-layout-ignore", "");
+      for (let j = 0; j < 8; j++) {
+        const trait = document.createElement("i");
+        trait.style.transform = `rotate(${j * 45 + 22}deg) translateY(-118px)`;
+        eclat.appendChild(trait);
+      }
+      $("SCENE-etapes").appendChild(eclat);
+      const geant = document.createElement("div");
+      geant.className = "SCENE-geant";
+      geant.id = `SCENE-geant${k}`;
+      geant.textContent = String(k + 1);
+      $("SCENE-geants").appendChild(geant);
+      return { y, cy, place: "#" + place.id, carte: "#" + carte.id, texte: "#" + texte.id, disque: "#" + disque.id, ombre: "#" + ombre.id, emoji: emoji && "#" + emoji.id, eclat: "#" + eclat.id, geant: "#" + geant.id };
+    });
+
+    const tl = gsap.timeline({ paused: true });
+    const secousse = (quand, dy) =>
+      tl.to("#SCENE-monde", { keyframes: [{ y: dy, duration: 0.033 }, { y: -dy * 0.5, duration: 0.033 }, { y: 0, duration: 0.033 }], ease: "none" }, quand);
+
+    tl.fromTo("#SCENE-points", { x: 0, y: 0 }, { x: 0, y: -54 * Math.max(2, Math.round(D)), duration: D, ease: "none" }, 0);
+    if (titre) tl.fromTo("#SCENE-titre-txt", { scale: 0.85, rotation: -3 }, { scale: 1, rotation: -2, duration: 0.35, ease: "back.out(2)" }, 0);
+
+    lignes.forEach((l, k) => {
+      const t = T[k];
+      // Le squelette (un rond pointillé par étape) est là dès la première image.
+      tl.set(l.ombre, { x: 150, y: l.cy - 80 }, 0);
+      tl.fromTo(l.place, { opacity: 0.5, x: 40 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, 0.05 * k);
+      tl.fromTo(l.ombre, { scale: 0.6, rotation: -40 }, { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2)" }, 0.05 * k);
+      tl.to(l.ombre, { rotation: 90, duration: Math.max(0.2, t), ease: "none" }, 0.4 + 0.05 * k);
+      // Le fil depuis l'étape précédente se trace juste avant.
+      if (k > 0) {
+        const fil = document.createElement("div");
+        fil.className = "SCENE-fil";
+        fil.id = `SCENE-fil${k}`;
+        const haut = lignes[k - 1].cy + 80, bas = l.cy - 80;
+        fil.style.height = Math.max(0, bas - haut) + "px";
+        $("SCENE-fils").appendChild(fil);
+        tl.set(fil, { x: 222, y: haut }, 0);
+        const trace = Math.min(0.3, (t - T[k - 1]) * 0.5);
+        tl.fromTo(fil, { scaleY: 0, transformOrigin: "50% 0%" }, { scaleY: 1, duration: trace, ease: "power2.inOut" }, t - trace - 0.05);
+      }
+      // La carte arrive (texte à lire, 0,1 s avant), le numéro claque pile sur le temps.
+      tl.set(l.carte, { rotation: k % 2 ? 1.2 : -1.2 }, 0);
+      tl.fromTo(l.carte, { opacity: 0, x: 90 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, avant(t, 0.1));
+      tl.set(l.disque, { x: 150, y: l.cy - 80 }, 0);
+      tl.fromTo(l.disque, { opacity: 0, scale: 1.9, rotation: -25 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.12, ease: "power4.in" }, avant(t, 0.12));
+      tl.set(l.eclat, { x: 230, y: l.cy }, 0);
+      tl.fromTo(l.eclat, { opacity: 0, scale: 0.45 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, t);
+      tl.to(l.eclat, { opacity: 0, scale: 1.4, duration: 0.22, ease: "power2.out" }, t + 0.07);
+      secousse(t, 8);
+      if (l.emoji) {
+        // L'émoji colle au bord gauche du numéro, sans cacher le chiffre.
+        tl.set(l.emoji, { x: 52, y: l.cy - 30 }, 0);
+        tl.fromTo(l.emoji, { opacity: 0, scale: 0.2, rotation: 40 }, { opacity: 1, scale: 1, rotation: -12, duration: 0.32, ease: "back.out(2.6)" }, t + 0.04);
+        // Il se balance doucement ensuite.
+        const fin = (k + 1 < N ? T[k + 1] : D) - 0.05;
+        const n = Math.max(0, Math.floor((fin - t - 0.36) / 0.9) - 1);
+        tl.to(l.emoji, { keyframes: [{ rotation: 4, duration: 0.45, ease: "sine.inOut" }, { rotation: -12, duration: 0.45, ease: "sine.inOut" }], repeat: n }, t + 0.36);
+      }
+      // L'étape en cours porte l'ombre d'accent ; elle la rend quand la suivante arrive.
+      tl.set(l.carte, { boxShadow: "12px 12px 0 var(--color-accent)" }, t);
+      if (k + 1 < N) tl.set(l.carte, { boxShadow: "12px 12px 0 var(--color-ink)" }, T[k + 1]);
+      // Le grand numéro de fond change à chaque étape.
+      // (le premier est déjà là, pâle, sur la première image)
+      tl.set(l.geant, { x: 380, y: 560, opacity: k === 0 ? 0.45 : 0 }, 0);
+      tl.fromTo(l.geant, { opacity: k === 0 ? 0.45 : 0, scale: 1.25, rotation: 8 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.3, ease: "power3.out" }, t);
+      if (k + 1 < N) tl.to(l.geant, { opacity: 0, scale: 0.8, duration: 0.15, ease: "power2.in" }, T[k + 1] - 0.1);
+    });
+
+    // La sortie : le dernier numéro grandit jusqu'à couvrir l'écran.
+    if (SORTIE && lignes.length) {
+      const der = lignes[lignes.length - 1];
+      tl.set(der.disque, { zIndex: 50 }, D - 0.36);
+      const autour = lignes.flatMap((l, k) => [l.carte, l.ombre, l.place, ...(l.emoji ? [l.emoji] : []), ...(k < lignes.length - 1 ? [l.disque] : [])]);
+      tl.to([...autour, "#SCENE-titre", "#SCENE-fils"], { opacity: 0, duration: 0.12, ease: "power2.in" }, D - 0.36);
+      tl.to(`#SCENE-numero${lignes.length - 1}`, { opacity: 0, duration: 0.1 }, D - 0.36);
+      tl.to(der.disque, { scale: 30, duration: 0.35, ease: "power3.in" }, D - 0.35);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

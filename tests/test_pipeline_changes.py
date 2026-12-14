@@ -1288,13 +1288,32 @@ class InstanceDuLot10Tests(unittest.TestCase):
         ]
         self.yaml = {i['id']: i for i in data['invocations']}
         c = self.conn
-        # Les consignes de Q136 et Q137 reprennent des passages écrits par le
-        # lot 11 : on les défait d'abord, et le serveur les reçoit après lui.
+        # Les consignes de Q136, Q137 et Q144 reprennent des passages écrits
+        # par le lot 11 : on les défait d'abord, et le serveur les reçoit
+        # après lui.
         apres = [
             ch
             for ch in data['changes']
             if ch['id'].startswith(('q136_consignes_', 'q137_micro_'))
+            or (
+                ch['id'].startswith('q144_')
+                and 'replace' in ((ch.get('set') or {}).get('prompt') or {})
+            )
         ]
+        # Une ancre du lot 11 (« Règles : ») porte déjà le texte de Q144 :
+        # le texte d'avant Q144 est celui que le lot 11 avait écrit.
+        q144 = [
+            (pair['new'].strip(), pair['old'].strip())
+            for ch in apres
+            if ch['id'].startswith('q144_')
+            for pair in ch['set']['prompt']['replace']
+        ]
+
+        def avant_q144(texte: str) -> str:
+            for nouveau, ancien in q144:
+                texte = texte.replace(nouveau, ancien)
+            return texte
+
         for change in reversed(apres):
             inv = change['where']['id']
             texte = c.execute(
@@ -1307,9 +1326,9 @@ class InstanceDuLot10Tests(unittest.TestCase):
             c.execute(
                 'UPDATE invocations SET prompt=? WHERE id=?', (texte, inv)
             )
-        c.execute(
-            "DELETE FROM pipeline_changes WHERE id LIKE 'q136_%'"
-            " OR id LIKE 'q137_%'"
+        c.executemany(
+            'DELETE FROM pipeline_changes WHERE id=?',
+            [(ch['id'],) for ch in apres],
         )
         for change in self.lot11:
             regles = change.get('set') or {}
@@ -1320,7 +1339,7 @@ class InstanceDuLot10Tests(unittest.TestCase):
                 ).fetchone()[0]
                 for pair in regles['prompt']['replace']:
                     texte = texte.replace(
-                        pair['new'].strip(), pair['old'].strip(), 1
+                        avant_q144(pair['new'].strip()), pair['old'].strip(), 1
                     )
                 c.execute(
                     'UPDATE invocations SET prompt=? WHERE id=?', (texte, inv)
@@ -1408,7 +1427,8 @@ class InstanceDuLot10Tests(unittest.TestCase):
             "SELECT prompt FROM invocations WHERE id='construire_produit'"
         ).fetchone()[0]
         self.assertIn('Julien : sois bref.', prompt)
-        self.assertIn('n’essaie pas le produit'.replace('’', "'"), prompt)
+        # Le passage de lot11, puis celui de Q144 qui le remplace.
+        self.assertIn('regarde ton produit comme la personne le verra', prompt)
         self.assertNotIn('SMTP_HOST', prompt)
         resultat = self.conn.execute(
             "SELECT result FROM pipeline_changes WHERE id='lot11_construire_produit'"

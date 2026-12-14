@@ -1,0 +1,274 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--color-ground); overflow: hidden; }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-monde, #SCENE-monde * { box-sizing: border-box; }
+    .SCENE-couche { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--color-ground); }
+    /* L'avant : un monde hachuré, gris de pluie. */
+    #SCENE-hachures { position: absolute; left: -200px; top: -200px; width: 1480px; height: 2320px; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-ink) 10%, transparent) 0 14px, transparent 14px 46px); }
+    .SCENE-trait-pluie { position: absolute; left: 0; top: 0; width: 9px; height: 84px; border-radius: 5px; background: color-mix(in srgb, var(--color-ink) 30%, transparent); }
+    .SCENE-nuage { position: absolute; }
+    .SCENE-nuage svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+    .SCENE-nuage path { fill: var(--color-paper); stroke: var(--color-ink); stroke-width: 9; stroke-linejoin: round; }
+    #SCENE-nuage1 { left: 590px; top: 268px; width: 390px; height: 244px; }
+    #SCENE-nuage2 { left: -90px; top: 300px; width: 250px; height: 156px; }
+    #SCENE-flaque { position: absolute; left: 170px; top: 1290px; width: 620px; height: 120px; border-radius: 50%; background: color-mix(in srgb, var(--color-ink) 16%, transparent); }
+    .SCENE-rond { position: absolute; left: 0; top: 0; width: 200px; height: 60px; border-radius: 50%; border: 6px solid color-mix(in srgb, var(--color-ink) 45%, transparent); }
+    /* L'après : des rayons qui tournent, des points qui glissent. */
+    #SCENE-points { position: absolute; inset: 0; background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 11%, transparent) 0 5px, transparent 6px); background-size: 54px 54px; }
+    #SCENE-gloire { position: absolute; left: -720px; top: -1100px; width: 3000px; height: 3000px; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--color-paper) 30%, transparent) 0deg 9deg, transparent 9deg 22.5deg); }
+    #SCENE-soleil { position: absolute; left: 680px; top: 290px; width: 220px; height: 220px; }
+    #SCENE-rayons { position: absolute; left: 0; top: 0; width: 220px; height: 220px; }
+    #SCENE-rayons i { position: absolute; left: 101px; top: -64px; width: 18px; height: 54px; border-radius: 9px; background: var(--color-ink); transform-origin: 9px 174px; }
+    #SCENE-disque { position: absolute; left: 14px; top: 14px; width: 192px; height: 192px; border-radius: 50%; background: var(--color-accent); border: 9px solid var(--color-ink); }
+    /* La fiche : une carte de papier à ombre dure. */
+    .SCENE-carte { position: absolute; left: 120px; top: 500px; width: 660px; height: 610px; background: var(--color-paper); border: 7px solid var(--color-ink); box-shadow: 16px 16px 0 var(--color-ink); }
+    #SCENE-carte-apres { box-shadow: 16px 16px 0 var(--color-accent); }
+    .SCENE-cadre { position: absolute; left: 33px; top: 86px; width: 580px; height: 280px; display: flex; align-items: center; justify-content: center; }
+    .SCENE-cadre img { display: block; max-width: 560px; max-height: 270px; }
+    .SCENE-cadre img.SCENE-emoji { width: 260px; height: 260px; filter: drop-shadow(9px 9px 0 var(--color-ink)); }
+    .SCENE-cadre img.SCENE-capture { border: 6px solid var(--color-ink); box-shadow: 9px 9px 0 var(--color-ink); }
+    .SCENE-zone { position: absolute; left: 33px; top: 384px; width: 580px; height: 196px; display: flex; align-items: center; justify-content: center; }
+    .SCENE-zone.SCENE-pleine { top: 96px; height: 470px; }
+    .SCENE-texte { width: 580px; text-align: center; font: 400 110px "League Gothic", sans-serif; line-height: 1.02; color: var(--color-ink); overflow-wrap: break-word; text-wrap: balance; }
+    /* Les étiquettes AVANT / APRÈS. */
+    .SCENE-etiquette { position: absolute; left: 150px; top: 466px; height: 104px; padding: 0 34px; font: 400 64px "Archivo Black", sans-serif; line-height: 104px; letter-spacing: 3px; white-space: nowrap; }
+    #SCENE-etq-avant { background: var(--color-ink); color: var(--color-paper); }
+    #SCENE-etq-apres { background: var(--color-paper); color: var(--color-ink); border: 8px solid var(--color-accent); line-height: 88px; box-shadow: 9px 9px 0 var(--color-ink); }
+    /* Le balayage : une raclette qui traverse l'écran. */
+    #SCENE-raclette { position: absolute; left: 0; top: -240px; width: 150px; height: 2400px; background: var(--color-accent); border-left: 12px solid var(--color-ink); border-right: 26px solid var(--color-ink); }
+    .SCENE-etoile { position: absolute; left: 0; top: 0; width: 76px; height: 76px; background: var(--color-accent); clip-path: polygon(50% 0%, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0% 50%, 39% 39%); }
+    .SCENE-etoile.SCENE-encre { background: var(--color-ink); }
+    .SCENE-confetti { position: absolute; left: 0; top: 0; width: 18px; height: 34px; background: var(--color-accent); }
+    .SCENE-confetti.SCENE-encre { background: var(--color-ink); }
+    .SCENE-confetti.SCENE-papier { background: var(--color-paper); border: 4px solid var(--color-ink); }
+    #SCENE-tampon { position: absolute; left: 0; top: 0; }
+    #SCENE-tampon-corps { position: relative; min-width: 190px; height: 190px; border-radius: 95px; border: 14px solid var(--color-accent); background: var(--color-paper); color: var(--color-accent); font: 400 60px "Archivo Black", sans-serif; line-height: 162px; text-align: center; padding: 0 36px; white-space: nowrap; box-shadow: 8px 8px 0 var(--color-ink); }
+    #SCENE-tampon-corps::after { content: ""; position: absolute; inset: 8px; border-radius: 80px; border: 4px solid var(--color-accent); }
+    #SCENE-coche { position: absolute; left: 44px; top: 30px; width: 92px; height: 58px; border-left: 24px solid var(--color-accent); border-bottom: 24px solid var(--color-accent); transform: rotate(-45deg) translate(-6px, 14px); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -6px; top: -20px; width: 12px; height: 40px; background: var(--color-ink); }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <!-- data-font-family : déclare les polices au compilateur même si une variable casse la feuille de style (une apostrophe droite y ouvre une chaîne CSS). -->
+    <div id="SCENE-monde" data-font-family='"League Gothic", "Archivo Black"'>
+      <div id="SCENE-avant" class="SCENE-couche">
+        <div id="SCENE-hachures" data-layout-ignore></div>
+        <div id="SCENE-flaque" data-layout-ignore><div id="SCENE-rond1" class="SCENE-rond"></div><div id="SCENE-rond2" class="SCENE-rond"></div></div>
+        <div id="SCENE-pluie" data-layout-ignore></div>
+        <div id="SCENE-nuage2" class="SCENE-nuage" data-layout-ignore><svg viewBox="0 0 320 200"><path d="M70 176 C 18 176 14 104 66 98 C 64 36 158 22 178 78 C 200 34 282 46 274 108 C 318 112 316 176 268 176 Z" /></svg></div>
+        <div id="SCENE-nuage1" class="SCENE-nuage" data-layout-ignore><svg viewBox="0 0 320 200"><path d="M70 176 C 18 176 14 104 66 98 C 64 36 158 22 178 78 C 200 34 282 46 274 108 C 318 112 316 176 268 176 Z" /></svg></div>
+        <div id="SCENE-carte-avant" class="SCENE-carte">
+          <div id="SCENE-cadre-avant" class="SCENE-cadre"></div>
+          <div id="SCENE-zone-avant" class="SCENE-zone"><div id="SCENE-txt-avant" class="SCENE-texte" data-layout-allow-occlusion data-layout-allow-overlap></div></div>
+        </div>
+        <div id="SCENE-etq-avant" class="SCENE-etiquette" data-layout-allow-occlusion data-layout-allow-overlap></div>
+      </div>
+      <div id="SCENE-apres" class="SCENE-couche">
+        <div id="SCENE-gloire" data-layout-ignore></div>
+        <div id="SCENE-points" data-layout-ignore></div>
+        <div id="SCENE-soleil" data-layout-ignore><div id="SCENE-rayons"></div><div id="SCENE-disque"></div></div>
+        <div id="SCENE-confettis" data-layout-ignore></div>
+        <div id="SCENE-carte-apres" class="SCENE-carte">
+          <div id="SCENE-cadre-apres" class="SCENE-cadre"></div>
+          <div id="SCENE-zone-apres" class="SCENE-zone"><div id="SCENE-txt-apres" class="SCENE-texte"></div></div>
+        </div>
+        <div id="SCENE-etq-apres" class="SCENE-etiquette"></div>
+        <div id="SCENE-etoiles" data-layout-ignore></div>
+        <div id="SCENE-tampon" data-layout-allow-overlap data-layout-allow-occlusion><div id="SCENE-tampon-corps"></div></div>
+        <div id="SCENE-eclat" class="SCENE-eclat" data-layout-ignore></div>
+      </div>
+      <div id="SCENE-raclette" data-layout-ignore></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 6);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.4 : D - 0.15;
+    // Les temps forts : ceux de la voix, sinon répartis ; toujours dans l'ordre et dans la scène.
+    const PARDEFAUT = [0.1, 0.45, 0.72];
+    const brut = Array.isArray(v.temps) ? v.temps : [];
+    const T = [];
+    for (let k = 0; k < 3; k++) {
+      let t = Number(brut[k]);
+      if (!isFinite(t)) t = PARDEFAUT[k] * FIN;
+      t = Math.min(Math.max(t, 0), FIN - 0.1 * (2 - k));
+      if (k > 0) t = Math.max(t, T[k - 1] + 0.25);
+      T.push(+t.toFixed(3));
+    }
+    const avant = (t, d) => Math.max(0, t - d);
+    const $ = (id) => document.getElementById(id);
+    const ajoute = (parent, classe, n) => Array.from({ length: n }, (_, k) => {
+      const el = document.createElement("div");
+      el.className = classe;
+      el.id = `${parent.id}-${k}`;
+      parent.appendChild(el);
+      return el;
+    });
+
+    // Les textes et les images (toujours par textContent).
+    const texte = (id, valeur, defaut) => { const s = String(valeur ?? "").trim() || defaut; $(id).textContent = s; return s; };
+    texte("SCENE-etq-avant", v.avant_etiquette, "AVANT");
+    texte("SCENE-etq-apres", v.apres_etiquette, "APRÈS");
+    texte("SCENE-txt-avant", v.avant_texte, "");
+    texte("SCENE-txt-apres", v.apres_texte, "");
+    const corps = $("SCENE-tampon-corps");
+    const tampon = String(v.tampon ?? "").trim();
+    if (tampon) corps.textContent = tampon;
+    else { const c = document.createElement("div"); c.id = "SCENE-coche"; corps.appendChild(c); }
+    const image = (cote) => {
+      const src = String(v[cote + "_image"] ?? "").trim();
+      if (!src) {
+        $("SCENE-cadre-" + cote).style.display = "none";
+        $("SCENE-zone-" + cote).classList.add("SCENE-pleine");
+        return null;
+      }
+      const img = document.createElement("img");
+      img.id = `SCENE-img-${cote}`;
+      img.alt = "";
+      img.src = src;
+      img.className = /\.svg$/i.test(src) || /\/emoji\//.test(src) ? "SCENE-emoji" : "SCENE-capture";
+      $("SCENE-cadre-" + cote).appendChild(img);
+      return "#" + img.id;
+    };
+    const imgAvant = image("avant");
+    const imgApres = image("apres");
+    // Un texte long se réduit jusqu'à tenir dans sa zone.
+    const ajuste = (id, zoneId, max, min) => {
+      const el = $(id), zone = $(zoneId);
+      let px = max;
+      el.style.fontSize = px + "px";
+      while (px > min && (el.scrollWidth > zone.clientWidth + 1 || el.offsetHeight > zone.clientHeight)) {
+        px -= 2;
+        el.style.fontSize = px + "px";
+      }
+    };
+    ajuste("SCENE-txt-avant", "SCENE-zone-avant", imgAvant ? 116 : 170, 50);
+    ajuste("SCENE-txt-apres", "SCENE-zone-apres", imgApres ? 116 : 170, 50);
+    const reduit = (el, max, min, largeur) => {
+      let px = max;
+      el.style.fontSize = px + "px";
+      while (px > min && el.offsetWidth > largeur) { px -= 2; el.style.fontSize = px + "px"; }
+    };
+    reduit($("SCENE-etq-avant"), 64, 34, 540);
+    reduit($("SCENE-etq-apres"), 64, 34, 540);
+    if (tampon) reduit(corps, 60, 30, 330);
+
+    const tl = gsap.timeline({ paused: true });
+    for (let k = 0; k < 12; k++) {
+      const r = document.createElement("i");
+      r.style.transform = `rotate(${k * 30}deg)`;
+      $("SCENE-rayons").appendChild(r);
+    }
+    for (let k = 0; k < 8; k++) {
+      const trait = document.createElement("i");
+      trait.style.transform = `rotate(${k * 45 + 12}deg) translateY(-140px)`;
+      $("SCENE-eclat").appendChild(trait);
+    }
+    const secousse = (quand, dx) =>
+      tl.to("#SCENE-monde", { keyframes: [{ x: dx, duration: 0.033 }, { x: -dx * 0.5, duration: 0.033 }, { x: 0, duration: 0.033 }], ease: "none" }, quand);
+    const repete = (debut, fin, cycle) => Math.max(0, Math.floor((fin - debut) / cycle) - 1);
+
+    // ===== AVANT : la fiche est déjà là, penchée, sous la pluie. =====
+    tl.fromTo("#SCENE-hachures", { x: 0 }, { x: -96 * Math.max(1, Math.round(D / 2)), duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-nuage1", { x: 70 }, { x: -30, duration: T[1] + 0.4, ease: "sine.out" }, 0);
+    tl.fromTo("#SCENE-nuage2", { x: -40 }, { x: 40, duration: T[1] + 0.4, ease: "sine.out" }, 0);
+    // La pluie : des traits qui tombent en biais, chacun à son rythme (suite fixe).
+    const pluie = ajoute($("SCENE-pluie"), "SCENE-trait-pluie", 16);
+    const colonnes = [40, 610, 250, 880, 470, 140, 760, 360, 980, 560, 200, 690, 420, 60, 830, 300];
+    const phases = [0, 0.31, 0.12, 0.45, 0.22, 0.38, 0.07, 0.27, 0.5, 0.16, 0.41, 0.03, 0.34, 0.2, 0.47, 0.1];
+    const chute = 0.62;
+    pluie.forEach((g, k) => {
+      tl.set(g, { x: colonnes[k], rotation: 14 }, 0);
+      tl.fromTo(g, { y: 380 + (k % 4) * 60 }, { y: 1700 + (k % 3) * 80, x: colonnes[k] - 300, duration: chute, ease: "none", repeat: repete(phases[k], T[1] + 0.6, chute) }, phases[k]);
+    });
+    // Des ronds dans la flaque.
+    [["#SCENE-rond1", 120, 30, 0], ["#SCENE-rond2", 330, 40, 0.45]].forEach(([id, x, y, d]) => {
+      tl.set(id, { x, y }, 0);
+      tl.fromTo(id, { scale: 0.2, opacity: 1 }, { scale: 1.6, opacity: 0, duration: 0.9, ease: "power1.out", repeat: repete(d, T[1] + 0.5, 0.9) }, d);
+    });
+    tl.set("#SCENE-carte-avant", { rotation: -2.5 }, 0);
+    tl.fromTo("#SCENE-carte-avant", { scale: 0.93, y: 34 }, { scale: 1, y: 0, duration: 0.45, ease: "back.out(1.6)" }, 0);
+    tl.set("#SCENE-etq-avant", { rotation: -5 }, 0);
+    tl.fromTo("#SCENE-etq-avant", { scale: 1.3 }, { scale: 1, duration: 0.2, ease: "power4.in" }, 0);
+    if (imgAvant) {
+      tl.fromTo(imgAvant, { scale: 0.8, rotation: -10 }, { scale: 1, rotation: 0, duration: 0.35, ease: "back.out(2)" }, 0);
+      // L'image se tasse, lasse, jusqu'au balayage.
+      const balance = 0.9;
+      tl.to(imgAvant, { keyframes: [{ rotation: -6, y: 8, duration: balance / 2, ease: "sine.inOut" }, { rotation: 4, y: 0, duration: balance / 2, ease: "sine.inOut" }], repeat: repete(0.4, T[1], balance) }, 0.4);
+    }
+    // Dit tout de suite, le texte est déjà à moitié là sur la première image (la vignette).
+    const deja = T[0] < 0.15;
+    tl.fromTo("#SCENE-txt-avant", { opacity: deja ? 0.5 : 0, filter: deja ? "blur(3px)" : "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18, ease: "power2.out" }, avant(T[0], 0.1));
+
+    // ===== LE GESTE : la raclette traverse l'écran et découvre l'après. =====
+    const PENTE = 135; // décalage horizontal de la lame entre son centre et un bord de l'écran (rotation de 8°)
+    const lame = (cx) => `polygon(-200px -200px, ${cx + PENTE + 150}px -200px, ${cx - PENTE - 150}px 2120px, -200px 2120px)`;
+    const passe = Math.min(0.5, Math.max(0.3, (T[2] - T[1]) * 0.7));
+    const d1 = T[1] - passe * 0.45;
+    tl.set("#SCENE-raclette", { rotation: 8, x: -480 }, 0);
+    tl.set("#SCENE-apres", { clipPath: lame(-420) }, 0);
+    tl.to("#SCENE-raclette", { x: 1560, duration: passe, ease: "power2.inOut" }, d1);
+    tl.fromTo("#SCENE-apres", { clipPath: lame(-420) }, { clipPath: lame(1640), duration: passe, ease: "power2.inOut", immediateRender: false }, d1);
+    tl.set("#SCENE-avant", { opacity: 0 }, d1 + passe);
+    secousse(T[1], 8);
+
+    // ===== APRÈS : la fiche droite, le soleil, les étincelles. =====
+    tl.fromTo("#SCENE-points", { backgroundPosition: "0px 0px" }, { backgroundPosition: `${54 * Math.round(D)}px ${54 * Math.round(D)}px`, duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-gloire", { rotation: 0 }, { rotation: 4 * D, duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-rayons", { rotation: 0 }, { rotation: 16 * D, duration: D, ease: "none" }, 0);
+    tl.set("#SCENE-carte-apres", { rotation: 1.5 }, 0);
+    tl.set("#SCENE-etq-apres", { rotation: 3 }, 0);
+    tl.fromTo("#SCENE-etq-apres", { scale: 0.7 }, { scale: 1, duration: 0.3, ease: "back.out(2.4)" }, T[1]);
+    tl.fromTo("#SCENE-txt-apres", { scale: 0.86 }, { scale: 1, duration: 0.3, ease: "back.out(1.8)" }, T[1] - 0.05);
+    tl.fromTo("#SCENE-soleil", { scale: 0.6 }, { scale: 1, duration: 0.45, ease: "back.out(2.2)" }, T[1]);
+    if (imgApres) {
+      tl.fromTo(imgApres, { scale: 0.4, rotation: 18 }, { scale: 1, rotation: 0, duration: 0.4, ease: "back.out(2.4)" }, T[1] + 0.02);
+      const flotte = 1.2;
+      tl.to(imgApres, { keyframes: [{ y: -14, duration: flotte / 2, ease: "sine.inOut" }, { y: 0, duration: flotte / 2, ease: "sine.inOut" }], repeat: repete(T[1] + 0.45, D, flotte) }, T[1] + 0.45);
+    }
+    // Les étincelles autour de la fiche scintillent, en suite fixe.
+    const etoiles = ajoute($("SCENE-etoiles"), "SCENE-etoile", 6);
+    const places = [[70, 1120, 0.9], [800, 1010, 0.7], [860, 600, 0.6], [40, 690, 0.55], [700, 1250, 0.5], [300, 1230, 0.75]];
+    etoiles.forEach((el, k) => {
+      if (k % 2) el.classList.add("SCENE-encre");
+      const [x, y, s] = places[k];
+      tl.set(el, { x, y, scale: 0 }, 0);
+      const debut = T[1] + 0.1 + k * 0.07;
+      tl.to(el, { keyframes: [{ scale: s, rotation: 45, duration: 0.25, ease: "back.out(3)" }, { scale: s * 0.45, rotation: 90, duration: 0.55, ease: "sine.inOut" }], repeat: repete(debut, D, 0.8) }, debut);
+    });
+
+    // ===== LE MOT FORT : le tampon claque au coin de la fiche, les confettis partent. =====
+    const largeurTampon = corps.offsetWidth;
+    const cx = 815 - largeurTampon / 2, cy = 1180;
+    tl.set("#SCENE-tampon", { x: cx - largeurTampon / 2, y: cy - 95, rotation: -12 }, 0);
+    tl.fromTo("#SCENE-tampon-corps", { opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, duration: 0.1, ease: "power4.in" }, avant(T[2], 0.1));
+    tl.set("#SCENE-eclat", { x: cx, y: cy }, 0);
+    tl.fromTo("#SCENE-eclat", { opacity: 0, scale: 0.45 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, T[2]);
+    tl.to("#SCENE-eclat", { opacity: 0, scale: 1.5, duration: 0.22, ease: "power2.out" }, T[2] + 0.07);
+    secousse(T[2], -12);
+    tl.to("#SCENE-carte-apres", { keyframes: [{ scale: 0.97, duration: 0.05 }, { scale: 1, duration: 0.25, ease: "back.out(3)" }] }, T[2]);
+    const confettis = ajoute($("SCENE-confettis"), "SCENE-confetti", 14);
+    const vols = [[-320, -420], [-180, -560], [-40, -480], [120, -600], [260, -430], [-260, -250], [300, -300], [-120, -660], [60, -380], [200, -540], [-360, -520], [340, -480], [-20, -720], [160, -260]];
+    const vol = Math.min(1.1, Math.max(0.5, D - T[2] - (SORTIE ? 0.35 : 0.05)));
+    confettis.forEach((el, k) => {
+      if (k % 3 === 1) el.classList.add("SCENE-encre");
+      if (k % 3 === 2) el.classList.add("SCENE-papier");
+      const [dx, dy] = vols[k];
+      tl.set(el, { x: cx, y: cy, opacity: 0 }, 0);
+      tl.set(el, { opacity: 1 }, T[2]);
+      tl.to(el, { x: cx + dx, rotation: 220 + k * 37, duration: vol, ease: "power2.out" }, T[2]);
+      tl.to(el, { keyframes: [{ y: cy + dy, duration: vol * 0.45, ease: "power2.out" }, { y: cy + dy + 520, duration: vol * 0.55, ease: "power2.in" }] }, T[2]);
+      tl.to(el, { opacity: 0, duration: 0.15, ease: "power1.in" }, T[2] + vol - 0.15);
+    });
+
+    // ===== LA SORTIE : le soleil grandit jusqu'à couvrir l'écran. =====
+    if (SORTIE) {
+      tl.set("#SCENE-soleil", { zIndex: 50 }, D - 0.35);
+      tl.to("#SCENE-rayons", { opacity: 0, duration: 0.1, ease: "power2.in" }, D - 0.35);
+      tl.to("#SCENE-soleil", { scale: 40, duration: 0.35, ease: "power3.in" }, D - 0.35);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

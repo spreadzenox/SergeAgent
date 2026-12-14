@@ -1,0 +1,274 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--color-ground); overflow: hidden; }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-monde, #SCENE-monde * { box-sizing: border-box; }
+    #SCENE-points { position: absolute; left: -120px; top: -120px; width: 1320px; height: 2160px; background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 11%, transparent) 0 5px, transparent 6px); background-size: 54px 54px; }
+    /* La feuille de cahier. */
+    #SCENE-feuille { position: absolute; left: 120px; top: 300px; width: 660px; height: 940px; background-color: var(--color-paper); background-image: repeating-linear-gradient(180deg, transparent 0 62px, color-mix(in srgb, var(--color-ink) 14%, transparent) 62px 66px); border: 6px solid var(--color-ink); box-shadow: 16px 16px 0 var(--color-ink); }
+    #SCENE-marge { position: absolute; left: 92px; top: 0; width: 5px; height: 100%; background: var(--color-accent); }
+    .SCENE-trou { position: absolute; left: 30px; width: 30px; height: 30px; border-radius: 50%; background: var(--color-ground); border: 5px solid var(--color-ink); }
+    #SCENE-titre { position: absolute; left: 120px; top: 34px; width: 510px; font: 400 58px "Archivo Black", sans-serif; line-height: 1.05; color: var(--color-ink); }
+    .SCENE-ligne { position: absolute; left: 120px; width: 510px; }
+    .SCENE-case { position: absolute; left: -2px; top: 0; width: 46px; height: 46px; border: 6px solid var(--color-ink); background: var(--color-paper); }
+    .SCENE-croix { position: absolute; left: -12px; top: -12px; width: 70px; height: 70px; }
+    .SCENE-texte { position: absolute; left: 66px; top: 0; width: 444px; font: 800 64px "Nunito", sans-serif; line-height: 1.08; color: var(--color-ink); overflow-wrap: break-word; text-wrap: balance; }
+    .SCENE-rature { position: absolute; left: 50px; top: 0; overflow: visible; }
+    #SCENE-feutre { position: absolute; left: 0; top: 0; width: 46px; height: 200px; }
+    #SCENE-feutre-corps { position: absolute; left: 0; top: 34px; width: 46px; height: 166px; border-radius: 12px; background: var(--color-ink); }
+    #SCENE-feutre-bague { position: absolute; left: 0; top: 34px; width: 46px; height: 26px; background: var(--color-accent); }
+    #SCENE-feutre-pointe { position: absolute; left: 11px; top: 0; width: 24px; height: 40px; border-radius: 12px 12px 4px 4px; background: var(--color-accent); }
+    #SCENE-image { position: absolute; left: 0; top: 0; width: 150px; height: 150px; filter: drop-shadow(8px 8px 0 var(--color-ink)); }
+    .SCENE-boule { position: absolute; left: 0; top: 0; width: 120px; height: 120px; border-radius: 46% 54% 50% 50% / 55% 45% 55% 45%; background: var(--color-paper); border: 6px solid var(--color-ink); overflow: hidden; }
+    .SCENE-boule i { position: absolute; left: 14px; width: 92px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--color-ink) 45%, transparent); }
+    #SCENE-trait { position: absolute; left: -660px; top: 1344px; width: 2400px; height: 300px; background: var(--color-accent); }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <!-- data-font-family : déclare les polices au compilateur même si une variable casse la feuille de style (une apostrophe droite y ouvre une chaîne CSS). -->
+    <div id="SCENE-monde" data-font-family='"Nunito", "Archivo Black"'>
+      <div id="SCENE-points" data-layout-ignore></div>
+      <div id="SCENE-boules" data-layout-ignore></div>
+      <div id="SCENE-feuille">
+        <div id="SCENE-marge" data-layout-ignore></div>
+        <div class="SCENE-trou" style="top: 150px" data-layout-ignore></div>
+        <div class="SCENE-trou" style="top: 450px" data-layout-ignore></div>
+        <div class="SCENE-trou" style="top: 750px" data-layout-ignore></div>
+        <div id="SCENE-titre"></div>
+        <div id="SCENE-lignes"></div>
+      </div>
+      <img id="SCENE-image" alt="" data-layout-ignore hidden>
+      <div id="SCENE-feutre" data-layout-ignore><div id="SCENE-feutre-corps"></div><div id="SCENE-feutre-bague"></div><div id="SCENE-feutre-pointe"></div></div>
+      <div id="SCENE-trait" data-layout-ignore></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 6);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.4 : D - 0.15;
+    const $ = (id) => document.getElementById(id);
+    const chaine = (x) => String(x ?? "").trim();
+    const avant = (t, d) => Math.max(0, t - d);
+    const SVG = "http://www.w3.org/2000/svg";
+
+    // Les mauvaises solutions : 2 à 4 textes. Une liste JSON en texte est acceptée.
+    let liste = v.solutions;
+    if (typeof liste === "string") { try { liste = JSON.parse(liste); } catch (e) { liste = [liste]; } }
+    if (!Array.isArray(liste)) liste = [];
+    liste = liste.map((e) => chaine(typeof e === "object" && e ? e.texte : e)).filter(Boolean).slice(0, 4);
+    const N = liste.length;
+
+    // Un temps fort par rature : ceux de la voix, sinon répartis ; dans l'ordre et dans la scène.
+    const brut = Array.isArray(v.temps) ? v.temps : [];
+    const T = [];
+    for (let k = 0; k < N; k++) {
+      let t = Number(brut[k]);
+      if (!isFinite(t)) t = (0.3 + (0.6 * k) / Math.max(1, N - 1)) * FIN;
+      t = Math.min(Math.max(t, 0.2), FIN - 0.25 * (N - 1 - k));
+      if (k > 0) t = Math.max(t, T[k - 1] + 0.25);
+      T.push(+t.toFixed(3));
+    }
+
+    // Le problème en titre de la feuille (facultatif).
+    // (l'image éventuelle est collée au coin haut droit : le titre lui laisse la place)
+    const titre = chaine(v.probleme);
+    const src = chaine(v.image);
+    const elTitre = $("SCENE-titre");
+    let haut = 70;
+    if (titre) {
+      elTitre.textContent = titre;
+      if (src) elTitre.style.width = "420px";
+      let px = 58;
+      while (px > 34 && (elTitre.scrollWidth > (src ? 422 : 512) || elTitre.offsetHeight > 200)) { px -= 2; elTitre.style.fontSize = px + "px"; }
+      haut = 34 + elTitre.offsetHeight + 50;
+    } else elTitre.style.display = "none";
+
+    // Les lignes réparties dans la feuille ; chaque texte se réduit pour tenir dans sa place.
+    const place = (940 - 50 - haut) / Math.max(1, N);
+    const lignes = liste.map((texte, k) => {
+      const ligne = document.createElement("div");
+      ligne.className = "SCENE-ligne";
+      ligne.id = `SCENE-ligne${k}`;
+      $("SCENE-lignes").appendChild(ligne);
+      const el = document.createElement("div");
+      el.className = "SCENE-texte";
+      el.id = `SCENE-texte${k}`;
+      el.textContent = texte;
+      ligne.appendChild(el);
+      let px = Math.min(76, place * 0.42);
+      el.style.fontSize = px + "px";
+      while (px > 34 && (el.scrollWidth > 446 || el.offsetHeight > place - 40)) { px -= 2; el.style.fontSize = px + "px"; }
+      const h = el.offsetHeight;
+      const y = haut + k * place + (place - h) / 2;
+      ligne.style.top = y + "px";
+      ligne.style.height = h + "px";
+      // La case à cocher, alignée sur la première ligne du texte.
+      const kase = document.createElement("div");
+      kase.className = "SCENE-case";
+      kase.style.top = Math.max(0, px * 0.54 - 23) + "px";
+      ligne.appendChild(kase);
+      const croix = document.createElementNS(SVG, "svg");
+      croix.setAttribute("class", "SCENE-croix");
+      croix.id = `SCENE-croix${k}`;
+      croix.setAttribute("viewBox", "0 0 70 70");
+      croix.style.top = Math.max(0, px * 0.54 - 23) - 12 + "px";
+      const branche = document.createElementNS(SVG, "path");
+      branche.setAttribute("d", "M12 14 L58 56 M57 12 L14 58");
+      branche.setAttribute("fill", "none");
+      branche.setAttribute("stroke", "var(--color-accent)");
+      branche.setAttribute("stroke-width", "11");
+      branche.setAttribute("stroke-linecap", "round");
+      croix.appendChild(branche);
+      ligne.appendChild(croix);
+      // La rature : sur chaque ligne du texte, un aller et un retour de feutre, tracés d'avance.
+      const boite = el.getBoundingClientRect();
+      const plage = document.createRange();
+      plage.selectNodeContents(el);
+      const rects = [];
+      for (const r of plage.getClientRects()) {
+        const top = r.top - boite.top, gauche = r.left - boite.left;
+        const meme = rects.find((q) => Math.abs(q.top - top) < 8);
+        if (meme) { meme.droite = Math.max(meme.droite, gauche + r.width); meme.gauche = Math.min(meme.gauche, gauche); }
+        else if (r.width > 4) rects.push({ top, gauche, droite: gauche + r.width, haut: r.height });
+      }
+      const rature = document.createElementNS(SVG, "svg");
+      rature.setAttribute("class", "SCENE-rature");
+      rature.id = `SCENE-rature${k}`;
+      rature.setAttribute("data-layout-allow-occlusion", ""); // la rature barre le texte exprès
+      rature.setAttribute("width", 446);
+      rature.setAttribute("height", h);
+      rature.setAttribute("viewBox", `0 0 446 ${h}`);
+      rature.style.left = "66px";
+      const traits = rects.map((q, i) => {
+        const mid = q.top + q.haut * 0.55;
+        const pts = [];
+        const a = q.gauche - 10, b = Math.min(452, q.droite + 12);
+        const n = Math.max(3, Math.round((b - a) / 46));
+        for (let j = 0; j <= n; j++) {
+          const x = a + ((b - a) * j) / n;
+          pts.push([x, mid - 5 + (j % 2 ? 4 : -3) + (x - a) * 0.02]);
+        }
+        const m = Math.max(2, Math.round((b - a) / 80));
+        for (let j = m; j >= 0; j--) {
+          const x = a + 8 + ((b - a - 16) * j) / m;
+          pts.push([x, mid + 5 + (j % 2 ? -2 : 3) + (x - a) * 0.015]);
+        }
+        const chemin = document.createElementNS(SVG, "path");
+        chemin.setAttribute("d", "M " + pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(" L "));
+        chemin.setAttribute("fill", "none");
+        chemin.setAttribute("stroke", "var(--color-accent)");
+        chemin.setAttribute("stroke-width", "11");
+        chemin.setAttribute("stroke-linecap", "round");
+        chemin.setAttribute("stroke-linejoin", "round");
+        chemin.id = `SCENE-trait${k}-${i}`;
+        rature.appendChild(chemin);
+        let long = 0;
+        const morceaux = pts.map((p, j) => (j ? Math.hypot(p[0] - pts[j - 1][0], p[1] - pts[j - 1][1]) : 0));
+        morceaux.forEach((x) => (long += x));
+        return { sel: "#" + chemin.id, pts, morceaux, long };
+      });
+      ligne.appendChild(rature);
+      traits.forEach((tr) => { tr.long = document.querySelector(tr.sel).getTotalLength() || tr.long; });
+      return { y, h, traits, ligne: "#" + ligne.id, texte: "#" + el.id, rature: "#" + rature.id, croix: "#" + croix.id };
+    });
+
+    // L'image (facultative) collée au coin de la feuille.
+    if (src) { $("SCENE-image").src = src; $("SCENE-image").hidden = false; }
+
+    // Les boules de papier froissé : une tombe à chaque rature, en bas de l'écran.
+    const BOULES = [[180, 1450, -20], [420, 1520, 30], [660, 1440, -40], [880, 1510, 15]];
+    for (let k = 0; k < N; k++) {
+      const b = document.createElement("div");
+      b.className = "SCENE-boule";
+      b.id = `SCENE-boule${k}`;
+      for (let j = 0; j < 4; j++) {
+        const i = document.createElement("i");
+        i.style.top = 22 + j * 22 + "px";
+        i.style.transform = `rotate(${[-18, 12, -8, 20][j]}deg)`;
+        b.appendChild(i);
+      }
+      $("SCENE-boules").appendChild(b);
+    }
+
+    const tl = gsap.timeline({ paused: true });
+    const secousse = (quand, dx) =>
+      tl.to("#SCENE-monde", { keyframes: [{ x: dx, duration: 0.033 }, { x: -dx * 0.5, duration: 0.033 }, { x: 0, duration: 0.033 }], ease: "none" }, quand);
+
+    tl.fromTo("#SCENE-points", { x: 0, y: 0 }, { x: -54 * Math.max(1, Math.round(D * 0.4)), y: -54 * Math.max(2, Math.round(D)), duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-feuille", { rotation: -2.5, scale: 0.97 }, { rotation: -1.5, scale: 1, duration: 0.4, ease: "back.out(2)" }, 0);
+    tl.to("#SCENE-feuille", { rotation: -1, duration: Math.max(0.2, D - 0.4), ease: "sine.inOut" }, 0.4);
+    if (titre) tl.fromTo("#SCENE-titre", { opacity: 0.4, x: -20 }, { opacity: 1, x: 0, duration: 0.3, ease: "power3.out" }, 0);
+
+    // Les solutions s'écrivent d'abord, l'une après l'autre (la première est déjà là sur la vignette).
+    const ecrit = Math.max(0.15, Math.min(0.9, T.length ? T[0] - 0.15 : 0.9));
+    lignes.forEach((l, k) => {
+      const debut = (ecrit * k) / Math.max(1, N);
+      const duree = Math.max(0.08, ecrit / Math.max(1, N));
+      tl.fromTo(l.texte, { clipPath: k === 0 ? "inset(0 45% 0 0)" : "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: duree, ease: "none" }, debut);
+      tl.set(l.croix, { opacity: 0 }, 0);
+    });
+
+    // Le feutre : il attend près de la ligne suivante, puis rature d'un trait qui finit pile sur le temps fort.
+    const ecran = (l, p) => ({ x: 120 + 6 + 120 + 66 + p[0] - 23, y: 300 + 6 + l.y + p[1] });
+    const debutTrait = (l) => ecran(l, l.traits.length ? l.traits[0].pts[0] : [0, l.h / 2]);
+    if (N) {
+      const p0 = debutTrait(lignes[0]);
+      tl.set("#SCENE-feutre", { x: p0.x + 520, y: p0.y + 80, rotation: 28, transformOrigin: "50% 0%" }, 0);
+    }
+    lignes.forEach((l, k) => {
+      const t = T[k];
+      const trace = Math.min(0.2 + 0.12 * l.traits.length, Math.max(0.15, (k ? t - T[k - 1] : t) * 0.5));
+      const a = debutTrait(l);
+      // Il attend à droite de la feuille, à hauteur de la ligne, puis rejoint son début juste avant de raturer.
+      const libre = k ? T[k - 1] + 0.3 : 0;
+      const approche = Math.max(0.06, Math.min(0.25, t - trace - libre));
+      tl.to("#SCENE-feutre", { x: a.x, y: a.y, rotation: 22, duration: approche, ease: "power2.inOut" }, Math.max(0, t - trace - approche));
+      // Chaque ligne se rature d'un aller-retour ; le feutre suit le trait.
+      const total = l.traits.reduce((s, tr) => s + tr.long, 0) || 1;
+      const saut = 0.03;
+      const utile = Math.max(0.06, trace - saut * (l.traits.length - 1));
+      let quand = t - trace;
+      l.traits.forEach((tr, i) => {
+        const duree = (utile * tr.long) / total;
+        tl.set(tr.sel, { strokeDasharray: tr.long + 2, strokeDashoffset: tr.long + 2, opacity: 0 }, 0);
+        tl.set(tr.sel, { opacity: 1 }, quand);
+        tl.to(tr.sel, { strokeDashoffset: 0, duration: duree, ease: "none" }, quand);
+        const somme = tr.morceaux.reduce((s, x) => s + x, 0) || 1;
+        const images = tr.pts.slice(1).map((p, j) => ({ ...ecran(l, p), duration: (duree * tr.morceaux[j + 1]) / somme, ease: "none" }));
+        if (i > 0) tl.to("#SCENE-feutre", { ...ecran(l, tr.pts[0]), duration: saut, ease: "none" }, quand - saut);
+        tl.to("#SCENE-feutre", { keyframes: images }, quand);
+        quand += duree + saut;
+      });
+      const fin = l.traits.length ? ecran(l, l.traits[l.traits.length - 1].pts.slice(-1)[0]) : a;
+      // La croix claque dans la case, la ligne tressaille, une boule de papier tombe.
+      tl.fromTo(l.croix, { opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, duration: 0.08, ease: "power4.in" }, avant(t, 0.08));
+      tl.to(l.ligne, { keyframes: [{ x: -10, duration: 0.04 }, { x: 8, duration: 0.04 }, { x: -4, duration: 0.04 }, { x: 0, duration: 0.04 }], ease: "none" }, t);
+      secousse(t, k % 2 ? -9 : 9);
+      const [bx, by, br] = BOULES[k];
+      tl.set(`#SCENE-boule${k}`, { x: bx - 60, y: -200, rotation: 0 }, 0);
+      tl.fromTo(`#SCENE-boule${k}`, { y: -200, rotation: 0 }, { y: by, rotation: br * 6, duration: 0.55, ease: "bounce.out" }, t + 0.05);
+      // Le feutre se relève un instant.
+      tl.to("#SCENE-feutre", { x: 800, y: fin.y - 60, rotation: 34, duration: 0.3, ease: "power3.out" }, t);
+      if (src) tl.to("#SCENE-image", { keyframes: [{ scale: 1.25, rotation: k % 2 ? 14 : -4, duration: 0.08 }, { scale: 1, rotation: 6, duration: 0.3, ease: "back.out(3)" }] }, t);
+    });
+    if (src) {
+      tl.set("#SCENE-image", { x: 780 - 110, y: 300 - 60 }, 0);
+      tl.fromTo("#SCENE-image", { scale: 0.6, rotation: -20 }, { scale: 1, rotation: 6, duration: 0.4, ease: "back.out(2.6)" }, 0);
+    }
+    // Entre deux ratures, le feutre flotte un peu (suite fixe, finie).
+    const finFlotte = N ? T[N - 1] + 0.2 : 0;
+    if (D - finFlotte > 0.8) {
+      const n = Math.max(0, Math.floor((D - finFlotte - 0.5) / 0.8) - 1);
+      tl.to("#SCENE-feutre", { keyframes: [{ rotation: 26, duration: 0.4, ease: "sine.inOut" }, { rotation: 38, duration: 0.4, ease: "sine.inOut" }], repeat: n }, finFlotte);
+    }
+
+    // La sortie : le feutre trace un dernier trait qui s'élargit jusqu'à couvrir l'écran.
+    tl.set("#SCENE-trait", { rotation: -24, scaleX: 0, scaleY: 0.15, transformOrigin: "0% 50%" }, 0);
+    if (SORTIE) {
+      tl.set("#SCENE-trait", { zIndex: 50 }, D - 0.38);
+      tl.to("#SCENE-trait", { scaleX: 1, duration: 0.14, ease: "power2.in" }, D - 0.38);
+      tl.to("#SCENE-trait", { scaleY: 16, duration: 0.24, ease: "power3.in" }, D - 0.24);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

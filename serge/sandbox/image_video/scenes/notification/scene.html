@@ -1,0 +1,244 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--color-ground); overflow: hidden; }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-monde, #SCENE-monde * { box-sizing: border-box; }
+    #SCENE-points { position: absolute; left: -120px; top: -120px; width: 1320px; height: 2160px; background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 11%, transparent) 0 5px, transparent 6px); background-size: 54px 54px; }
+    .SCENE-onde { position: absolute; left: 0; top: 0; width: 760px; height: 1480px; border-radius: 120px; border: 10px solid var(--color-accent); opacity: 0; }
+    /* Le téléphone : un objet générique, sans marque. */
+    #SCENE-tel { position: absolute; left: 160px; top: 290px; width: 580px; height: 1420px; border-radius: 86px; background: var(--color-ink); border: 12px solid color-mix(in srgb, var(--color-ink) 70%, var(--color-ground)); box-shadow: 22px 22px 0 var(--color-accent); overflow: hidden; }
+    #SCENE-ecran { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: radial-gradient(circle at 30% 85%, color-mix(in srgb, var(--color-accent) 45%, transparent) 0 180px, transparent 420px), radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--color-paper) 18%, transparent) 0 120px, transparent 330px); }
+    #SCENE-camera { position: absolute; left: 263px; top: 26px; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--color-ground) 55%, var(--color-ink)); }
+    #SCENE-flash { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--color-paper); opacity: 0; }
+    #SCENE-heure { position: absolute; left: 0; top: 56px; width: 100%; text-align: center; font: 400 140px "League Gothic", sans-serif; line-height: 1; color: var(--color-paper); letter-spacing: 2px; }
+    .SCENE-notif { position: absolute; left: 190px; top: 0; width: 520px; border-radius: 38px; background: var(--color-paper); border: 6px solid var(--color-ink); padding: 22px 24px 26px; box-shadow: 0 14px 0 color-mix(in srgb, var(--color-ink) 35%, transparent); }
+    .SCENE-tete { display: flex; align-items: center; gap: 18px; }
+    .SCENE-icone { flex: none; width: 84px; height: 84px; border-radius: 22px; background: var(--color-accent); border: 5px solid var(--color-ink); display: flex; align-items: center; justify-content: center; }
+    .SCENE-icone img { width: 58px; height: 58px; }
+    .SCENE-col { flex: 1; min-width: 0; }
+    .SCENE-titre { font: 700 42px "Inter", sans-serif; line-height: 1.1; color: var(--color-ink); overflow-wrap: break-word; }
+    .SCENE-quand { margin-top: 4px; font: 400 30px "Inter", sans-serif; line-height: 1.1; color: var(--color-ink); }
+    .SCENE-message { margin-top: 14px; font: 400 40px "Inter", sans-serif; line-height: 1.2; color: var(--color-ink); overflow-wrap: break-word; }
+    .SCENE-buzz { position: absolute; left: 0; top: 0; width: 70px; height: 160px; border: 12px solid var(--color-ink); border-color: transparent var(--color-ink) transparent transparent; border-radius: 50%; }
+    .SCENE-etincelle { position: absolute; left: 0; top: 0; width: 74px; height: 74px; opacity: 0; filter: drop-shadow(5px 5px 0 var(--color-ink)); }
+    #SCENE-rideau { position: absolute; left: 0; top: 0; width: 520px; border-radius: 38px; background: var(--color-paper); opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <!-- data-font-family : déclare les polices au compilateur même si une variable casse la feuille de style (une apostrophe droite y ouvre une chaîne CSS). -->
+    <div id="SCENE-monde" data-font-family='"League Gothic", "Inter"'>
+      <div id="SCENE-points" data-layout-ignore></div>
+      <div id="SCENE-onde1" class="SCENE-onde" data-layout-ignore></div>
+      <div id="SCENE-onde2" class="SCENE-onde" data-layout-ignore></div>
+      <div id="SCENE-buzzs" data-layout-ignore></div>
+      <div id="SCENE-tel" data-layout-allow-overflow>
+        <div id="SCENE-ecran" data-layout-ignore></div>
+        <div id="SCENE-flash" data-layout-ignore></div>
+        <div id="SCENE-camera" data-layout-ignore></div>
+        <div id="SCENE-heure"></div>
+      </div>
+      <div id="SCENE-notifs"></div>
+      <div id="SCENE-etincelles" data-layout-ignore></div>
+      <div id="SCENE-rideau" data-layout-ignore></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 6);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.4 : D - 0.15;
+    const $ = (id) => document.getElementById(id);
+    const chaine = (x) => String(x ?? "").trim();
+    const avant = (t, d) => Math.max(0, t - d);
+
+    // Trois temps forts : la 1re notification tombe, le téléphone vibre, la 2e tombe.
+    const brut = Array.isArray(v.temps) ? v.temps : [];
+    const defauts = [0.12, 0.4, 0.68];
+    const T = [];
+    for (let k = 0; k < 3; k++) {
+      let t = Number(brut[k]);
+      if (!isFinite(t)) t = defauts[k] * FIN;
+      t = Math.min(Math.max(t, 0), FIN - 0.25 * (2 - k));
+      if (k > 0) t = Math.max(t, T[k - 1] + 0.25);
+      T.push(+t.toFixed(3));
+    }
+
+    // L'heure de l'écran verrouillé : fixe, donnée par la variable.
+    $("SCENE-heure").textContent = chaine(v.heure) || "21:47";
+
+    // Une notification : icône (une image, jamais le logo d'une vraie appli), titre, « maintenant », message.
+    const icone1 = chaine(v.icone) || "assets/emoji/bell.svg";
+    const deux = !!(chaine(v.message2) || chaine(v.titre2));
+    const fabrique = (k, titre, message, icone) => {
+      const n = document.createElement("div");
+      n.className = "SCENE-notif";
+      n.id = `SCENE-notif${k}`;
+      const tete = document.createElement("div");
+      tete.className = "SCENE-tete";
+      const ic = document.createElement("div");
+      ic.className = "SCENE-icone";
+      ic.id = `SCENE-icone${k}`;
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = icone;
+      img.setAttribute("data-layout-ignore", "");
+      ic.appendChild(img);
+      const ti = document.createElement("div");
+      ti.className = "SCENE-titre";
+      ti.id = `SCENE-titre${k}`;
+      ti.textContent = titre;
+      const qu = document.createElement("div");
+      qu.className = "SCENE-quand";
+      qu.id = `SCENE-quand${k}`;
+      qu.textContent = "maintenant";
+      const col = document.createElement("div");
+      col.className = "SCENE-col";
+      col.append(ti, qu);
+      tete.append(ic, col);
+      const me = document.createElement("div");
+      me.className = "SCENE-message";
+      me.id = `SCENE-message${k}`;
+      me.textContent = message;
+      n.append(tete, me);
+      if (!message) me.style.display = "none";
+      $("SCENE-notifs").appendChild(n);
+      // Le message se réduit jusqu'à tenir en deux lignes s'il y a deux notifications (sinon trois) ; le titre en deux.
+      let px = 40;
+      const lignes = deux ? 2 : 3;
+      while (px > 30 && me.offsetHeight > px * 1.2 * lignes + 2) { px -= 1; me.style.fontSize = px + "px"; }
+      let pt = 42;
+      while (pt > 30 && ti.offsetHeight > pt * 1.1 * 2 + 2) { pt -= 1; ti.style.fontSize = pt + "px"; }
+      return { sel: "#" + n.id, h: n.offsetHeight, contenu: [`#SCENE-titre${k}`, `#SCENE-quand${k}`, `#SCENE-message${k}`, `#SCENE-icone${k}`] };
+    };
+    const n1 = fabrique(1, chaine(v.titre) || "Nouveau message", chaine(v.message), icone1);
+    const message2 = chaine(v.message2);
+    const titre2 = chaine(v.titre2) || chaine(v.titre) || "Nouveau message";
+    const n2 = deux ? fabrique(2, titre2, message2, chaine(v.icone2) || icone1) : null;
+
+    // Les places : sous l'heure ; la 2e prend le haut et pousse la 1re vers le bas.
+    //    S'il n'y a pas la place pour les deux l'une sous l'autre, la 1re se range derrière la 2e, en pile.
+    const HAUT = 290 + 12 + 56 + 140 + 26;
+    const y2 = HAUT;
+    const enPile = !!n2 && HAUT + n2.h + 22 + n1.h > 1075;
+    const y1bas = !n2 ? HAUT : enPile ? HAUT + n2.h - n1.h + 44 : HAUT + n2.h + 22;
+    if (enPile) {
+      // (la pile est voulue : la 2e recouvre la 1re)
+      document.querySelector(n1.sel).setAttribute("data-layout-allow-overlap", "");
+      document.querySelector(n2.sel).setAttribute("data-layout-allow-occlusion", "");
+      document.querySelector(n2.sel).setAttribute("data-layout-allow-overlap", "");
+    }
+
+    // Les marques de vibration, de part et d'autre du téléphone.
+    const BUZZ = [[60, 640, 180], [60, 820, 180], [770, 640, 0], [770, 820, 0]];
+    BUZZ.forEach(([x, y, r], j) => {
+      const b = document.createElement("div");
+      b.className = "SCENE-buzz";
+      b.id = `SCENE-buzz${j}`;
+      b.style.left = x + "px";
+      b.style.top = y + "px";
+      $("SCENE-buzzs").appendChild(b);
+      b.dataset.r = r;
+    });
+
+    // Des copies de l'icône jaillissent du téléphone à chaque notification (trajectoires fixes).
+    const GERBE = [[-300, -120, -30], [-330, 60, 20], [-260, 230, -15], [300, -140, 25], [340, 40, -20], [270, 220, 15]];
+    const gerbes = [icone1, chaine(v.icone2) || icone1].map((src, g) => GERBE.map((_, j) => {
+      const im = document.createElement("img");
+      im.className = "SCENE-etincelle";
+      im.id = `SCENE-etin${g}-${j}`;
+      im.alt = "";
+      im.src = src;
+      $("SCENE-etincelles").appendChild(im);
+      return "#" + im.id;
+    }));
+
+    const tl = gsap.timeline({ paused: true });
+    const gerbe = (g, yc, t) => {
+      gerbes[g].forEach((sel, j) => {
+        const [dx, dy, rot] = GERBE[j];
+        tl.set(sel, { x: 450 - 37, y: yc - 37, opacity: 0, scale: 0.3 }, 0);
+        tl.set(sel, { opacity: 1 }, t + 0.02);
+        tl.to(sel, { x: 450 - 37 + dx, y: yc - 37 + dy, scale: 1, rotation: rot * 3, duration: 0.45, ease: "power3.out" }, t + 0.02);
+        tl.to(sel, { y: yc - 37 + dy + 90, opacity: 0, rotation: rot * 5, duration: 0.4, ease: "power2.in" }, t + 0.5);
+      });
+    };
+    const secousse = (quand, dy) =>
+      tl.to("#SCENE-monde", { keyframes: [{ y: dy, duration: 0.033 }, { y: -dy * 0.5, duration: 0.033 }, { y: 0, duration: 0.033 }], ease: "none" }, quand);
+    const onde = (sel, quand) => {
+      tl.set(sel, { x: 160 - 90, y: 290 - 30, transformOrigin: "50% 50%" }, 0);
+      tl.fromTo(sel, { opacity: 0, scale: 0.97 }, { opacity: 0.8, duration: 0.03, ease: "none" }, quand);
+      tl.to(sel, { opacity: 0, scale: 1.18, duration: 0.6, ease: "power2.out" }, quand + 0.03);
+    };
+    const tombe = (n, y, t) => {
+      // Elle tombe du haut de l'écran et se pose pile sur le temps fort (lisible 0,1 s avant).
+      // (dite d'emblée, elle est déjà presque posée sur la première image)
+      const chute = Math.max(0.06, Math.min(0.28, t));
+      const deja = t < 0.15;
+      const depart = { y: deja ? y - 50 : 300, opacity: deja ? 0.85 : 0 };
+      tl.set(n.sel, depart, 0);
+      tl.fromTo(n.sel, { y: depart.y, scaleY: 1 }, { y, duration: chute, ease: "power3.in" }, avant(t, 0.28));
+      tl.fromTo(n.sel, { opacity: depart.opacity }, { opacity: 1, duration: Math.min(0.08, chute), ease: "none" }, avant(t, 0.28));
+      tl.to(n.sel, { keyframes: [{ scaleY: 0.92, duration: 0.06, ease: "power2.out" }, { scaleY: 1, duration: 0.22, ease: "back.out(3)" }], transformOrigin: "50% 0%" }, t);
+      tl.fromTo("#SCENE-flash", { opacity: 0 }, { opacity: 0.35, duration: 0.04, ease: "none" }, t);
+      tl.to("#SCENE-flash", { opacity: 0, duration: 0.3, ease: "power2.out" }, t + 0.04);
+    };
+
+    // Le décor vit : les points glissent, l'écran respire.
+    tl.set("#SCENE-notifs", { transformOrigin: "450px 1000px" }, 0);
+    tl.fromTo("#SCENE-points", { y: 0 }, { y: -54 * Math.max(2, Math.round(D)), duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-tel", { rotation: -2, y: 30 }, { rotation: 0, y: 0, duration: 0.5, ease: "back.out(1.6)" }, 0);
+    tl.fromTo("#SCENE-ecran", { opacity: 0.6 }, { opacity: 1, duration: Math.max(0.3, D), ease: "sine.inOut" }, 0);
+
+    // 1. La première notification tombe.
+    tombe(n1, HAUT, T[0]);
+    gerbe(0, HAUT + n1.h / 2, T[0]);
+    onde("#SCENE-onde1", T[0]);
+    secousse(T[0], 8);
+
+    // 2. Le téléphone vibre : il tremble, les marques battent, l'icône sursaute.
+    const vib = Math.min(0.45, Math.max(0.2, T[2] - T[1] - 0.05));
+    const pas = 0.045, n = Math.max(2, Math.floor(vib / (2 * pas)));
+    const tremble = [];
+    for (let j = 0; j < n; j++) tremble.push({ x: 14, rotation: 1.6, duration: pas, ease: "none" }, { x: -14, rotation: -1.6, duration: pas, ease: "none" });
+    tremble.push({ x: 0, rotation: 0, duration: pas, ease: "none" });
+    tl.to(["#SCENE-tel", "#SCENE-notifs"], { keyframes: tremble }, T[1]);
+    BUZZ.forEach((b, j) => {
+      const sens = j < 2 ? 1 : -1;
+      tl.fromTo(`#SCENE-buzz${j}`, { opacity: 0, x: 0, rotation: b[2] }, { opacity: 1, x: -sens * 22, duration: 0.08, ease: "power2.out" }, T[1] + 0.03 * (j % 2));
+      tl.to(`#SCENE-buzz${j}`, { opacity: 0, x: -sens * 50, duration: 0.3, ease: "power2.in" }, T[1] + vib - 0.15 + 0.03 * (j % 2));
+    });
+    tl.to("#SCENE-icone1", { keyframes: [{ rotation: -14, scale: 1.15, duration: 0.07 }, { rotation: 12, duration: 0.08 }, { rotation: 0, scale: 1, duration: 0.2, ease: "back.out(3)" }] }, T[1]);
+    onde("#SCENE-onde2", T[1]);
+
+    // 3. La seconde tombe à son tour et pousse la première (ou, sans elle, une seconde vibration).
+    if (n2) {
+      tl.to(n1.sel, { y: y1bas, scale: enPile ? 0.93 : 1, transformOrigin: "50% 100%", duration: 0.25, ease: "power3.inOut" }, avant(T[2], 0.2));
+      // En pile, la 1re ne montre plus que son bord : son contenu s'efface.
+      if (enPile) tl.to(n1.contenu, { opacity: 0, duration: 0.15, ease: "power2.in" }, avant(T[2], 0.2));
+      tombe(n2, y2, T[2]);
+      gerbe(1, y2 + n2.h / 2, T[2]);
+      secousse(T[2], 10);
+      tl.to("#SCENE-icone2", { keyframes: [{ rotation: -14, scale: 1.15, duration: 0.07 }, { rotation: 0, scale: 1, duration: 0.25, ease: "back.out(3)" }] }, T[2] + 0.05);
+    } else {
+      tl.to(["#SCENE-tel", "#SCENE-notifs"], { keyframes: tremble }, T[2]);
+      tl.to("#SCENE-icone1", { keyframes: [{ rotation: 14, scale: 1.2, duration: 0.07 }, { rotation: 0, scale: 1, duration: 0.25, ease: "back.out(3)" }] }, T[2]);
+      secousse(T[2], 10);
+    }
+    onde("#SCENE-onde1", T[2]);
+
+    // La sortie : un rideau de la taille de la dernière notification grandit jusqu'à couvrir l'écran.
+    if (SORTIE) {
+      const der = n2 || n1;
+      const yd = n2 ? y2 : HAUT;
+      const r = $("SCENE-rideau");
+      r.style.height = der.h + "px";
+      const cy = yd + der.h / 2;
+      const echelle = Math.max((2 * Math.max(450, 630)) / 520, (2 * Math.max(cy, 1920 - cy)) / der.h) * 1.6;
+      tl.set("#SCENE-rideau", { x: 190, y: yd, transformOrigin: "50% 50%" }, 0);
+      tl.set("#SCENE-rideau", { opacity: 1 }, D - 0.36);
+      tl.set(der.sel, { opacity: 0 }, D - 0.36);
+      tl.to(["#SCENE-notifs", "#SCENE-heure"], { opacity: 0, duration: 0.1, ease: "power2.in" }, D - 0.36);
+      tl.to("#SCENE-rideau", { scale: echelle, borderRadius: 0, duration: 0.35, ease: "power3.in" }, D - 0.35);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

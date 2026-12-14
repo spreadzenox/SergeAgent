@@ -342,8 +342,10 @@ e-mail part entre 5 et 20 minutes plus tard). Les
 **déclencheurs** sont en base eux aussi : « quand un message arrive d'un
 prospect, lance "Traiter une réponse" pour ce prospect ». Le bac à sable
 suit la même règle depuis le lot 10 : un chantier (un conteneur Docker par
-business et par livrable) et ses outils (lancer une commande, lire, écrire
-et modifier un fichier) sont des capacités générales ; le business, le
+business et par livrable) et ses outils (lancer une commande, voir et
+modifier ses fichiers par un éditeur au format de celui d'Anthropic,
+regarder une image du chantier ; décision Q144) sont des capacités
+générales ; le business, le
 livrable et le profil du chantier sont des paramètres figés en base sur
 l'invocation, et les chiffres du profil sont sur la page Policy. La
 navigation sur le web et les connecteurs vers des services suivent la

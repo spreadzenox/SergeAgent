@@ -215,11 +215,14 @@ sections:
         value: 10
         title: Captures gardées dans l’historique
         help: &aide_captures >-
-          Tout l’historique repart au modèle à chaque tour. Au-delà du double
-          de ce nombre de captures d’écran, les plus anciennes sont remplacées
-          d’un coup par un texte court, et il en reste ce nombre. Une capture
-          gardée coûte peu (relue dans le cache) ; en retirer une fait tout
-          réécrire au prix fort, d’où les retraits par paquets.
+          Pour un modèle appelé par OpenRouter. Tout l’historique repart au
+          modèle à chaque tour. Au-delà du double de ce nombre de captures
+          d’écran, les plus anciennes sont remplacées d’un coup par un texte
+          court, et il en reste ce nombre. Une capture gardée coûte peu
+          (relue dans le cache) ; en retirer une fait tout réécrire au prix
+          fort, d’où les retraits par paquets. Chez Anthropic, les vieux
+          résultats d’outils (captures comprises) sont vidés par Anthropic :
+          voir « Vider les vieux résultats d’outils ».
         kind: curseur
         min: 1
         max: 20
@@ -235,6 +238,52 @@ sections:
           avec le crédit d’API de l’abonnement Claude (décision Q97).
         kind: liste
         choices: [non, oui]
+      - id: context_clear_tokens
+        value: 100000
+        title: Chez Anthropic, vider les vieux résultats d’outils au-delà de
+        help: >-
+          En jetons d’entrée. Quand l’historique d’une tâche dépasse cette
+          taille, Anthropic remplace les plus vieux résultats d’outils
+          (fichiers lus, sorties de commandes, captures) par une note
+          courte ; le modèle peut les redemander. Cela casse le cache à cet
+          endroit, d’où les retraits par paquets (réglage suivant). 0 : ne
+          jamais vider. Pour un modèle d’Anthropic appelé directement.
+        kind: curseur
+        min: 0
+        max: 500000
+        step: 10000
+      - id: context_clear_min_tokens
+        value: 20000
+        title: Chez Anthropic, vider au moins
+        help: >-
+          En jetons. Un retrait libère au moins cette taille d’un coup :
+          moins de retraits, donc moins de réécritures du cache au prix fort.
+        kind: curseur
+        min: 0
+        max: 200000
+        step: 5000
+      - id: context_results_kept
+        value: 5
+        title: Chez Anthropic, derniers résultats d’outils gardés
+        help: >-
+          Quand Anthropic vide les vieux résultats d’outils, il garde
+          toujours ces derniers en entier.
+        kind: curseur
+        min: 1
+        max: 30
+        step: 1
+      - id: context_compact_tokens
+        value: 180000
+        title: Chez Anthropic, résumer l’historique au-delà de
+        help: >-
+          En jetons d’entrée. Au-delà, Anthropic résume tout l’historique de
+          la tâche en un texte, et la tâche continue à partir de ce résumé ;
+          le résumé est payé comme un appel. Au moins 50 000. 0 : ne jamais
+          résumer. Pour un modèle d’Anthropic appelé directement.
+        kind: curseur
+        min: 0
+        max: 900000
+        step: 10000
       - id: anthropic_workspace
         value: ''
         title: Anthropic, identifiant du workspace
@@ -1072,13 +1121,18 @@ sections:
       chantier tourne à la fois (décision Q91).
     settings:
       - id: chantier.image
-        value: node:22-bookworm
+        value: serge-atelier-video
         title: Chantier, image de départ
-        help: >-
-          Le Linux du chantier, avec git, Python et Node. Docker la
-          télécharge au premier chantier.
+        help: &aide_image_chantier >-
+          Le Linux du chantier, avec git, Python et Node. serge-atelier-video
+          (l'atelier, aussi celui des vidéos) y ajoute un Chrome sans écran,
+          « capturer » pour regarder le site qu'on construit, et les guides
+          de /opt/atelier/guides (Q144) : Serge la construit au premier
+          usage. node:22-bookworm est téléchargée par Docker. Un chantier
+          créé sur une autre image est refait sur celle-ci, ses fichiers
+          gardés.
         kind: liste
-        choices: [node:22-bookworm]
+        choices: [serge-atelier-video, node:22-bookworm]
       - id: chantier.cpus
         value: 2
         title: Chantier, processeurs
@@ -1212,6 +1266,16 @@ sections:
           (une dizaine de minutes, une seule fois par version).
         kind: liste
         choices: [serge-atelier-video]
+      - id: video.scenes_serge
+        value: oui
+        title: Atelier vidéo, scènes gardées par Serge
+        help: >-
+          « oui » : l’atelier vidéo reçoit les scènes que Serge a faites
+          pour ses vidéos relues « bon » (Mission Control, page Système),
+          en plus de celles de l’atelier ; « assembler » les empile comme
+          les autres (Q144).
+        kind: liste
+        choices: [oui, non]
       - id: video.cpus
         value: 2
         title: Atelier vidéo, processeurs
@@ -1506,6 +1570,33 @@ changes:
           remplacées par un texte court. Une capture coûte autant qu’un
           millier de jetons environ à chaque tour.
         to: *aide_captures
+  - id: q144_captures_par_openrouter
+    why: Chez Anthropic, les vieux résultats d’outils sont vidés par Anthropic (Q144).
+    table: policy_settings
+    where: {id: llm_calls.screenshots_kept}
+    set:
+      help:
+        from: >-
+          Tout l’historique repart au modèle à chaque tour. Au-delà du double
+          de ce nombre de captures d’écran, les plus anciennes sont remplacées
+          d’un coup par un texte court, et il en reste ce nombre. Une capture
+          gardée coûte peu (relue dans le cache) ; en retirer une fait tout
+          réécrire au prix fort, d’où les retraits par paquets.
+        to: *aide_captures
+  - id: q144_chantier_sur_l_atelier
+    why: Le constructeur regarde son site dans un Chrome du chantier (Q144).
+    table: policy_settings
+    where: {id: sandbox.chantier.image}
+    set:
+      value_json: {from: '"node:22-bookworm"', to: '"serge-atelier-video"'}
+      choices_json:
+        from: '["node:22-bookworm"]'
+        to: '["serge-atelier-video", "node:22-bookworm"]'
+      help:
+        from: >-
+          Le Linux du chantier, avec git, Python et Node. Docker la
+          télécharge au premier chantier.
+        to: *aide_image_chantier
   - id: plafonds_par_canal_sans_le_modele
     why: Les réglages des appels au modèle ont leur propre famille.
     table: policy_sections

@@ -248,23 +248,31 @@ deux pipelines.
 2. **« Monter une vidéo »** travaille dans son atelier : un chantier du
    profil « video », un par business, avec un dossier par vidéo. Il fait
    dire le texte (« Dire un texte », la voix réglée sur la page Policy),
-   demande à quelle seconde tombe chaque mot (`aligner`) et cale chaque
-   animation sur un mot, prend des captures du site du produit en y
-   tapant et en y cliquant comme un visiteur (`capturer`), écrit les
-   scènes (HyperFrames : une page HTML animée), lance le contrôle
-   (`controler`) et regarde les planches d'images.
+   demande à quelle seconde tombe chaque mot (`aligner`), prend des
+   captures du site du produit en y tapant et en y cliquant comme un
+   visiteur (`capturer`), puis assemble la vidéo de scènes préfaites
+   (HyperFrames : des pages HTML animées) : il écrit `montage.json`
+   (chaque scène, ses variables, le mot de la voix où elle commence et
+   où tombent ses temps forts, quelques mots-clés calés sur la voix) et
+   `assembler` écrit le projet. Une scène sur mesure seulement quand
+   aucune ne convient, au même format (décision Q144). Il lance le
+   contrôle (`controler`) et regarde les planches d'images.
 3. **« Contrôler et rendre une vidéo »**, sans LLM, relance le contrôle
    automatique et rend la vidéo en MP4. Son résultat est gardé avec la
    vidéo (`videos.control`).
 4. **« Relire une vidéo »** ne peut ni voir une vidéo ni l'entendre : il
    regarde les planches (le début et le milieu de chaque scène, cinq
    images autour de chaque coupe, la vidéo à la taille d'un téléphone),
-   lit le code des scènes et le contrôle, et rend « bon » ou « à
+   lit `montage.json`, le code des scènes sur mesure et le contrôle,
+   et rend « bon » ou « à
    corriger » avec une remarque par ligne. Il juge aussi le ton (drôle,
    pas une pub, aucune marque nommée) et vérifie que chaque remarque d'un
    humain est suivie. « À corriger » renvoie la vidéo à l'auteur pour un
-   nouveau passage, trois au plus (page Policy) ; après quoi la vidéo va
-   telle qu'elle est à un humain.
+   nouveau passage, deux au plus (page Policy, décision Q144) ; après
+   quoi la vidéo va telle qu'elle est à un humain. « Bon » range aussi
+   ses scènes sur mesure dans la bibliothèque de Serge (« Garder les
+   scènes sur mesure d'une vidéo », sans LLM) : les vidéos suivantes s'en
+   servent, et la page Système les montre et les retire.
 5. **« Réécrire une vidéo »** : l'auteur, avec le même prompt, reçoit la
    vidéo et toutes les remarques (des humains et du relecteur), et met à
    jour sa fiche ; il recopie le texte mot pour mot si aucune remarque ne

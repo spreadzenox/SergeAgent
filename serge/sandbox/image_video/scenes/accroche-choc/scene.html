@@ -1,0 +1,189 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--color-ground); }
+    #SCENE-rayons { position: absolute; left: -1250px; top: -1200px; width: 3400px; height: 3400px; border-radius: 50%;
+      background: repeating-conic-gradient(color-mix(in srgb, var(--color-ink) 9%, transparent) 0deg 7.5deg, transparent 7.5deg 15deg); }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-ruban { position: absolute; left: -200px; top: 1440px; width: 1480px; height: 110px; background-color: var(--color-accent);
+      background-image: repeating-linear-gradient(120deg, var(--color-ink) 0 30px, transparent 30px 74px); border-top: 10px solid var(--color-ink); border-bottom: 10px solid var(--color-ink); box-sizing: border-box; }
+    .SCENE-conf { position: absolute; width: 54px; height: 54px; }
+    .SCENE-carre { background: var(--color-accent); border: 7px solid var(--color-ink); box-sizing: border-box; }
+    .SCENE-rond { background: var(--color-paper); border: 7px solid var(--color-ink); border-radius: 50%; box-sizing: border-box; }
+    .SCENE-tri { background: var(--color-ink); clip-path: polygon(50% 0%, 100% 100%, 0% 100%); }
+    #SCENE-objet { position: absolute; left: 0; top: 0; width: 420px; height: 420px; }
+    #SCENE-ombre { position: absolute; inset: 0; filter: drop-shadow(12px 12px 0 var(--color-ink)); }
+    #SCENE-etoile { position: absolute; inset: 0; background: var(--color-accent); }
+    #SCENE-image { position: absolute; left: 19%; top: 19%; width: 62%; height: 62%; object-fit: contain; filter: drop-shadow(10px 10px 0 var(--color-ink)); }
+    #SCENE-bang { position: absolute; inset: 0; text-align: center; font: 400 260px "Archivo Black", sans-serif; color: var(--color-ink); text-shadow: 10px 10px 0 var(--color-paper); }
+    .SCENE-zone { position: absolute; left: 120px; width: 660px; text-align: center; }
+    .SCENE-plaque { display: inline-block; position: relative; box-sizing: border-box; padding: 18px 30px 30px; font-family: "League Gothic", sans-serif; font-weight: 400; line-height: 1; letter-spacing: 0.01em; }
+    .SCENE-plaque div { white-space: nowrap; }
+    #SCENE-p1 { background: var(--color-paper); color: var(--color-ink); border: 7px solid var(--color-ink); box-shadow: 14px 14px 0 var(--color-ink); }
+    #SCENE-p2 { background: var(--color-ink); color: var(--color-ground); border: 7px solid var(--color-ink); box-shadow: 14px 14px 0 var(--color-accent); }
+    #SCENE-trait { position: absolute; left: 30px; right: 30px; bottom: 11px; height: 12px; background: var(--color-accent); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -6px; top: -22px; width: 12px; height: 44px; background: var(--color-ink); }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <div id="SCENE-rayons" data-layout-ignore></div>
+    <div id="SCENE-monde">
+      <div id="SCENE-ruban" data-layout-ignore></div>
+      <div id="SCENE-c0" class="SCENE-conf SCENE-carre" data-layout-ignore></div>
+      <div id="SCENE-c1" class="SCENE-conf SCENE-rond" data-layout-ignore></div>
+      <div id="SCENE-c2" class="SCENE-conf SCENE-tri" data-layout-ignore></div>
+      <div id="SCENE-c3" class="SCENE-conf SCENE-rond" data-layout-ignore></div>
+      <div id="SCENE-c4" class="SCENE-conf SCENE-carre" data-layout-ignore></div>
+      <div id="SCENE-c5" class="SCENE-conf SCENE-tri" data-layout-ignore></div>
+      <div id="SCENE-c6" class="SCENE-conf SCENE-carre" data-layout-ignore></div>
+      <div id="SCENE-c7" class="SCENE-conf SCENE-rond" data-layout-ignore></div>
+      <div id="SCENE-objet" data-layout-ignore>
+        <div id="SCENE-ombre"><div id="SCENE-etoile"></div></div>
+        <img id="SCENE-image" alt="" />
+        <div id="SCENE-bang">!</div>
+      </div>
+      <div id="SCENE-z1" class="SCENE-zone"><div id="SCENE-p1" class="SCENE-plaque"><div id="SCENE-trait" data-layout-ignore></div></div></div>
+      <div id="SCENE-z2" class="SCENE-zone"><div id="SCENE-p2" class="SCENE-plaque"></div></div>
+      <div id="SCENE-e1" class="SCENE-eclat" data-layout-ignore></div>
+      <div id="SCENE-e2" class="SCENE-eclat" data-layout-ignore></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 4);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.35 : D; // début de la sortie
+    const T = (Array.isArray(v.temps) ? v.temps : []).map(Number).filter(Number.isFinite);
+    const temps = (k, defaut) => Math.min(Math.max(T[k] ?? defaut, 0), Math.max(0, FIN - 0.3));
+    const txt = (x) => (x == null ? "" : String(x)).replace(/\s+/g, " ").trim();
+    const el = (id) => document.getElementById("SCENE-" + id);
+
+    // Chasse des caractères (millièmes d'em), mesurée une fois dans le moteur : la taille des
+    // textes ne dépend pas du moment où la police finit de charger, le rendu reste déterministe.
+    const JEU = "0123456789 !\"#$%&'()*+,-./:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz{}€’«»…–—àâäçéèêëîïôöùûüÿœÀÂÇÉÈÊËÎÏÔÙÛÜŒ×";
+    const chasse = (l) => { const m = new Map([...JEU].map((c, k) => [c, l[k]])); m.set(" ", m.get(" ")); return m; };
+    const GOTHIC = chasse([354,240,363,352,351,342,342,307,340,342,154,177,260,614,306,500,423,151,274,274,331,518,151,217,157,352,177,177,517,517,517,343,426,389,364,358,372,327,301,363,380,188,212,375,295,484,395,358,352,358,357,338,332,368,362,512,374,358,316,263,263,591,320,304,299,320,301,234,345,314,161,168,304,161,471,309,299,304,304,237,300,232,309,293,437,301,301,296,336,336,397,151,388,388,471,394,475,320,320,320,299,301,301,301,301,181,181,299,299,309,309,309,301,467,389,389,358,307,327,327,327,188,188,358,368,368,368,505,430]);
+    // Coupe un texte en au plus `lignes` lignes, à la plus grande taille (px) qui tient dans larg × haut.
+    // Une ligne de plus n'est prise que si elle fait gagner plus de 10 % de taille.
+    const coupe = (texte, m, { larg, haut, max, min, lignes = 2, interligne = 1, espace = 0 }) => {
+      const mots = texte.replace(/ ([€%?!:;»])/g, " $1").replace(/« /g, "« ").split(" ").filter(Boolean);
+      if (!mots.length) return { px: min, rangs: [] };
+      const l1 = (s) => [...s].reduce((a, c) => a + (m.get(c) ?? 560) / 1000 + espace, 0);
+      const parK = [];
+      const essaie = (groupes) => {
+        const rangs = groupes.map((g) => g.join(" "));
+        const px = Math.min(max, larg / Math.max(...rangs.map(l1)), haut / (rangs.length * interligne));
+        const large = Math.max(...rangs.map(l1)), avant = parK[rangs.length];
+        // À taille égale (bornée par la hauteur), on garde la coupe la plus équilibrée.
+        if (!avant || px > avant.px + 0.5 || (px > avant.px - 0.5 && large < avant.large)) parK[rangs.length] = { px, rangs, large };
+      };
+      const rec = (i, k, acc) => {
+        if (k === 1) return essaie([...acc, mots.slice(i)]);
+        for (let j = i + 1; j <= mots.length - k + 1; j++) rec(j, k - 1, [...acc, mots.slice(i, j)]);
+      };
+      for (let k = 1; k <= Math.min(lignes, mots.length); k++) rec(0, k, []);
+      const meilleur = Math.max(...parK.filter(Boolean).map((c) => c.px));
+      const choix = parK.find((c) => c && c.px >= meilleur / 1.1);
+      return { px: Math.max(min, Math.floor(choix.px)), rangs: choix.rangs };
+    };
+    const ecrit = (boite, { px, rangs }) => {
+      boite.style.fontSize = px + "px";
+      for (const r of rangs) { const d = document.createElement("div"); d.textContent = r; boite.appendChild(d); }
+    };
+
+    // Les deux lignes : la plus grande taille qui tient, puis le groupe posé au-dessus de y = 1236.
+    const L1 = coupe(txt(v.ligne1).toUpperCase(), GOTHIC, { larg: 580, haut: 236, max: 210, min: 56, espace: 0.01 });
+    const L2 = coupe(txt(v.ligne2).toUpperCase(), GOTHIC, { larg: 580, haut: 236, max: 210, min: 56, espace: 0.01 });
+    ecrit(el("p1"), L1);
+    ecrit(el("p2"), L2);
+    const H1 = L1.rangs.length * L1.px + 62, H2 = L2.rangs.length * L2.px + 62, ECART = 44;
+    const haut2 = 1236 - H2, haut1 = haut2 - ECART - H1;
+    el("z1").style.top = haut1 + "px";
+    el("z2").style.top = haut2 + "px";
+    if (!L1.rangs.length) el("p1").style.display = "none";
+    if (!L2.rangs.length) el("p2").style.display = "none";
+    // L'objet occupe la place qui reste au-dessus, et mord un peu sur la première plaque.
+    const TAILLE = Math.max(320, Math.min(480, haut1 + 60 - 250));
+    const CX = 450, CY = Math.max(250 + TAILLE / 2, haut1 + 60 - TAILLE / 2);
+    el("rayons").style.left = CX - 1700 + "px";
+    el("rayons").style.top = CY - 1700 + "px";
+    el("objet").style.width = el("objet").style.height = TAILLE + "px";
+    el("objet").style.left = CX - TAILLE / 2 + "px";
+    el("objet").style.top = CY - TAILLE / 2 + "px";
+    el("bang").style.lineHeight = TAILLE + "px";
+    el("bang").style.fontSize = Math.round(TAILLE * 0.62) + "px";
+    // L'étoile : seize branches.
+    const pts = [];
+    for (let k = 0; k < 32; k++) {
+      const r = k % 2 ? 41 : 50, a = (k * Math.PI) / 16;
+      pts.push(`${(50 + r * Math.sin(a)).toFixed(2)}% ${(50 - r * Math.cos(a)).toFixed(2)}%`);
+    }
+    el("etoile").style.clipPath = `polygon(${pts.join(",")})`;
+    const image = txt(v.image);
+    if (image) { el("image").src = image; el("bang").style.display = "none"; }
+    else el("image").style.display = "none";
+
+    // Les confettis, à des places fixes autour du texte (le décor peut déborder).
+    const CONF = [[70, 300, 18], [880, 360, -12], [930, 700, 30], [40, 820, -24], [900, 1130, 8], [60, 1250, 40], [820, 1560, -30], [200, 1640, 14]];
+    CONF.forEach(([x, y, r], k) => { const c = el("c" + k); c.style.left = x + "px"; c.style.top = y + "px"; });
+
+    // Les éclats : huit traits autour d'un point d'impact.
+    for (const id of ["e1", "e2"]) {
+      for (let k = 0; k < 8; k++) {
+        const trait = document.createElement("i");
+        trait.style.transform = `rotate(${k * 45 + 20}deg) translateY(-100px)`;
+        el(id).appendChild(trait);
+      }
+    }
+
+    const tl = gsap.timeline({ paused: true });
+    const t1 = temps(0, 0.1);
+    const t2 = Math.max(temps(1, Math.min(1.2, FIN * 0.45)), t1 + 0.2);
+    const secousse = (quand, dx) =>
+      tl.to("#SCENE-monde", { keyframes: [{ x: dx, duration: 0.033 }, { x: -dx * 0.6, duration: 0.033 }, { x: 0, duration: 0.04 }], ease: "none" }, quand);
+    const eclate = (id, x, y, quand) => {
+      tl.set(id, { x, y }, 0);
+      tl.fromTo(id, { opacity: 0, scale: 0.45 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, quand);
+      tl.to(id, { opacity: 0, scale: 1.5, duration: 0.22, ease: "power2.out" }, quand + 0.07);
+    };
+    const boucle = (cible, vars, periode, debut = 0) => {
+      const n = Math.max(1, Math.floor((D - debut) / periode));
+      tl.to(cible, { ...vars, duration: periode, ease: "sine.inOut", yoyo: true, repeat: n - 1 }, debut);
+    };
+
+    // Le fond vit : les rayons tournent, l'étoile tourne dans l'autre sens, les confettis flottent.
+    tl.fromTo("#SCENE-rayons", { rotation: 0 }, { rotation: 5 * D, duration: D, ease: "none" }, 0);
+    tl.fromTo("#SCENE-etoile", { rotation: 0 }, { rotation: -9 * D, duration: D, ease: "none" }, 0);
+    tl.set("#SCENE-ruban", { rotation: -6 }, 0);
+    tl.fromTo("#SCENE-ruban", { backgroundPosition: "0px 0px" }, { backgroundPosition: `${Math.round(D * 120)}px 0px`, duration: D, ease: "none" }, 0);
+    CONF.forEach(([x, y, r], k) => {
+      tl.set("#SCENE-c" + k, { rotation: r }, 0);
+      boucle("#SCENE-c" + k, { y: k % 2 ? 26 : -26, rotation: r + (k % 2 ? 24 : -24) }, 0.8 + (k % 3) * 0.17);
+    });
+    // Première image : l'objet est déjà là et finit de se poser.
+    tl.fromTo("#SCENE-objet", { scale: 0.86, rotation: -8 }, { scale: 1, rotation: 0, duration: 0.5, ease: "back.out(2.4)" }, 0);
+    boucle("#SCENE-image", { rotation: 6 }, 0.7, 0.5);
+    tl.set("#SCENE-image", { rotation: -6 }, 0);
+    tl.set("#SCENE-p1", { rotation: -2.5 }, 0);
+    tl.set("#SCENE-p2", { rotation: 2 }, 0);
+
+    // Temps 1 : la première ligne (déjà lisible) claque, son trait se tire, le monde tremble.
+    tl.to("#SCENE-p1", { keyframes: [{ scale: 1.08, duration: 0.06 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }] }, Math.max(0, t1 - 0.06));
+    tl.fromTo("#SCENE-trait", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 1, duration: 0.2, ease: "power3.out" }, t1);
+    secousse(t1, 9);
+    eclate("#SCENE-e1", 900, haut1 - 10, t1);
+
+    // Temps 2 : la seconde ligne tombe d'un coup, l'objet saute, l'étoile bat.
+    tl.fromTo("#SCENE-p2", { opacity: 0, scale: 1.7 }, { opacity: 1, scale: 1, duration: 0.12, ease: "power4.in" }, Math.max(0, t2 - 0.12));
+    secousse(t2, -12);
+    eclate("#SCENE-e2", 10, haut2 + H2, t2);
+    tl.to("#SCENE-objet", { keyframes: [{ y: -56, scale: 1.1, duration: 0.14, ease: "power2.out" }, { y: 0, scale: 1, duration: 0.42, ease: "bounce.out" }] }, t2);
+    tl.to("#SCENE-ombre", { keyframes: [{ scale: 1.16, duration: 0.08 }, { scale: 1, duration: 0.4, ease: "elastic.out(1, 0.4)" }] }, t2);
+
+    // Sortie : la plaque sombre grandit et devient le fond de la scène suivante.
+    if (SORTIE) {
+      tl.to("#SCENE-p2 > div", { opacity: 0, duration: 0.08, ease: "power2.in" }, FIN);
+      tl.to("#SCENE-p2", { scale: 26, rotation: 0, duration: 0.35, ease: "power3.in" }, FIN);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

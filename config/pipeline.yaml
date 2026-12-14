@@ -1036,20 +1036,16 @@ tools:
       compiler, lancer les tests, démarrer un serveur en arrière-plan. Rend
       la sortie et le code de retour.
     capability: sandbox_command
-  - id: chantier_lire
-    title: Lire un fichier du chantier
-    doc: Rend des lignes d'un fichier du chantier, à partir d'une ligne.
-    capability: sandbox_read_file
-  - id: chantier_ecrire
-    title: Écrire un fichier du chantier
-    doc: Écrit un fichier entier dans le chantier.
-    capability: sandbox_write_file
-  - id: chantier_modifier
-    title: Modifier un fichier du chantier
+  # Un seul éditeur de fichiers, avec les paramètres de celui qu'Anthropic
+  # donne à Claude (Q144) : appelé directement, Claude le reconnaît.
+  - id: chantier_fichiers
+    title: Voir et modifier les fichiers du chantier
     doc: >-
-      Remplace un passage exact d'un fichier du chantier, présent une seule
-      fois, par un autre.
-    capability: sandbox_edit_file
+      Voit un fichier du chantier (ses lignes numérotées, une plage avec
+      view_range) ou un dossier (ses fichiers) ; crée un fichier entier ;
+      remplace un passage exact, présent une seule fois ; insère du texte
+      après une ligne.
+    capability: sandbox_text_editor
 
   # L'interface web (lot 10, Q91) : voir une page et y agir comme un
   # humain, dans un navigateur qui tourne dans son propre conteneur. Le
@@ -6649,6 +6645,11 @@ invocations:
       - livrable : ce que le prospect peut essayer, en deux phrases ;
       - plan : ce que le constructeur doit faire, page par page et fonction
         par fonction, pourquoi, et comment le prospect s'en sert ;
+      - dans le champ « plan », après les écrans : la direction artistique.
+        L'ambiance visée, tirée du monde de la cible (des couleurs, des
+        matières, un ton), la chose dont on se souviendra, et pour chaque
+        écran ses états (vide, en cours, résultat, erreur). Le constructeur
+        la suit ;
       - scenarios : 3 à 6 scénarios de test ; chacun dit ce que fait un
         prospect ordinaire, pas à pas, du début à la fin, et ce qu'il doit
         voir. Le relecteur et l'humain qui essaie le POC les suivent tels
@@ -6997,9 +6998,10 @@ invocations:
     title: Construire le POC
     role: >-
       Construit le POC dans le chantier du business, le vérifie par des
-      commandes (le relecteur l'essaie dans le navigateur), et rend son compte
-      rendu. Il reprend le passage précédent : les remarques du relecteur, les
-      consignes d'un humain, ou une publication ratée.
+      commandes et en regardant des captures de ses écrans (le relecteur
+      l'essaie ensuite en ligne), et rend son compte rendu. Il reprend
+      le passage précédent : les remarques du relecteur, les consignes
+      d'un humain, ou une publication ratée.
     step: conception_poc
     type: llm
     model_tier: code
@@ -7031,7 +7033,8 @@ invocations:
       Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
       Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
       à l'autre. Tes outils : lancer une commande (au besoin en
-      arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+      arrière-plan, pour un serveur), voir et modifier tes fichiers, et
+      regarder une image du chantier (une capture de ton produit).
       Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
       internet : télécharge, clone (git clone) et installe (npm, pip, apt)
       ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
@@ -7063,8 +7066,11 @@ invocations:
       - c'est beau : un vrai design, soigné et moderne, qui donne envie de
         s'en servir et de le montrer (une typographie, des couleurs, des
         espacements et des animations choisis, des écrans finis) ; jamais une
-        page brute qui fait « cheap ». Prends une bibliothèque d'interface
-        reconnue si elle aide ;
+        page brute qui fait « cheap ». Suis la direction artistique du
+        plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+        et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+        avant de dessiner le premier écran. Prends une bibliothèque
+        d'interface reconnue si elle aide ;
       - c'est agréable : mets-toi à la place de la personne visée, à sa
         première utilisation. Ce qu'elle veut faire est simple et rapide, rien
         ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -7088,9 +7094,18 @@ invocations:
         et connaît son adresse publique par PUBLIC_URL ;
       - le POC est gratuit : aucun paiement ;
       - en français, propre et clair sur ordinateur comme sur mobile ;
-      - n'essaie pas le POC dans un navigateur : le relecteur le fera en
-        ligne, scénario par scénario, sur ordinateur et sur mobile. Vérifie
-        ton travail par des commandes : des tests automatiques et quelques
+      - regarde ton produit comme la personne le verra : lance-le dans le
+        chantier, puis « capturer http://localhost:8080 -o captures --echelle
+        2 » prend des captures à la taille d'un téléphone, et « --ordinateur »
+        à celle d'un écran d'ordinateur (« capturer --aide » : cliquer, taper,
+        défiler entre deux captures) ; il rend aussi les erreurs de la page.
+        Regarde chaque écran avec « Regarder une image du chantier » : la
+        première page, l'usage et chacun de ses états (vide, en cours,
+        résultat, erreur). Critique-les comme un directeur artistique
+        exigeant (la fin du guide de design), corrige, et recommence tant que
+        tu trouves à redire. Le relecteur l'essaiera ensuite en ligne,
+        scénario par scénario ;
+      - vérifie aussi ton travail par des commandes : des tests automatiques et quelques
         requêtes au serveur lancé dans le chantier (curl). Teste avec de
         vraies données, téléchargées sur internet (de vrais sons, images ou
         documents, selon le produit), pas seulement des données simulées.
@@ -7159,13 +7174,7 @@ invocations:
           venture_id: {source: task, value: venture_id}
           deliverable: {source: fixed, value: poc}
           profile: {source: fixed, value: chantier}
-      - tool: chantier_lire
-        mode: callable
-        params: *chantier_poc
-      - tool: chantier_ecrire
-        mode: callable
-        params: *chantier_poc
-      - tool: chantier_modifier
+      - tool: chantier_fichiers
         mode: callable
         params: *chantier_poc
       - tool: services_du_business
@@ -7195,6 +7204,9 @@ invocations:
           max_lines: {source: fixed, value: '300'}
           table: {source: fixed, value: ''}
           id: {source: fixed, value: ''}
+      - tool: chantier_image
+        mode: callable
+        params: *chantier_poc
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'Le produit est-il prêt à être publié ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, vérifié, et ce qui reste.'}
@@ -7267,6 +7279,7 @@ invocations:
     queue: works
     priority: 30
     max_tool_turns: 60
+    effort: medium
     compare:
       builds: false
     prompt: |
@@ -7306,6 +7319,13 @@ invocations:
       fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
       convaincre dès le premier essai, et un produit qui marche sans donner
       envie est « a_corriger ».
+
+      Pour le design, regarde chaque écran comme un directeur artistique
+      exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+      ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+      (une chose principale par écran, lisible sur un téléphone), le soin
+      (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+      de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
 
       Rends le verdict « bon » si un prospect peut faire chaque scénario
       sans aide et sans tomber sur une erreur, et si le POC fait tout ce que
@@ -7641,6 +7661,11 @@ invocations:
         par fonction : l'inscription, la connexion, le paiement de
         l'abonnement par Stripe, ce que le compte payant débloque, et
         comment le client s'en sert ;
+      - dans le champ « plan », après les écrans : la direction artistique.
+        L'ambiance visée, tirée du monde de la cible (des couleurs, des
+        matières, un ton), la chose dont on se souviendra, et pour chaque
+        écran ses états (vide, en cours, résultat, erreur). Le constructeur
+        la suit ;
       - scenarios : 4 à 8 scénarios de test ; chacun dit ce que fait un
         client ordinaire, pas à pas, et ce qu'il doit voir. L'un d'eux va
         jusqu'au paiement de l'abonnement, avec la carte de test de Stripe,
@@ -8191,11 +8216,12 @@ invocations:
   - id: construire_produit
     title: Construire le produit
     role: >-
-      Construit le produit fini, payant, dans son chantier : comptes, e-mails,
-      abonnement par Stripe (en mode test dans le chantier et en staging), le
-      service lui-même ; le vérifie par des commandes (le relecteur l'essaie
-      dans le navigateur, paiement compris). Reprend le passage précédent :
-      les remarques du relecteur, les consignes d'un humain, ou une
+      Construit le produit fini, payant, dans son chantier : comptes,
+      e-mails, abonnement par Stripe (en mode test dans le chantier et
+      en staging), le service lui-même ; le vérifie par des commandes et
+      en regardant des captures de ses écrans (le relecteur l'essaie
+      ensuite en ligne, paiement compris). Reprend le passage précédent
+      : les remarques du relecteur, les consignes d'un humain, ou une
       publication ratée.
     step: build_venture
     type: llm
@@ -8230,7 +8256,8 @@ invocations:
       Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
       Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
       à l'autre. Tes outils : lancer une commande (au besoin en
-      arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+      arrière-plan, pour un serveur), voir et modifier tes fichiers, et
+      regarder une image du chantier (une capture de ton produit).
       Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
       internet : télécharge, clone (git clone) et installe (npm, pip, apt)
       ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
@@ -8294,8 +8321,11 @@ invocations:
       - c'est beau : un vrai design, soigné et moderne, qui donne envie de
         s'en servir et de le montrer (une typographie, des couleurs, des
         espacements et des animations choisis, des écrans finis) ; jamais une
-        page brute qui fait « cheap ». Prends une bibliothèque d'interface
-        reconnue si elle aide ;
+        page brute qui fait « cheap ». Suis la direction artistique du
+        plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+        et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+        avant de dessiner le premier écran. Prends une bibliothèque
+        d'interface reconnue si elle aide ;
       - c'est agréable : mets-toi à la place de la personne visée, à sa
         première utilisation. Ce qu'elle veut faire est simple et rapide, rien
         ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -8324,9 +8354,18 @@ invocations:
       - des comptes : inscription par e-mail et mot de passe (gardé haché),
         connexion, déconnexion ;
       - en français, propre et clair sur ordinateur comme sur mobile ;
-      - n'essaie pas le produit dans un navigateur : le relecteur le fera en
-        ligne, scénario par scénario, sur ordinateur et sur mobile, paiement
-        compris. Vérifie ton travail par des commandes : des tests
+      - regarde ton produit comme la personne le verra : lance-le dans le
+        chantier, puis « capturer http://localhost:8080 -o captures --echelle
+        2 » prend des captures à la taille d'un téléphone, et « --ordinateur »
+        à celle d'un écran d'ordinateur (« capturer --aide » : cliquer, taper,
+        défiler entre deux captures) ; il rend aussi les erreurs de la page.
+        Regarde chaque écran avec « Regarder une image du chantier » : la
+        première page, l'usage et chacun de ses états (vide, en cours,
+        résultat, erreur). Critique-les comme un directeur artistique
+        exigeant (la fin du guide de design), corrige, et recommence tant que
+        tu trouves à redire. Le relecteur l'essaiera ensuite en ligne,
+        scénario par scénario, paiement compris ;
+      - vérifie aussi ton travail par des commandes : des tests
         automatiques et quelques requêtes au serveur lancé dans le chantier
         (curl), par exemple l'inscription, l'e-mail qu'elle envoie (la boîte
         d'essai : http://serge-boite:8025/api/v1/messages) et la session de
@@ -8405,13 +8444,7 @@ invocations:
           deliverable: {source: fixed, value: produit}
           profile: {source: fixed, value: chantier}
           env_secrets: {source: fixed, value: STRIPE_SECRET_KEY=stripe-test.key}
-      - tool: chantier_lire
-        mode: callable
-        params: *chantier_produit
-      - tool: chantier_ecrire
-        mode: callable
-        params: *chantier_produit
-      - tool: chantier_modifier
+      - tool: chantier_fichiers
         mode: callable
         params: *chantier_produit
       - tool: services_du_business
@@ -8446,6 +8479,9 @@ invocations:
           max_lines: {source: fixed, value: '300'}
           table: {source: fixed, value: ''}
           id: {source: fixed, value: ''}
+      - tool: chantier_image
+        mode: callable
+        params: *chantier_produit
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'Le produit est-il prêt à être publié ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, vérifié, et ce qui reste.'}
@@ -8521,6 +8557,7 @@ invocations:
     queue: works
     priority: 30
     max_tool_turns: 80
+    effort: medium
     compare:
       builds: false
     prompt: |
@@ -8568,6 +8605,13 @@ invocations:
       fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
       convaincre dès le premier essai, et un produit qui marche sans donner
       envie est « a_corriger ».
+
+      Pour le design, regarde chaque écran comme un directeur artistique
+      exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+      ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+      (une chose principale par écran, lisible sur un téléphone), le soin
+      (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+      de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
 
       Rends le verdict « bon » si un client peut faire chaque scénario sans
       aide et sans tomber sur une erreur ; sinon « a_corriger ». Tes
@@ -11694,15 +11738,16 @@ invocations:
     title: Monter une vidéo
     role: >-
       Monte la vidéo dans son atelier (un chantier avec HyperFrames) : fait
-      dire le texte, cale chaque animation sur un mot de la voix, capture le
-      site du produit, écrit les scènes, les contrôle et les corrige.
-      Reprend le passage précédent : les remarques du relecteur ou d'un
-      humain.
+      dire le texte, capture le site du produit, assemble des scènes
+      préfaites calées sur les mots de la voix (et en écrit une sur mesure
+      quand aucune ne convient), les contrôle et les corrige. Reprend le
+      passage précédent : les remarques du relecteur ou d'un humain.
     type: llm
     model_tier: smart
     queue: works
     priority: 30
     max_tool_turns: 160
+    effort: medium
     prompt: |
       Tu montes une vidéo verticale (1080 × 1920, 30 images par seconde)
       dans ton atelier : un chantier où sont installés HyperFrames (une
@@ -11727,16 +11772,15 @@ invocations:
       compte rendu. Aucune marque ni aucun concurrent n'est nommé, ni à
       l'écran ni dans une capture.
 
-      Commence par lire l'exemple, /opt/atelier/exemple (index.html et
-      compositions/) : une vidéo validée, qui donne le niveau attendu. Une
-      scène par fichier dans compositions/, montée dans index.html par
-      data-composition-src ; un seul timeline GSAP en pause par scène,
-      rangé dans window.__timelines sous le nom de la scène ; les couleurs
-      en variables. Ne recopie pas son contenu : reprends sa méthode et
-      son exigence. « hyperframes docs <sujet> » donne la référence du
-      moteur (data-attributes, gsap, compositions, troubleshooting). Tu
-      peux aussi chercher sur le web quand il te manque quelque chose : une
-      référence technique, une idée de mise en scène.
+      Une vidéo s'assemble de scènes préfaites, calées sur la voix : c'est
+      plus rapide, moins cher et plus sûr que de tout écrire. « assembler
+      --scenes » les liste, celles de l'atelier et celles que Serge a déjà
+      faites, chacune avec ce qu'elle montre, ses temps forts et ses
+      variables. Tu écris montage.json, le plan de la vidéo, et « assembler »
+      en écrit index.html et compositions/ (« assembler --aide » : le
+      format). N'écris pas à la main ce qu'une scène de la bibliothèque fait
+      déjà, et ne modifie ni index.html ni compositions/ : ils sont réécrits
+      à chaque assemblage.
 
       Dans l'ordre :
 
@@ -11746,13 +11790,11 @@ invocations:
          Si la voix existe et que le texte n'a pas changé, garde-la : elle
          coûte de l'argent.
       2. Les mots. Écris le texte dit dans texte.txt, puis « aligner
-         assets/voix.wav texte.txt » : il écrit assets/mots.json et
-         assets/mots.js (window.MOTS), avec le début de chaque mot à
-         quelques centièmes de seconde. Charge assets/mots.js dans
-         index.html. Chaque animation se cale sur un mot : écris
-         MOTS[12].debut, avec le mot en commentaire, jamais une seconde
-         devinée. Ce qui frappe (un tampon, un gros mot) tombe sur le début
-         du mot, jamais après ; un texte à lire apparaît 0,1 s avant.
+         assets/voix.wav texte.txt » : il écrit assets/mots.json, le début
+         de chaque mot à quelques centièmes de seconde, avec son numéro
+         (« i »). Dans montage.json, un temps est toujours un numéro de mot,
+         jamais une seconde devinée : une scène commence sur un mot, et
+         chacun de ses temps forts tombe sur le mot qui le dit.
       3. Le produit. Le spectateur doit comprendre ce qu'il fait et comment
          s'en servir. S'il est en ligne, montre-le : « capturer <adresse> -o
          assets/captures --etapes etapes.json » ouvre le site à la taille
@@ -11763,19 +11805,37 @@ invocations:
          qui appuie. Ne dessine jamais un faux écran du produit ; si le
          site ne répond pas, dis-le dans ton compte rendu et monte la vidéo
          sans capture.
-      4. Les scènes, 3 à 5, une par idée. Elles sont denses : des objets
-         du monde du produit, des émojis (« emoji "hot beverage" rocket »
-         les télécharge dans assets/emoji), un chiffre qui se compte, des
-         mouvements secondaires, un fond qui vit. Jamais un texte seul sur
-         un aplat. Pas de sous-titres : chaque idée dite est écrite ou
-         montrée une fois, par la scène.
-      5. Le son. La voix, à volume 1, sur toute la vidéo. Des bruitages
-         courts sur les gestes visibles seulement (/opt/atelier/sons, à
-         copier dans assets/sons) : le pic du son une image après l'image,
+      4. Les scènes, 3 à 6, une par idée dite. Pour chaque idée, prends la
+         scène qui la montre le mieux, donne-lui ses variables (des textes
+         courts, les chiffres de la fiche, des émojis : « emoji "hot
+         beverage" rocket » les télécharge dans assets/emoji, les captures
+         du produit) et cale ses temps forts sur les mots. Choisis une
+         palette franche, propre au sujet, la même pour toute la vidéo.
+      5. Une scène sur mesure, seulement quand aucune ne montre bien une
+         idée. Écris-la dans scenes/<nom>/, au format de celles de l'atelier
+         (lis-en deux dans /opt/atelier/scenes/ avant), et monte-la dans
+         montage.json comme les autres. Fais-la dense (des objets du monde du
+         produit, un fond qui vit, des mouvements secondaires ; jamais un
+         texte seul sur un aplat) et générale : ses textes, ses chiffres et
+         ses images en variables. Si la vidéo est relue « bon », elle rejoint
+         la bibliothèque et servira aux vidéos suivantes. Sers-toi de ce qui
+         existe : les guides du moteur (/opt/atelier/guides/hyperframes/,
+         dont motion.md et look.md), son catalogue d'effets, de transitions
+         et de composants (« hyperframes catalog <mots> --json », puis
+         « hyperframes add <nom> » ; jamais un bloc qui montre une vraie
+         marque ou une vraie appli), l'exemple validé /opt/atelier/exemple,
+         et le web.
+      6. Les mots-clés. Pas de sous-titres : dans « mots_cles », les quelques
+         mots qui comptent (un chiffre, un prix, un résultat), chacun calé
+         sur le mot de la voix qui le dit ; jamais un mot-clé qui répète un
+         texte déjà à l'écran.
+      7. Le son. La voix, que pose « assembler ». Des bruitages courts sur
+         les gestes visibles seulement, dans « sons » (/opt/atelier/sons) :
          volume 0,12 à 0,36. Pas de musique.
-      6. Le contrôle. « controler », depuis le dossier du projet : corrige
-         toutes les erreurs, et chaque avertissement que tu ne gardes pas
-         exprès. Puis regarde les planches qu'il a faites dans revue/
+      8. L'assemblage et le contrôle. « assembler », puis « controler »,
+         depuis le dossier du projet : corrige ce que dit l'assembleur,
+         toutes les erreurs du contrôle et chaque avertissement que tu ne
+         gardes pas exprès. Puis regarde les planches qu'il a faites dans revue/
          (review-beats.jpg, review-phone.jpg, et les review-seam-*.jpg) et
          corrige ce que tu vois : un texte coupé, deux objets qui se
          chevauchent, une image vide, une coupe qui saute.
@@ -11831,13 +11891,7 @@ invocations:
           venture_id: {source: task, value: venture_id}
           deliverable: {source: fixed, value: videos}
           profile: {source: fixed, value: video}
-      - tool: chantier_lire
-        mode: callable
-        params: *atelier_video
-      - tool: chantier_ecrire
-        mode: callable
-        params: *atelier_video
-      - tool: chantier_modifier
+      - tool: chantier_fichiers
         mode: callable
         params: *atelier_video
       - tool: chantier_image
@@ -11931,6 +11985,7 @@ invocations:
     queue: works
     priority: 30
     max_tool_turns: 40
+    effort: medium
     prompt: |
       Tu relis une vidéo verticale que Serge vient de monter, avant qu'un
       humain la regarde. Tu ne peux ni voir une vidéo ni l'entendre : tu
@@ -11955,9 +12010,12 @@ invocations:
          (cinq images autour de chaque coupe). Décris chaque image en une
          phrase, comme un inconnu : un objet qu'il faudrait expliquer est
          un défaut.
-      2. Lis le code : <video_id>/index.html, chaque scène de
-         <video_id>/compositions/, et <video_id>/assets/mots.json (le début
-         de chaque mot de la voix).
+      2. Lis le plan : <video_id>/montage.json (les scènes choisies, leurs
+         variables, les numéros des mots sur lesquels elles se calent, les
+         mots-clés) et <video_id>/assets/mots.json (le début de chaque mot de
+         la voix). Lis le code des scènes sur mesure, dans
+         <video_id>/scenes/ ; les autres viennent de la bibliothèque, déjà
+         éprouvées : juge leur choix et leurs variables.
       3. Lis le résultat du contrôle automatique.
 
       Ce que tu cherches, du plus grave au moins grave :
@@ -11974,20 +12032,23 @@ invocations:
         fonctions, des superlatifs creux), si rien ne fait sourire, si l'on
         ne comprend pas tout de suite ce que fait le produit, ou si une
         marque ou un concurrent est nommé, c'est une remarque ;
-      - le calage : une animation dont le temps n'est pas lu dans MOTS
-        (une seconde écrite en dur), ou calée sur le mauvais mot ; un
-        objet qui frappe après son mot ; une ligne qui reste trop peu pour
-        être lue ;
-      - une scène pauvre : un texte seul sur un aplat, la même transition
-        à chaque coupe, une coupe qui saute, des sous-titres qui répètent
-        un texte déjà à l'écran ;
+      - le calage : une scène ou un temps fort calé sur le mauvais mot,
+        une seconde écrite en dur dans une scène sur mesure ; un objet qui
+        frappe après son mot ; une ligne ou un mot-clé qui reste trop peu
+        pour être lu ;
+      - une scène pauvre ou mal choisie : un texte seul sur un aplat, une
+        scène qui ne montre pas l'idée dite, la même transition à chaque
+        coupe, une coupe qui saute, un mot-clé qui répète un texte déjà à
+        l'écran ;
       - la fin : l'adresse du site illisible, plusieurs choses à faire au
         lieu d'une.
 
       Rends « bon » si un humain peut la publier telle quelle ; sinon
       « a_corriger ». Une remarque par ligne, les plus graves d'abord :
-      « t=4,2 s · scène · le problème → la correction exacte ». Ne propose
-      pas de refaire ce qui marche. Une remarque sur le texte dit commence
+      « t=4,2 s · scène · le problème → la correction exacte », dans les
+      termes du montage quand elle y tient (une autre scène, une variable,
+      un autre mot pour un temps fort). Ne propose pas de refaire ce qui
+      marche : la vidéo n'a que deux passages. Une remarque sur le texte dit commence
       par « texte · » : l'auteur réécrit la fiche avant le montage suivant. Ton compte rendu dit ce que tu as
       regardé et ce que tu n'as pas pu vérifier : le son, par exemple.
     tools:
@@ -12001,9 +12062,13 @@ invocations:
         mode: callable
         max_calls: 12
         params: *atelier_video
-      - tool: chantier_lire
+      - tool: chantier_fichiers
         mode: callable
-        params: *atelier_video
+        params: &atelier_video_en_lecture
+          venture_id: {source: task, value: venture_id}
+          deliverable: {source: fixed, value: videos}
+          profile: {source: fixed, value: video}
+          lecture_seule: {source: fixed, value: oui}
       - tool: remarques_sur_les_videos
         mode: given
         label: Ce que les humains ont dit des vidéos du business
@@ -12036,7 +12101,7 @@ invocations:
     queue: works
     priority: 30
     settings:
-      passages_max: {value: 3, min: 1, max: 10, policy: true, description: "Les passages de montage et de relecture d'une vidéo, au plus."}
+      passages_max: {value: 2, min: 1, max: 10, policy: true, description: "Les passages de montage et de relecture d'une vidéo, au plus."}
     params:
       round: {source: task, value: passage}
       max: {source: setting, value: passages_max}
@@ -12067,6 +12132,25 @@ invocations:
         values:
           status: {source: fixed, value: to_validate}
           artifact: {source: field, value: artifact}
+
+  - id: garder_scenes_video
+    title: Garder les scènes sur mesure d'une vidéo
+    role: >-
+      Quand le relecteur trouve la vidéo bonne, range dans la bibliothèque
+      de Serge les scènes que le monteur a faites pour elle (son dossier
+      scenes/) : les prochaines vidéos les empilent comme celles de
+      l'atelier, et Mission Control les montre. Sans LLM.
+    type: capability
+    capability: sandbox_keep_scenes
+    queue: works
+    priority: 30
+    params:
+      venture_id: {source: task, value: venture_id}
+      deliverable: {source: fixed, value: videos}
+      profile: {source: fixed, value: video}
+      dir: {source: task, value: video_id}
+      video_id: {source: task, value: video_id}
+      task_id: {source: task, value: task_id}
 
   - id: demander_avis_video
     title: Faire regarder la vidéo
@@ -12912,6 +12996,11 @@ invocations:
         téléphone. Sa première ligne dit l'action qui compte comme
         « utiliser le produit », comptée quand elle aboutit : « Usage : une
         analyse de bail affichée ». Pars de celle de la fiche de l'idée ;
+      - dans le champ « plan », après les écrans : la direction artistique.
+        L'ambiance visée, tirée du monde de la cible (des couleurs, des
+        matières, un ton), la chose dont on se souviendra, et pour chaque
+        écran ses états (vide, en cours, résultat, erreur). Le constructeur
+        la suit ;
       - scenarios : 3 à 6 scénarios de test ; chacun dit ce que fait une
         personne qui arrive d'une vidéo, sur son téléphone, pas à pas, du
         début à la fin, et ce qu'elle doit voir. L'un d'eux s'inscrit à la
@@ -13311,12 +13400,13 @@ invocations:
   - id: b2c_construire_poc
     title: Construire le petit produit B2C
     role: >-
-      Construit le petit produit gratuit d'une idée B2C dans son chantier :
-      utilisable sur un téléphone sans compte, avec la liste d'attente et
-      les compteurs que Serge relève ; le vérifie par des commandes (le
-      relecteur l'essaie dans le navigateur), et rend son compte rendu. Il
-      reprend le passage précédent : les remarques du relecteur, les
-      consignes d'un humain, ou une publication ratée.
+      Construit le petit produit gratuit d'une idée B2C dans son
+      chantier : utilisable sur un téléphone sans compte, avec la liste
+      d'attente et les compteurs que Serge relève ; le vérifie par des
+      commandes et en regardant des captures de ses écrans (le relecteur
+      l'essaie ensuite en ligne), et rend son compte rendu. Il reprend
+      le passage précédent : les remarques du relecteur, les consignes
+      d'un humain, ou une publication ratée.
     step: b2c_free_product
     type: llm
     model_tier: code
@@ -13351,7 +13441,8 @@ invocations:
       Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
       Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
       à l'autre. Tes outils : lancer une commande (au besoin en
-      arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+      arrière-plan, pour un serveur), voir et modifier tes fichiers, et
+      regarder une image du chantier (une capture de ton produit).
       Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
       internet : télécharge, clone (git clone) et installe (npm, pip, apt)
       ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
@@ -13428,8 +13519,11 @@ invocations:
       - c'est beau : un vrai design, soigné et moderne, qui donne envie de
         s'en servir et de le montrer (une typographie, des couleurs, des
         espacements et des animations choisis, des écrans finis) ; jamais une
-        page brute qui fait « cheap ». Prends une bibliothèque d'interface
-        reconnue si elle aide ;
+        page brute qui fait « cheap ». Suis la direction artistique du
+        plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+        et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+        avant de dessiner le premier écran. Prends une bibliothèque
+        d'interface reconnue si elle aide ;
       - c'est agréable : mets-toi à la place de la personne visée, à sa
         première utilisation. Ce qu'elle veut faire est simple et rapide, rien
         ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -13451,9 +13545,18 @@ invocations:
         produit. Le produit écoute sur le port de la variable PORT (8080),
         garde ses données dans le dossier de la variable DATA_DIR (/data),
         et connaît son adresse publique par PUBLIC_URL ;
-      - n'essaie pas le produit dans un navigateur : le relecteur le fera en
-        ligne, scénario par scénario, sur mobile et sur ordinateur. Vérifie
-        ton travail par des commandes : des tests automatiques et quelques
+      - regarde ton produit comme la personne le verra : lance-le dans le
+        chantier, puis « capturer http://localhost:8080 -o captures --echelle
+        2 » prend des captures à la taille d'un téléphone, et « --ordinateur »
+        à celle d'un écran d'ordinateur (« capturer --aide » : cliquer, taper,
+        défiler entre deux captures) ; il rend aussi les erreurs de la page.
+        Regarde chaque écran avec « Regarder une image du chantier » : la
+        première page, l'usage et chacun de ses états (vide, en cours,
+        résultat, erreur). Critique-les comme un directeur artistique
+        exigeant (la fin du guide de design), corrige, et recommence tant que
+        tu trouves à redire. Le relecteur l'essaiera ensuite en ligne,
+        scénario par scénario ;
+      - vérifie aussi ton travail par des commandes : des tests automatiques et quelques
         requêtes au serveur lancé dans le chantier (curl) : une visite (avec
         un en-tête X-Forwarded-For et le User-Agent d'un téléphone), celle
         d'un robot, un usage, une inscription à la liste d'attente, l'e-mail
@@ -13527,13 +13630,7 @@ invocations:
           venture_id: {source: task, value: venture_id}
           deliverable: {source: fixed, value: produit}
           profile: {source: fixed, value: chantier}
-      - tool: chantier_lire
-        mode: callable
-        params: *b2c_chantier_poc
-      - tool: chantier_ecrire
-        mode: callable
-        params: *b2c_chantier_poc
-      - tool: chantier_modifier
+      - tool: chantier_fichiers
         mode: callable
         params: *b2c_chantier_poc
       - tool: services_du_business
@@ -13563,6 +13660,9 @@ invocations:
           max_lines: {source: fixed, value: '300'}
           table: {source: fixed, value: ''}
           id: {source: fixed, value: ''}
+      - tool: chantier_image
+        mode: callable
+        params: *b2c_chantier_poc
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'Le produit est-il prêt à être publié ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, vérifié, et ce qui reste.'}
@@ -13638,6 +13738,7 @@ invocations:
     queue: works
     priority: 30
     max_tool_turns: 60
+    effort: medium
     compare:
       b2c_builds: false
     prompt: |
@@ -13697,6 +13798,13 @@ invocations:
       fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
       convaincre dès le premier essai, et un produit qui marche sans donner
       envie est « a_corriger ».
+
+      Pour le design, regarde chaque écran comme un directeur artistique
+      exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+      ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+      (une chose principale par écran, lisible sur un téléphone), le soin
+      (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+      de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
 
       Rends le verdict « bon » si une personne qui arrive d'une vidéo peut
       faire chaque scénario sans aide et sans tomber sur une erreur ; sinon
@@ -14011,6 +14119,11 @@ invocations:
         téléphone. Sa première ligne dit l'action qui compte comme
         « utiliser le produit » : « Usage : une analyse de bail affichée ».
         Garde celle du petit produit gratuit, sauf raison forte ;
+      - dans le champ « plan », après les écrans : la direction artistique.
+        L'ambiance visée, tirée du monde de la cible (des couleurs, des
+        matières, un ton), la chose dont on se souviendra, et pour chaque
+        écran ses états (vide, en cours, résultat, erreur). Le constructeur
+        la suit ;
       - scenarios : 4 à 8 scénarios de test ; chacun dit ce que fait un
         client ordinaire, sur son téléphone, pas à pas, et ce qu'il doit
         voir. L'un refait ce que montrent les vidéos, sans payer et sans
@@ -14612,13 +14725,14 @@ invocations:
     title: Construire le produit payant B2C
     role: >-
       Construit la version payante d'un produit B2C dans le chantier du
-      petit produit gratuit : ce qui était gratuit le reste ; le paiement
-      par Stripe (abonnement ou à l'unité, en mode test dans le chantier et
-      en staging) débloque le reste, avec les pages qu'exige la vente à des
-      particuliers et l'annonce à la liste d'attente. Le vérifie par des
-      commandes (le relecteur l'essaie dans le navigateur, paiement
-      compris). Reprend le passage précédent : les remarques du relecteur,
-      les consignes d'un humain, ou une publication ratée.
+      petit produit gratuit : ce qui était gratuit le reste ; le
+      paiement par Stripe (abonnement ou à l'unité, en mode test dans le
+      chantier et en staging) débloque le reste, avec les pages qu'exige
+      la vente à des particuliers et l'annonce à la liste d'attente. Le
+      vérifie par des commandes et en regardant des captures de ses
+      écrans (le relecteur l'essaie ensuite en ligne, paiement compris).
+      Reprend le passage précédent : les remarques du relecteur, les
+      consignes d'un humain, ou une publication ratée.
     step: b2c_product
     type: llm
     model_tier: code
@@ -14660,7 +14774,8 @@ invocations:
       Tu travailles dans un chantier : un conteneur Linux (Debian, avec git,
       Python 3 et Node), dossier /work, où tes fichiers restent d'une tâche
       à l'autre. Tes outils : lancer une commande (au besoin en
-      arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+      arrière-plan, pour un serveur), voir et modifier tes fichiers, et
+      regarder une image du chantier (une capture de ton produit).
       Tu peux appeler plusieurs outils d'un coup. Le chantier est relié à
       internet : télécharge, clone (git clone) et installe (npm, pip, apt)
       ce qui t'aide. Pour trouver ce qui existe, « Chercher sur le web
@@ -14786,8 +14901,11 @@ invocations:
       - c'est beau : un vrai design, soigné et moderne, qui donne envie de
         s'en servir et de le montrer (une typographie, des couleurs, des
         espacements et des animations choisis, des écrans finis) ; jamais une
-        page brute qui fait « cheap ». Prends une bibliothèque d'interface
-        reconnue si elle aide ;
+        page brute qui fait « cheap ». Suis la direction artistique du
+        plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+        et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+        avant de dessiner le premier écran. Prends une bibliothèque
+        d'interface reconnue si elle aide ;
       - c'est agréable : mets-toi à la place de la personne visée, à sa
         première utilisation. Ce qu'elle veut faire est simple et rapide, rien
         ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -14821,9 +14939,18 @@ invocations:
         gratuit reste sans compte ;
       - en français, propre et clair d'abord sur un téléphone, puis sur
         ordinateur ;
-      - n'essaie pas le produit dans un navigateur : le relecteur le fera en
-        ligne, scénario par scénario, sur mobile et sur ordinateur, paiement
-        compris. Vérifie ton travail par des commandes : des tests
+      - regarde ton produit comme la personne le verra : lance-le dans le
+        chantier, puis « capturer http://localhost:8080 -o captures --echelle
+        2 » prend des captures à la taille d'un téléphone, et « --ordinateur »
+        à celle d'un écran d'ordinateur (« capturer --aide » : cliquer, taper,
+        défiler entre deux captures) ; il rend aussi les erreurs de la page.
+        Regarde chaque écran avec « Regarder une image du chantier » : la
+        première page, l'usage et chacun de ses états (vide, en cours,
+        résultat, erreur). Critique-les comme un directeur artistique
+        exigeant (la fin du guide de design), corrige, et recommence tant que
+        tu trouves à redire. Le relecteur l'essaiera ensuite en ligne,
+        scénario par scénario, paiement compris ;
+      - vérifie aussi ton travail par des commandes : des tests
         automatiques et quelques requêtes au serveur lancé dans le chantier
         (curl), par exemple l'usage gratuit sans compte, une visite et un
         usage comptés dans compteurs.json, l'inscription, l'e-mail qu'elle
@@ -14905,13 +15032,7 @@ invocations:
           deliverable: {source: fixed, value: produit}
           profile: {source: fixed, value: chantier}
           env_secrets: {source: fixed, value: STRIPE_SECRET_KEY=stripe-test.key}
-      - tool: chantier_lire
-        mode: callable
-        params: *b2c_chantier_produit
-      - tool: chantier_ecrire
-        mode: callable
-        params: *b2c_chantier_produit
-      - tool: chantier_modifier
+      - tool: chantier_fichiers
         mode: callable
         params: *b2c_chantier_produit
       - tool: services_du_business
@@ -14946,6 +15067,9 @@ invocations:
           max_lines: {source: fixed, value: '300'}
           table: {source: fixed, value: ''}
           id: {source: fixed, value: ''}
+      - tool: chantier_image
+        mode: callable
+        params: *b2c_chantier_produit
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'Le produit est-il prêt à être publié ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, vérifié, et ce qui reste.'}
@@ -15022,6 +15146,7 @@ invocations:
     queue: works
     priority: 30
     max_tool_turns: 80
+    effort: medium
     compare:
       b2c_builds: false
     prompt: |
@@ -15088,6 +15213,13 @@ invocations:
       fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
       convaincre dès le premier essai, et un produit qui marche sans donner
       envie est « a_corriger ».
+
+      Pour le design, regarde chaque écran comme un directeur artistique
+      exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+      ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+      (une chose principale par écran, lisible sur un téléphone), le soin
+      (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+      de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
 
       Rends le verdict « bon » si un client peut faire chaque scénario sans
       aide et sans tomber sur une erreur ; sinon « a_corriger ». Tes
@@ -17954,6 +18086,14 @@ links:
     title: Le relecteur trouve la vidéo bonne
     from: relire_video
     to: garder_video
+    condition: {field: verdict, op: '=', value: bon}
+    params:
+      venture_id: {source: task, value: venture_id}
+      video_id: {source: task, value: video_id}
+  - id: relecture_video_bonne_vers_scenes
+    title: Les scènes sur mesure d'une vidéo bonne rejoignent la bibliothèque
+    from: relire_video
+    to: garder_scenes_video
     condition: {field: verdict, op: '=', value: bon}
     params:
       venture_id: {source: task, value: venture_id}
@@ -20978,8 +21118,11 @@ changes:
               - c'est beau : un vrai design, soigné et moderne, qui donne envie de
                 s'en servir et de le montrer (une typographie, des couleurs, des
                 espacements et des animations choisis, des écrans finis) ; jamais une
-                page brute qui fait « cheap ». Prends une bibliothèque d'interface
-                reconnue si elle aide ;
+                page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
               - c'est agréable : mets-toi à la place de la personne visée, à sa
                 première utilisation. Ce qu'elle veut faire est simple et rapide, rien
                 ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -21068,8 +21211,11 @@ changes:
               - c'est beau : un vrai design, soigné et moderne, qui donne envie de
                 s'en servir et de le montrer (une typographie, des couleurs, des
                 espacements et des animations choisis, des écrans finis) ; jamais une
-                page brute qui fait « cheap ». Prends une bibliothèque d'interface
-                reconnue si elle aide ;
+                page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
               - c'est agréable : mets-toi à la place de la personne visée, à sa
                 première utilisation. Ce qu'elle veut faire est simple et rapide, rien
                 ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -25546,8 +25692,11 @@ changes:
               - c'est beau : un vrai design, soigné et moderne, qui donne envie de
                 s'en servir et de le montrer (une typographie, des couleurs, des
                 espacements et des animations choisis, des écrans finis) ; jamais une
-                page brute qui fait « cheap ». Prends une bibliothèque d'interface
-                reconnue si elle aide ;
+                page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
               - c'est agréable : mets-toi à la place de la personne visée, à sa
                 première utilisation. Ce qu'elle veut faire est simple et rapide, rien
                 ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -25571,8 +25720,11 @@ changes:
               - c'est beau : un vrai design, soigné et moderne, qui donne envie de
                 s'en servir et de le montrer (une typographie, des couleurs, des
                 espacements et des animations choisis, des écrans finis) ; jamais une
-                page brute qui fait « cheap ». Prends une bibliothèque d'interface
-                reconnue si elle aide ;
+                page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
               - c'est agréable : mets-toi à la place de la personne visée, à sa
                 première utilisation. Ce qu'elle veut faire est simple et rapide, rien
                 ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -25596,8 +25748,11 @@ changes:
               - c'est beau : un vrai design, soigné et moderne, qui donne envie de
                 s'en servir et de le montrer (une typographie, des couleurs, des
                 espacements et des animations choisis, des écrans finis) ; jamais une
-                page brute qui fait « cheap ». Prends une bibliothèque d'interface
-                reconnue si elle aide ;
+                page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
               - c'est agréable : mets-toi à la place de la personne visée, à sa
                 première utilisation. Ce qu'elle veut faire est simple et rapide, rien
                 ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -25621,8 +25776,11 @@ changes:
               - c'est beau : un vrai design, soigné et moderne, qui donne envie de
                 s'en servir et de le montrer (une typographie, des couleurs, des
                 espacements et des animations choisis, des écrans finis) ; jamais une
-                page brute qui fait « cheap ». Prends une bibliothèque d'interface
-                reconnue si elle aide ;
+                page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
               - c'est agréable : mets-toi à la place de la personne visée, à sa
                 première utilisation. Ce qu'elle veut faire est simple et rapide, rien
                 ne la bloque ni ne lui fait perdre ce qu'elle a fait, et tout répond
@@ -25648,6 +25806,13 @@ changes:
               convaincre dès le premier essai, et un produit qui marche sans donner
               envie est « a_corriger ».
 
+              Pour le design, regarde chaque écran comme un directeur artistique
+              exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+              ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+              (une chose principale par écran, lisible sur un téléphone), le soin
+              (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+              de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
+
               Rends le verdict « bon »
   - id: q139_donne_envie_relire_produit
     why: "Le relecteur juge si le produit donne envie (Q139)."
@@ -25665,6 +25830,13 @@ changes:
               fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
               convaincre dès le premier essai, et un produit qui marche sans donner
               envie est « a_corriger ».
+
+              Pour le design, regarde chaque écran comme un directeur artistique
+              exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+              ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+              (une chose principale par écran, lisible sur un téléphone), le soin
+              (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+              de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
 
               Rends le verdict « bon »
   - id: q139_donne_envie_b2c_relire_poc
@@ -25684,6 +25856,13 @@ changes:
               convaincre dès le premier essai, et un produit qui marche sans donner
               envie est « a_corriger ».
 
+              Pour le design, regarde chaque écran comme un directeur artistique
+              exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+              ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+              (une chose principale par écran, lisible sur un téléphone), le soin
+              (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+              de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
+
               Rends le verdict « bon »
   - id: q139_donne_envie_b2c_relire_produit
     why: "Le relecteur juge si le produit donne envie (Q139)."
@@ -25701,6 +25880,13 @@ changes:
               fasse perdre ce qu'on a fait ? Sinon, c'est une remarque : il doit
               convaincre dès le premier essai, et un produit qui marche sans donner
               envie est « a_corriger ».
+
+              Pour le design, regarde chaque écran comme un directeur artistique
+              exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+              ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+              (une chose principale par écran, lisible sur un téléphone), le soin
+              (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+              de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
 
               Rends le verdict « bon »
   - id: q139_premier_essai_concevoir_poc
@@ -26120,6 +26306,767 @@ changes:
 
               Tu peux chercher sur le web, pour vérifier ce que la vidéo affirme ou
               voir ce qui se fait en ce moment sur TikTok.
+  # Q144 : un seul éditeur de fichiers, celui qu'Anthropic donne à Claude.
+  # « Lire un fichier » devient l'éditeur, à sa place et avec ses
+  # paramètres ; « Écrire » et « Modifier » sont retirés (deleted).
+  - id: q144_editeur_construire_poc
+    why: Un seul éditeur de fichiers, celui que Claude connaît (Q144).
+    table: invocation_tools
+    where: {invocation_id: construire_poc, tool_id: chantier_lire}
+    set: {tool_id: {from: chantier_lire, to: chantier_fichiers}}
+  - id: q144_editeur_construire_produit
+    why: Un seul éditeur de fichiers, celui que Claude connaît (Q144).
+    table: invocation_tools
+    where: {invocation_id: construire_produit, tool_id: chantier_lire}
+    set: {tool_id: {from: chantier_lire, to: chantier_fichiers}}
+  - id: q144_editeur_monter_video
+    why: Un seul éditeur de fichiers, celui que Claude connaît (Q144).
+    table: invocation_tools
+    where: {invocation_id: monter_video, tool_id: chantier_lire}
+    set: {tool_id: {from: chantier_lire, to: chantier_fichiers}}
+  - id: q144_editeur_relire_video
+    why: Un seul éditeur de fichiers, celui que Claude connaît (Q144).
+    table: invocation_tools
+    where: {invocation_id: relire_video, tool_id: chantier_lire}
+    set: {tool_id: {from: chantier_lire, to: chantier_fichiers}}
+  - id: q144_editeur_b2c_construire_poc
+    why: Un seul éditeur de fichiers, celui que Claude connaît (Q144).
+    table: invocation_tools
+    where: {invocation_id: b2c_construire_poc, tool_id: chantier_lire}
+    set: {tool_id: {from: chantier_lire, to: chantier_fichiers}}
+  - id: q144_editeur_b2c_construire_produit
+    why: Un seul éditeur de fichiers, celui que Claude connaît (Q144).
+    table: invocation_tools
+    where: {invocation_id: b2c_construire_produit, tool_id: chantier_lire}
+    set: {tool_id: {from: chantier_lire, to: chantier_fichiers}}
+  - id: q144_relecteur_video_en_lecture
+    why: Le relecteur d'une vidéo voit les fichiers sans les modifier (Q144).
+    invocation: relire_video
+    tool: chantier_fichiers
+    add_tool_params:
+      lecture_seule: {source: fixed, value: oui}
+  # Q144 : le monteur et les relecteurs réfléchissent avant d'agir
+  # (Sonnet ne réfléchissait qu'entre deux outils).
+  - id: q144_reflexion_monter_video
+    why: Une réflexion moyenne avant chaque réponse et chaque outil (Q144).
+    table: invocations
+    where: {id: monter_video}
+    set: {effort: {from: '', to: medium}}
+  - id: q144_reflexion_relire_video
+    why: Une réflexion moyenne avant chaque réponse et chaque outil (Q144).
+    table: invocations
+    where: {id: relire_video}
+    set: {effort: {from: '', to: medium}}
+  - id: q144_reflexion_relire_poc
+    why: Une réflexion moyenne avant chaque réponse et chaque outil (Q144).
+    table: invocations
+    where: {id: relire_poc}
+    set: {effort: {from: '', to: medium}}
+  - id: q144_reflexion_relire_produit
+    why: Une réflexion moyenne avant chaque réponse et chaque outil (Q144).
+    table: invocations
+    where: {id: relire_produit}
+    set: {effort: {from: '', to: medium}}
+  - id: q144_reflexion_b2c_relire_poc
+    why: Une réflexion moyenne avant chaque réponse et chaque outil (Q144).
+    table: invocations
+    where: {id: b2c_relire_poc}
+    set: {effort: {from: '', to: medium}}
+  - id: q144_reflexion_b2c_relire_produit
+    why: Une réflexion moyenne avant chaque réponse et chaque outil (Q144).
+    table: invocations
+    where: {id: b2c_relire_produit}
+    set: {effort: {from: '', to: medium}}
+  - id: q144_outils_du_chantier_construire_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+            new: |
+              arrière-plan, pour un serveur), voir et modifier tes fichiers, et
+              regarder une image du chantier (une capture de ton produit).
+  - id: q144_outils_du_chantier_construire_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+            new: |
+              arrière-plan, pour un serveur), voir et modifier tes fichiers, et
+              regarder une image du chantier (une capture de ton produit).
+  - id: q144_outils_du_chantier_b2c_construire_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+            new: |
+              arrière-plan, pour un serveur), voir et modifier tes fichiers, et
+              regarder une image du chantier (une capture de ton produit).
+  - id: q144_outils_du_chantier_b2c_construire_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              arrière-plan, pour un serveur), lire, écrire et modifier un fichier.
+            new: |
+              arrière-plan, pour un serveur), voir et modifier tes fichiers, et
+              regarder une image du chantier (une capture de ton produit).
+  - id: q144_design_soigne_construire_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+            new: |
+              page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
+  - id: q144_design_soigne_construire_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+            new: |
+              page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
+  - id: q144_design_soigne_b2c_construire_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+            new: |
+              page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
+  - id: q144_design_soigne_b2c_construire_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              page brute qui fait « cheap ». Prends une bibliothèque d'interface
+                reconnue si elle aide ;
+            new: |
+              page brute qui fait « cheap ». Suis la direction artistique du
+                plan ; s'il n'en a pas, choisis-en une, franche et propre à ce sujet,
+                et dis-la dans ton compte rendu. Lis /opt/atelier/guides/design.txt
+                avant de dessiner le premier écran. Prends une bibliothèque
+                d'interface reconnue si elle aide ;
+  - id: q144_se_regarder_construire_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - n'essaie pas le POC dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur ordinateur et sur mobile. Vérifie
+                ton travail par des commandes :
+            new: |
+              - regarde ton produit comme la personne le verra : lance-le dans le
+                chantier, puis « capturer http://localhost:8080 -o captures --echelle
+                2 » prend des captures à la taille d'un téléphone, et « --ordinateur »
+                à celle d'un écran d'ordinateur (« capturer --aide » : cliquer, taper,
+                défiler entre deux captures) ; il rend aussi les erreurs de la page.
+                Regarde chaque écran avec « Regarder une image du chantier » : la
+                première page, l'usage et chacun de ses états (vide, en cours,
+                résultat, erreur). Critique-les comme un directeur artistique
+                exigeant (la fin du guide de design), corrige, et recommence tant que
+                tu trouves à redire. Le relecteur l'essaiera ensuite en ligne,
+                scénario par scénario ;
+              - vérifie aussi ton travail par des commandes :
+  - id: q144_se_regarder_construire_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur ordinateur et sur mobile, paiement
+                compris. Vérifie ton travail par des commandes :
+            new: |
+              - regarde ton produit comme la personne le verra : lance-le dans le
+                chantier, puis « capturer http://localhost:8080 -o captures --echelle
+                2 » prend des captures à la taille d'un téléphone, et « --ordinateur »
+                à celle d'un écran d'ordinateur (« capturer --aide » : cliquer, taper,
+                défiler entre deux captures) ; il rend aussi les erreurs de la page.
+                Regarde chaque écran avec « Regarder une image du chantier » : la
+                première page, l'usage et chacun de ses états (vide, en cours,
+                résultat, erreur). Critique-les comme un directeur artistique
+                exigeant (la fin du guide de design), corrige, et recommence tant que
+                tu trouves à redire. Le relecteur l'essaiera ensuite en ligne,
+                scénario par scénario, paiement compris ;
+              - vérifie aussi ton travail par des commandes :
+  - id: q144_se_regarder_b2c_construire_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur mobile et sur ordinateur. Vérifie
+                ton travail par des commandes :
+            new: |
+              - regarde ton produit comme la personne le verra : lance-le dans le
+                chantier, puis « capturer http://localhost:8080 -o captures --echelle
+                2 » prend des captures à la taille d'un téléphone, et « --ordinateur »
+                à celle d'un écran d'ordinateur (« capturer --aide » : cliquer, taper,
+                défiler entre deux captures) ; il rend aussi les erreurs de la page.
+                Regarde chaque écran avec « Regarder une image du chantier » : la
+                première page, l'usage et chacun de ses états (vide, en cours,
+                résultat, erreur). Critique-les comme un directeur artistique
+                exigeant (la fin du guide de design), corrige, et recommence tant que
+                tu trouves à redire. Le relecteur l'essaiera ensuite en ligne,
+                scénario par scénario ;
+              - vérifie aussi ton travail par des commandes :
+  - id: q144_se_regarder_b2c_construire_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              - n'essaie pas le produit dans un navigateur : le relecteur le fera en
+                ligne, scénario par scénario, sur mobile et sur ordinateur, paiement
+                compris. Vérifie ton travail par des commandes :
+            new: |
+              - regarde ton produit comme la personne le verra : lance-le dans le
+                chantier, puis « capturer http://localhost:8080 -o captures --echelle
+                2 » prend des captures à la taille d'un téléphone, et « --ordinateur »
+                à celle d'un écran d'ordinateur (« capturer --aide » : cliquer, taper,
+                défiler entre deux captures) ; il rend aussi les erreurs de la page.
+                Regarde chaque écran avec « Regarder une image du chantier » : la
+                première page, l'usage et chacun de ses états (vide, en cours,
+                résultat, erreur). Critique-les comme un directeur artistique
+                exigeant (la fin du guide de design), corrige, et recommence tant que
+                tu trouves à redire. Le relecteur l'essaiera ensuite en ligne,
+                scénario par scénario, paiement compris ;
+              - vérifie aussi ton travail par des commandes :
+  - id: q144_direction_artistique_concevoir_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: concevoir_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+
+              - plan : ce que le constructeur doit faire, page par page et fonction
+                par fonction, pourquoi, et comment le prospect s'en sert ;
+            new: |
+
+              - plan : ce que le constructeur doit faire, page par page et fonction
+                par fonction, pourquoi, et comment le prospect s'en sert ;
+              - dans le champ « plan », après les écrans : la direction artistique.
+                L'ambiance visée, tirée du monde de la cible (des couleurs, des
+                matières, un ton), la chose dont on se souviendra, et pour chaque
+                écran ses états (vide, en cours, résultat, erreur). Le constructeur
+                la suit ;
+  - id: q144_direction_artistique_concevoir_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: concevoir_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+
+              - plan : ce que le constructeur doit faire, page par page et fonction
+                par fonction : l'inscription, la connexion, le paiement de
+                l'abonnement par Stripe, ce que le compte payant débloque, et
+                comment le client s'en sert ;
+            new: |
+
+              - plan : ce que le constructeur doit faire, page par page et fonction
+                par fonction : l'inscription, la connexion, le paiement de
+                l'abonnement par Stripe, ce que le compte payant débloque, et
+                comment le client s'en sert ;
+              - dans le champ « plan », après les écrans : la direction artistique.
+                L'ambiance visée, tirée du monde de la cible (des couleurs, des
+                matières, un ton), la chose dont on se souviendra, et pour chaque
+                écran ses états (vide, en cours, résultat, erreur). Le constructeur
+                la suit ;
+  - id: q144_direction_artistique_b2c_concevoir_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_concevoir_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+
+              - plan : ce que le constructeur doit faire, écran par écran et
+                fonction par fonction, pourquoi, et comment on s'en sert sur un
+                téléphone. Sa première ligne dit l'action qui compte comme
+                « utiliser le produit », comptée quand elle aboutit : « Usage : une
+                analyse de bail affichée ». Pars de celle de la fiche de l'idée ;
+            new: |
+
+              - plan : ce que le constructeur doit faire, écran par écran et
+                fonction par fonction, pourquoi, et comment on s'en sert sur un
+                téléphone. Sa première ligne dit l'action qui compte comme
+                « utiliser le produit », comptée quand elle aboutit : « Usage : une
+                analyse de bail affichée ». Pars de celle de la fiche de l'idée ;
+              - dans le champ « plan », après les écrans : la direction artistique.
+                L'ambiance visée, tirée du monde de la cible (des couleurs, des
+                matières, un ton), la chose dont on se souviendra, et pour chaque
+                écran ses états (vide, en cours, résultat, erreur). Le constructeur
+                la suit ;
+  - id: q144_direction_artistique_b2c_concevoir_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_concevoir_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+
+              - plan : ce que le constructeur doit faire, écran par écran et
+                fonction par fonction : ce qui reste gratuit et sans compte (au
+                moins tout ce que montrent les vidéos), ce que le paiement débloque,
+                le paiement par Stripe, le compte quand il en faut un (pour un
+                abonnement : retrouver son abonnement et le résilier ; un paiement à
+                l'unité peut s'en passer), et comment le client s'en sert sur son
+                téléphone. Sa première ligne dit l'action qui compte comme
+                « utiliser le produit » : « Usage : une analyse de bail affichée ».
+                Garde celle du petit produit gratuit, sauf raison forte ;
+            new: |
+
+              - plan : ce que le constructeur doit faire, écran par écran et
+                fonction par fonction : ce qui reste gratuit et sans compte (au
+                moins tout ce que montrent les vidéos), ce que le paiement débloque,
+                le paiement par Stripe, le compte quand il en faut un (pour un
+                abonnement : retrouver son abonnement et le résilier ; un paiement à
+                l'unité peut s'en passer), et comment le client s'en sert sur son
+                téléphone. Sa première ligne dit l'action qui compte comme
+                « utiliser le produit » : « Usage : une analyse de bail affichée ».
+                Garde celle du petit produit gratuit, sauf raison forte ;
+              - dans le champ « plan », après les écrans : la direction artistique.
+                L'ambiance visée, tirée du monde de la cible (des couleurs, des
+                matières, un ton), la chose dont on se souviendra, et pour chaque
+                écran ses états (vide, en cours, résultat, erreur). Le constructeur
+                la suit ;
+  - id: q144_note_du_design_relire_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: relire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+            new: |
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+
+              Pour le design, regarde chaque écran comme un directeur artistique
+              exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+              ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+              (une chose principale par écran, lisible sur un téléphone), le soin
+              (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+              de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
+  - id: q144_note_du_design_relire_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: relire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+            new: |
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+
+              Pour le design, regarde chaque écran comme un directeur artistique
+              exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+              ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+              (une chose principale par écran, lisible sur un téléphone), le soin
+              (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+              de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
+  - id: q144_note_du_design_b2c_relire_poc
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_relire_poc}
+    set:
+      prompt:
+        replace:
+          - old: |
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+            new: |
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+
+              Pour le design, regarde chaque écran comme un directeur artistique
+              exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+              ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+              (une chose principale par écran, lisible sur un téléphone), le soin
+              (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+              de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
+  - id: q144_note_du_design_b2c_relire_produit
+    why: "Le constructeur regarde ses écrans et les critique ; le plan dit la direction artistique ; le relecteur note le design (Q144)."
+    table: invocations
+    where: {id: b2c_relire_produit}
+    set:
+      prompt:
+        replace:
+          - old: |
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+            new: |
+              convaincre dès le premier essai, et un produit qui marche sans donner
+              envie est « a_corriger ».
+
+              Pour le design, regarde chaque écran comme un directeur artistique
+              exigeant, et note dans ton compte rendu, de 1 à 5 : l'identité (propre à
+              ce produit et à sa cible, ou un modèle de page de plus ?), la clarté
+              (une chose principale par écran, lisible sur un téléphone), le soin
+              (alignements, espacements, états vides, en cours et d'erreur) et l'envie
+              de s'en servir. Une note sous 4 est une remarque qui dit quoi changer.
+  - id: q144_captures_construire_poc
+    why: Le constructeur regarde les captures de son produit (Q144).
+    invocation: construire_poc
+    add_tools:
+      - tool: chantier_image
+        mode: callable
+        params: {venture_id: {source: task, value: venture_id}, deliverable: {source: fixed, value: poc}, profile: {source: fixed, value: chantier}}
+  - id: q144_captures_construire_produit
+    why: Le constructeur regarde les captures de son produit (Q144).
+    invocation: construire_produit
+    add_tools:
+      - tool: chantier_image
+        mode: callable
+        params: {venture_id: {source: task, value: venture_id}, deliverable: {source: fixed, value: produit}, profile: {source: fixed, value: chantier}, env_secrets: {source: fixed, value: STRIPE_SECRET_KEY=stripe-test.key}}
+  - id: q144_captures_b2c_construire_poc
+    why: Le constructeur regarde les captures de son produit (Q144).
+    invocation: b2c_construire_poc
+    add_tools:
+      - tool: chantier_image
+        mode: callable
+        params: {venture_id: {source: task, value: venture_id}, deliverable: {source: fixed, value: produit}, profile: {source: fixed, value: chantier}}
+  - id: q144_captures_b2c_construire_produit
+    why: Le constructeur regarde les captures de son produit (Q144).
+    invocation: b2c_construire_produit
+    add_tools:
+      - tool: chantier_image
+        mode: callable
+        params: {venture_id: {source: task, value: venture_id}, deliverable: {source: fixed, value: produit}, profile: {source: fixed, value: chantier}, env_secrets: {source: fixed, value: STRIPE_SECRET_KEY=stripe-test.key}}
+  - id: q144_role_construire_poc
+    why: "Le constructeur se relit aussi sur des captures (Q144)."
+    table: invocations
+    where: {id: construire_poc}
+    set:
+      role:
+        from: >-
+          Construit le POC dans le chantier du business, le vérifie par
+          des commandes (le relecteur l'essaie dans le navigateur), et
+          rend son compte rendu. Il reprend le passage précédent : les
+          remarques du relecteur, les consignes d'un humain, ou une
+          publication ratée.
+        to: >-
+          Construit le POC dans le chantier du business, le vérifie par
+          des commandes et en regardant des captures de ses écrans (le
+          relecteur l'essaie ensuite en ligne), et rend son compte
+          rendu. Il reprend le passage précédent : les remarques du
+          relecteur, les consignes d'un humain, ou une publication
+          ratée.
+  - id: q144_role_construire_produit
+    why: "Le constructeur se relit aussi sur des captures (Q144)."
+    table: invocations
+    where: {id: construire_produit}
+    set:
+      role:
+        from: >-
+          Construit le produit fini, payant, dans son chantier :
+          comptes, e-mails, abonnement par Stripe (en mode test dans le
+          chantier et en staging), le service lui-même ; le vérifie par
+          des commandes (le relecteur l'essaie dans le navigateur,
+          paiement compris). Reprend le passage précédent : les
+          remarques du relecteur, les consignes d'un humain, ou une
+          publication ratée.
+        to: >-
+          Construit le produit fini, payant, dans son chantier :
+          comptes, e-mails, abonnement par Stripe (en mode test dans le
+          chantier et en staging), le service lui-même ; le vérifie par
+          des commandes et en regardant des captures de ses écrans (le
+          relecteur l'essaie ensuite en ligne, paiement compris).
+          Reprend le passage précédent : les remarques du relecteur, les
+          consignes d'un humain, ou une publication ratée.
+  - id: q144_role_b2c_construire_poc
+    why: "Le constructeur se relit aussi sur des captures (Q144)."
+    table: invocations
+    where: {id: b2c_construire_poc}
+    set:
+      role:
+        from: >-
+          Construit le petit produit gratuit d'une idée B2C dans son
+          chantier : utilisable sur un téléphone sans compte, avec la
+          liste d'attente et les compteurs que Serge relève ; le vérifie
+          par des commandes (le relecteur l'essaie dans le navigateur),
+          et rend son compte rendu. Il reprend le passage précédent :
+          les remarques du relecteur, les consignes d'un humain, ou une
+          publication ratée.
+        to: >-
+          Construit le petit produit gratuit d'une idée B2C dans son
+          chantier : utilisable sur un téléphone sans compte, avec la
+          liste d'attente et les compteurs que Serge relève ; le vérifie
+          par des commandes et en regardant des captures de ses écrans
+          (le relecteur l'essaie ensuite en ligne), et rend son compte
+          rendu. Il reprend le passage précédent : les remarques du
+          relecteur, les consignes d'un humain, ou une publication
+          ratée.
+  - id: q144_role_b2c_construire_produit
+    why: "Le constructeur se relit aussi sur des captures (Q144)."
+    table: invocations
+    where: {id: b2c_construire_produit}
+    set:
+      role:
+        from: >-
+          Construit la version payante d'un produit B2C dans le chantier
+          du petit produit gratuit : ce qui était gratuit le reste ; le
+          paiement par Stripe (abonnement ou à l'unité, en mode test
+          dans le chantier et en staging) débloque le reste, avec les
+          pages qu'exige la vente à des particuliers et l'annonce à la
+          liste d'attente. Le vérifie par des commandes (le relecteur
+          l'essaie dans le navigateur, paiement compris). Reprend le
+          passage précédent : les remarques du relecteur, les consignes
+          d'un humain, ou une publication ratée.
+        to: >-
+          Construit la version payante d'un produit B2C dans le chantier
+          du petit produit gratuit : ce qui était gratuit le reste ; le
+          paiement par Stripe (abonnement ou à l'unité, en mode test
+          dans le chantier et en staging) débloque le reste, avec les
+          pages qu'exige la vente à des particuliers et l'annonce à la
+          liste d'attente. Le vérifie par des commandes et en regardant
+          des captures de ses écrans (le relecteur l'essaie ensuite en
+          ligne, paiement compris). Reprend le passage précédent : les
+          remarques du relecteur, les consignes d'un humain, ou une
+          publication ratée.
+  - id: q144_video_deux_passages
+    why: >-
+      Une vidéo assemblée de scènes préfaites se corrige vite : deux
+      passages de montage et de relecture suffisent, et le troisième
+      coûtait autant que le premier (Q144).
+    table: invocation_settings
+    where: {invocation_id: compter_passages_video, name: passages_max}
+    set: {value: {from: '3', to: '2'}}
+  - id: q144_monteur_bibliotheque
+    why: >-
+      Le monteur assemble des scènes préfaites d'après montage.json au
+      lieu de tout écrire, avec des mots-clés calés sur la voix, et ne
+      fait une scène sur mesure qu'au besoin (Q144, qui revoit Q139).
+    table: invocations
+    where: {id: monter_video}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              Commence par lire l'exemple, /opt/atelier/exemple (index.html et
+              compositions/) : une vidéo validée, qui donne le niveau attendu. Une
+              scène par fichier dans compositions/, montée dans index.html par
+              data-composition-src ; un seul timeline GSAP en pause par scène,
+              rangé dans window.__timelines sous le nom de la scène ; les couleurs
+              en variables. Ne recopie pas son contenu : reprends sa méthode et
+              son exigence. « hyperframes docs <sujet> » donne la référence du
+              moteur (data-attributes, gsap, compositions, troubleshooting). Tu
+              peux aussi chercher sur le web quand il te manque quelque chose : une
+              référence technique, une idée de mise en scène.
+
+              Dans l'ordre :
+
+              1. La voix. Fais dire le texte de la vidéo, tel quel, avec « Dire un
+                 texte », dans <video_id>/assets/voix.mp3, puis « niveau
+                 assets/voix.mp3 assets/voix.wav » (le niveau sonore des réseaux).
+                 Si la voix existe et que le texte n'a pas changé, garde-la : elle
+                 coûte de l'argent.
+              2. Les mots. Écris le texte dit dans texte.txt, puis « aligner
+                 assets/voix.wav texte.txt » : il écrit assets/mots.json et
+                 assets/mots.js (window.MOTS), avec le début de chaque mot à
+                 quelques centièmes de seconde. Charge assets/mots.js dans
+                 index.html. Chaque animation se cale sur un mot : écris
+                 MOTS[12].debut, avec le mot en commentaire, jamais une seconde
+                 devinée. Ce qui frappe (un tampon, un gros mot) tombe sur le début
+                 du mot, jamais après ; un texte à lire apparaît 0,1 s avant.
+            new: |-
+              Une vidéo s'assemble de scènes préfaites, calées sur la voix : c'est
+              plus rapide, moins cher et plus sûr que de tout écrire. « assembler
+              --scenes » les liste, celles de l'atelier et celles que Serge a déjà
+              faites, chacune avec ce qu'elle montre, ses temps forts et ses
+              variables. Tu écris montage.json, le plan de la vidéo, et « assembler »
+              en écrit index.html et compositions/ (« assembler --aide » : le
+              format). N'écris pas à la main ce qu'une scène de la bibliothèque fait
+              déjà, et ne modifie ni index.html ni compositions/ : ils sont réécrits
+              à chaque assemblage.
+
+              Dans l'ordre :
+
+              1. La voix. Fais dire le texte de la vidéo, tel quel, avec « Dire un
+                 texte », dans <video_id>/assets/voix.mp3, puis « niveau
+                 assets/voix.mp3 assets/voix.wav » (le niveau sonore des réseaux).
+                 Si la voix existe et que le texte n'a pas changé, garde-la : elle
+                 coûte de l'argent.
+              2. Les mots. Écris le texte dit dans texte.txt, puis « aligner
+                 assets/voix.wav texte.txt » : il écrit assets/mots.json, le début
+                 de chaque mot à quelques centièmes de seconde, avec son numéro
+                 (« i »). Dans montage.json, un temps est toujours un numéro de mot,
+                 jamais une seconde devinée : une scène commence sur un mot, et
+                 chacun de ses temps forts tombe sur le mot qui le dit.
+          - old: |-
+              4. Les scènes, 3 à 5, une par idée. Elles sont denses : des objets
+                 du monde du produit, des émojis (« emoji "hot beverage" rocket »
+                 les télécharge dans assets/emoji), un chiffre qui se compte, des
+                 mouvements secondaires, un fond qui vit. Jamais un texte seul sur
+                 un aplat. Pas de sous-titres : chaque idée dite est écrite ou
+                 montrée une fois, par la scène.
+              5. Le son. La voix, à volume 1, sur toute la vidéo. Des bruitages
+                 courts sur les gestes visibles seulement (/opt/atelier/sons, à
+                 copier dans assets/sons) : le pic du son une image après l'image,
+                 volume 0,12 à 0,36. Pas de musique.
+              6. Le contrôle. « controler », depuis le dossier du projet : corrige
+                 toutes les erreurs, et chaque avertissement que tu ne gardes pas
+                 exprès.
+            new: |-
+              4. Les scènes, 3 à 6, une par idée dite. Pour chaque idée, prends la
+                 scène qui la montre le mieux, donne-lui ses variables (des textes
+                 courts, les chiffres de la fiche, des émojis : « emoji "hot
+                 beverage" rocket » les télécharge dans assets/emoji, les captures
+                 du produit) et cale ses temps forts sur les mots. Choisis une
+                 palette franche, propre au sujet, la même pour toute la vidéo.
+              5. Une scène sur mesure, seulement quand aucune ne montre bien une
+                 idée. Écris-la dans scenes/<nom>/, au format de celles de l'atelier
+                 (lis-en deux dans /opt/atelier/scenes/ avant), et monte-la dans
+                 montage.json comme les autres. Fais-la dense (des objets du monde du
+                 produit, un fond qui vit, des mouvements secondaires ; jamais un
+                 texte seul sur un aplat) et générale : ses textes, ses chiffres et
+                 ses images en variables. Si la vidéo est relue « bon », elle rejoint
+                 la bibliothèque et servira aux vidéos suivantes. Sers-toi de ce qui
+                 existe : les guides du moteur (/opt/atelier/guides/hyperframes/,
+                 dont motion.md et look.md), son catalogue d'effets, de transitions
+                 et de composants (« hyperframes catalog <mots> --json », puis
+                 « hyperframes add <nom> » ; jamais un bloc qui montre une vraie
+                 marque ou une vraie appli), l'exemple validé /opt/atelier/exemple,
+                 et le web.
+              6. Les mots-clés. Pas de sous-titres : dans « mots_cles », les quelques
+                 mots qui comptent (un chiffre, un prix, un résultat), chacun calé
+                 sur le mot de la voix qui le dit ; jamais un mot-clé qui répète un
+                 texte déjà à l'écran.
+              7. Le son. La voix, que pose « assembler ». Des bruitages courts sur
+                 les gestes visibles seulement, dans « sons » (/opt/atelier/sons) :
+                 volume 0,12 à 0,36. Pas de musique.
+              8. L'assemblage et le contrôle. « assembler », puis « controler »,
+                 depuis le dossier du projet : corrige ce que dit l'assembleur,
+                 toutes les erreurs du contrôle et chaque avertissement que tu ne
+                 gardes pas exprès.
+  - id: q144_role_monter_video
+    why: "Le monteur assemble des scènes préfaites (Q144)."
+    table: invocations
+    where: {id: monter_video}
+    set:
+      role:
+        from: >-
+          Monte la vidéo dans son atelier (un chantier avec HyperFrames) : fait
+          dire le texte, cale chaque animation sur un mot de la voix, capture le
+          site du produit, écrit les scènes, les contrôle et les corrige.
+          Reprend le passage précédent : les remarques du relecteur ou d'un
+          humain.
+        to: >-
+          Monte la vidéo dans son atelier (un chantier avec HyperFrames) : fait
+          dire le texte, capture le site du produit, assemble des scènes
+          préfaites calées sur les mots de la voix (et en écrit une sur mesure
+          quand aucune ne convient), les contrôle et les corrige. Reprend le
+          passage précédent : les remarques du relecteur ou d'un humain.
+  - id: q144_relecteur_video_montage
+    why: >-
+      Le relecteur lit montage.json et les scènes sur mesure, et dit ses
+      corrections dans les termes du montage ; la vidéo n'a plus que
+      deux passages (Q144).
+    table: invocations
+    where: {id: relire_video}
+    set:
+      prompt:
+        replace:
+          - old: |-
+              2. Lis le code : <video_id>/index.html, chaque scène de
+                 <video_id>/compositions/, et <video_id>/assets/mots.json (le début
+                 de chaque mot de la voix).
+            new: |-
+              2. Lis le plan : <video_id>/montage.json (les scènes choisies, leurs
+                 variables, les numéros des mots sur lesquels elles se calent, les
+                 mots-clés) et <video_id>/assets/mots.json (le début de chaque mot de
+                 la voix). Lis le code des scènes sur mesure, dans
+                 <video_id>/scenes/ ; les autres viennent de la bibliothèque, déjà
+                 éprouvées : juge leur choix et leurs variables.
+          - old: |-
+              - le calage : une animation dont le temps n'est pas lu dans MOTS
+                (une seconde écrite en dur), ou calée sur le mauvais mot ; un
+                objet qui frappe après son mot ; une ligne qui reste trop peu pour
+                être lue ;
+              - une scène pauvre : un texte seul sur un aplat, la même transition
+                à chaque coupe, une coupe qui saute, des sous-titres qui répètent
+                un texte déjà à l'écran ;
+            new: |-
+              - le calage : une scène ou un temps fort calé sur le mauvais mot,
+                une seconde écrite en dur dans une scène sur mesure ; un objet qui
+                frappe après son mot ; une ligne ou un mot-clé qui reste trop peu
+                pour être lu ;
+              - une scène pauvre ou mal choisie : un texte seul sur un aplat, une
+                scène qui ne montre pas l'idée dite, la même transition à chaque
+                coupe, une coupe qui saute, un mot-clé qui répète un texte déjà à
+                l'écran ;
+          - old: |-
+              « t=4,2 s · scène · le problème → la correction exacte ». Ne propose
+              pas de refaire ce qui marche.
+            new: |-
+              « t=4,2 s · scène · le problème → la correction exacte », dans les
+              termes du montage quand elle y tient (une autre scène, une variable,
+              un autre mot pour un temps fort). Ne propose pas de refaire ce qui
+              marche : la vidéo n'a que deux passages.
 deleted:
   invocations:
     # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part
@@ -26213,6 +27160,10 @@ deleted:
     - {invocation: concevoir_poc, name: prospects_min}
     - {invocation: concevoir_poc, name: prospects_max}
   tools:
+    # Un seul éditeur de fichiers à la place des trois (Q144).
+    - chantier_lire
+    - chantier_ecrire
+    - chantier_modifier
     # Le choix des idées B2C ne lit plus que les candidates de son cycle
     # (Q141).
     - b2c_idees_candidates

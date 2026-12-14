@@ -1,0 +1,233 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; background: var(--color-ground); overflow: hidden; }
+    #SCENE-monde { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+    #SCENE-monde, #SCENE-monde * { box-sizing: border-box; }
+    #SCENE-points { position: absolute; left: -120px; top: -120px; width: 1320px; height: 2160px; background-image: radial-gradient(circle, color-mix(in srgb, var(--color-ink) 11%, transparent) 0 5px, transparent 6px); background-size: 60px 60px; }
+    /* De grandes bulles vides qui montent lentement derrière la conversation. */
+    .SCENE-fantome { position: absolute; left: 0; top: 0; border: 12px solid color-mix(in srgb, var(--color-ink) 13%, transparent); border-radius: 60px; }
+    .SCENE-fantome::after { content: ""; position: absolute; left: 50px; bottom: -48px; width: 0; height: 0; border-left: 0 solid transparent; border-right: 46px solid transparent; border-top: 46px solid color-mix(in srgb, var(--color-ink) 13%, transparent); }
+    /* Un énorme point d'interrogation derrière, qui devient un point d'exclamation à la réponse. */
+    .SCENE-signe { position: absolute; left: 0; top: 0; width: 700px; height: 1100px; text-align: center; font: 400 1100px "League Gothic", sans-serif; line-height: 1100px; }
+    #SCENE-interro { color: color-mix(in srgb, var(--color-ink) 10%, transparent); }
+    #SCENE-exclam { color: color-mix(in srgb, var(--color-accent) 30%, transparent); }
+    /* L'heure, en tête de conversation. */
+    #SCENE-heure { position: absolute; left: 120px; top: 474px; width: 660px; text-align: center; }
+    #SCENE-heure span { display: inline-block; padding: 8px 30px; border-radius: 34px; background: var(--color-paper); border: 5px solid var(--color-ink); font: 700 38px "Space Mono", monospace; line-height: 48px; color: var(--color-ink); white-space: nowrap; }
+    /* Les bulles. */
+    .SCENE-bulle { position: absolute; top: 0; max-width: 544px; padding: 24px 34px 30px; border-radius: 46px; font: 700 64px "Inter", sans-serif; line-height: 1.16; overflow-wrap: break-word; text-wrap: pretty; }
+    #SCENE-question { left: 236px; background: var(--color-paper); color: var(--color-ink); border: 7px solid var(--color-ink); border-bottom-left-radius: 10px; box-shadow: 12px 12px 0 var(--color-ink); }
+    #SCENE-reponse { right: 300px; max-width: 580px; background: var(--color-ink); color: var(--color-paper); border: 7px solid var(--color-ink); border-bottom-right-radius: 10px; box-shadow: 12px 12px 0 var(--color-accent); }
+    .SCENE-avatar { position: absolute; left: 0; top: 0; width: 104px; height: 104px; border-radius: 50%; border: 7px solid var(--color-ink); background: var(--color-paper); overflow: hidden; display: flex; align-items: center; justify-content: center; font: 400 56px "Archivo Black", sans-serif; color: var(--color-ink); }
+    .SCENE-avatar img { width: 78px; height: 78px; }
+    #SCENE-av-r { background: var(--color-accent); }
+    .SCENE-frappe { position: absolute; left: 0; top: 0; width: 200px; height: 104px; border-radius: 52px; }
+    #SCENE-frappe { border-bottom-right-radius: 10px; background: var(--color-ink); box-shadow: 10px 10px 0 var(--color-accent); }
+    #SCENE-frappe-q { border-bottom-left-radius: 10px; background: var(--color-paper); border: 7px solid var(--color-ink); box-shadow: 10px 10px 0 var(--color-ink); }
+    .SCENE-pt { position: absolute; top: 38px; width: 28px; height: 28px; border-radius: 50%; background: var(--color-paper); }
+    #SCENE-frappe-q .SCENE-pt { top: 31px; background: var(--color-ink); }
+    #SCENE-lu { position: absolute; left: 0; top: 0; font: 700 32px "Space Mono", monospace; line-height: 40px; color: var(--color-ink); white-space: nowrap; }
+    #SCENE-reaction { position: absolute; left: 0; top: 0; width: 150px; height: 150px; }
+    #SCENE-reaction-corps { width: 150px; height: 150px; border-radius: 50%; background: var(--color-paper); border: 7px solid var(--color-ink); box-shadow: 8px 8px 0 var(--color-ink); display: flex; align-items: center; justify-content: center; }
+    #SCENE-reaction-corps img { width: 104px; height: 104px; }
+    #SCENE-coche { width: 70px; height: 40px; border-left: 20px solid var(--color-accent); border-bottom: 20px solid var(--color-accent); transform: translateY(-8px) rotate(-45deg); }
+    #SCENE-rideau { position: absolute; left: 0; top: 0; border-radius: 46px; border-bottom-right-radius: 10px; background: var(--color-ink); }
+    .SCENE-eclat { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    .SCENE-eclat i { position: absolute; left: -6px; top: -20px; width: 12px; height: 40px; background: var(--color-accent); }
+  </style>
+  <div id="root" data-composition-id="SCENE" data-width="1080" data-height="1920">
+    <!-- data-font-family : déclare les polices au compilateur même si une variable casse la feuille de style (une apostrophe droite y ouvre une chaîne CSS). -->
+    <div id="SCENE-monde" data-font-family='"Inter", "Archivo Black", "Space Mono", "League Gothic"'>
+      <div id="SCENE-points" data-layout-ignore></div>
+      <div id="SCENE-interro" class="SCENE-signe" data-layout-ignore>?</div>
+      <div id="SCENE-exclam" class="SCENE-signe" data-layout-ignore>!</div>
+      <div id="SCENE-fantomes" data-layout-ignore></div>
+      <div id="SCENE-heure"><span id="SCENE-heure-txt"></span></div>
+      <div id="SCENE-frappe-q" class="SCENE-frappe" data-layout-ignore><div id="SCENE-q1" class="SCENE-pt" style="left: 35px"></div><div id="SCENE-q2" class="SCENE-pt" style="left: 79px"></div><div id="SCENE-q3" class="SCENE-pt" style="left: 123px"></div></div>
+      <div id="SCENE-question" class="SCENE-bulle"><span id="SCENE-question-txt"></span></div>
+      <div id="SCENE-av-q" class="SCENE-avatar" data-layout-ignore></div>
+      <div id="SCENE-frappe" class="SCENE-frappe" data-layout-ignore><div id="SCENE-p1" class="SCENE-pt" style="left: 42px"></div><div id="SCENE-p2" class="SCENE-pt" style="left: 86px"></div><div id="SCENE-p3" class="SCENE-pt" style="left: 130px"></div></div>
+      <div id="SCENE-reponse" class="SCENE-bulle"><span id="SCENE-reponse-txt"></span></div>
+      <div id="SCENE-av-r" class="SCENE-avatar" data-layout-ignore></div>
+      <div id="SCENE-lu"></div>
+      <div id="SCENE-eclat" class="SCENE-eclat" data-layout-ignore></div>
+      <div id="SCENE-reaction" data-layout-allow-overlap data-layout-allow-occlusion><div id="SCENE-reaction-corps"></div></div>
+      <div id="SCENE-rideau" data-layout-ignore></div>
+    </div>
+  </div>
+  <script>
+    const v = window.__hyperframes.getVariables();
+    const D = Math.max(2, Number(v.duree) || 6);
+    const SORTIE = v.sortie === true || v.sortie === "true";
+    const FIN = SORTIE ? D - 0.4 : D - 0.15;
+    // Les temps forts : ceux de la voix, sinon répartis ; toujours dans l'ordre et dans la scène.
+    const PARDEFAUT = [0.08, 0.5, 0.8];
+    const brut = Array.isArray(v.temps) ? v.temps : [];
+    const T = [];
+    for (let k = 0; k < 3; k++) {
+      let t = Number(brut[k]);
+      if (!isFinite(t)) t = PARDEFAUT[k] * FIN;
+      t = Math.min(Math.max(t, 0), FIN - 0.1 * (2 - k));
+      if (k > 0) t = Math.max(t, T[k - 1] + 0.25);
+      T.push(+t.toFixed(3));
+    }
+    const avant = (t, d) => Math.max(0, t - d);
+    const $ = (id) => document.getElementById(id);
+    const chaine = (x) => String(x ?? "").trim();
+
+    // Les textes (toujours par textContent) et les images.
+    $("SCENE-question-txt").textContent = chaine(v.question);
+    $("SCENE-reponse-txt").textContent = chaine(v.reponse);
+    const heure = chaine(v.heure);
+    if (heure) $("SCENE-heure-txt").textContent = heure;
+    else $("SCENE-heure").style.display = "none";
+    const lu = chaine(v.vu);
+    $("SCENE-lu").textContent = lu || "Vu";
+    const avatar = (id, src, defaut) => {
+      const el = $(id);
+      if (src) {
+        const img = document.createElement("img");
+        img.id = id + "-img";
+        img.alt = "";
+        img.src = src;
+        el.appendChild(img);
+      } else if (defaut) el.textContent = defaut;
+      else el.style.display = "none";
+    };
+    avatar("SCENE-av-q", chaine(v.image_question), "?");
+    avatar("SCENE-av-r", chaine(v.image_reponse), "");
+    const srcReaction = chaine(v.reaction);
+    if (srcReaction) {
+      const img = document.createElement("img");
+      img.id = "SCENE-reaction-img";
+      img.alt = "";
+      img.src = srcReaction;
+      $("SCENE-reaction-corps").appendChild(img);
+    } else {
+      const c = document.createElement("div");
+      c.id = "SCENE-coche";
+      $("SCENE-reaction-corps").appendChild(c);
+    }
+
+    // Mise en page : les deux bulles se réduisent ensemble jusqu'à tenir sous la bande des mots-clés (en haut).
+    const HAUT = heure ? 572 : 486, BAS = 1236, ECART = 62;
+    const q = $("SCENE-question"), r = $("SCENE-reponse");
+    let px = 68;
+    const pose = () => { q.style.fontSize = px + "px"; r.style.fontSize = px + "px"; };
+    pose();
+    while (px > 30 && (q.offsetHeight + r.offsetHeight + ECART > BAS - HAUT || q.scrollWidth > q.clientWidth || r.scrollWidth > r.clientWidth)) {
+      px -= 2;
+      pose();
+    }
+    const libre = BAS - HAUT - (q.offsetHeight + r.offsetHeight + ECART);
+    const yQ = HAUT + Math.max(0, libre * 0.35);
+    const yR = yQ + q.offsetHeight + ECART;
+    const bordR = 780, gaucheR = bordR - r.offsetWidth;
+    q.style.top = yQ + "px";
+    r.style.top = yR + "px";
+
+    const tl = gsap.timeline({ paused: true });
+    for (let k = 0; k < 8; k++) {
+      const trait = document.createElement("i");
+      trait.style.transform = `rotate(${k * 45 + 22}deg) translateY(-120px)`;
+      $("SCENE-eclat").appendChild(trait);
+    }
+    const secousse = (quand, dx) =>
+      tl.to("#SCENE-monde", { keyframes: [{ x: dx, duration: 0.033 }, { x: -dx * 0.5, duration: 0.033 }, { x: 0, duration: 0.033 }], ease: "none" }, quand);
+    const repete = (debut, fin, cycle) => Math.max(0, Math.floor((fin - debut) / cycle) - 1);
+
+    // Le fond : les points glissent, de grandes bulles vides montent.
+    tl.fromTo("#SCENE-points", { x: 0, y: 0 }, { x: -60 * Math.max(1, Math.round(D / 3)), y: -60 * Math.max(1, Math.round(D / 2)), duration: D, ease: "none" }, 0);
+    const fantomes = [[640, 1240, 340, 200, 0], [-120, 760, 300, 180, 1], [700, 260, 260, 150, 2], [60, 1480, 380, 220, 3]];
+    fantomes.forEach(([x, y, w, h, k]) => {
+      const el = document.createElement("div");
+      el.className = "SCENE-fantome";
+      el.id = "SCENE-f" + k;
+      el.style.width = w + "px";
+      el.style.height = h + "px";
+      $("SCENE-fantomes").appendChild(el);
+      tl.fromTo(el, { x, y, rotation: k % 2 ? -4 : 5 }, { y: y - 90 - 25 * k, rotation: k % 2 ? 3 : -3, duration: D, ease: "none" }, 0);
+    });
+
+    // Le grand « ? » se balance, puis cède la place à un grand « ! » quand la réponse arrive.
+    tl.set(["#SCENE-interro", "#SCENE-exclam"], { x: 420, y: 760, transformOrigin: "50% 80%" }, 0);
+    tl.fromTo("#SCENE-interro", { rotation: -8, scale: 0.92 }, { rotation: 6, scale: 1, duration: Math.max(0.1, T[1] - 0.25), ease: "sine.inOut" }, 0);
+    tl.to("#SCENE-interro", { scale: 0, rotation: 40, duration: 0.2, ease: "power3.in" }, avant(T[1], 0.2));
+    tl.fromTo("#SCENE-exclam", { scale: 0, rotation: -30 }, { scale: 1, rotation: 6, duration: 0.45, ease: "back.out(2)" }, T[1]);
+    tl.to("#SCENE-exclam", { rotation: -4, duration: Math.max(0.3, D - T[1] - 0.45), ease: "sine.inOut" }, T[1] + 0.45);
+
+    // L'heure est là dès la première image.
+    if (heure) tl.fromTo("#SCENE-heure-txt", { opacity: 0.4, y: -14 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 0);
+
+    // 1. La question arrive comme un message reçu : l'avatar d'abord, puis la bulle.
+    const yAvQ = yQ + q.offsetHeight - 104;
+    tl.set("#SCENE-av-q", { x: 120, y: yAvQ }, 0);
+    tl.fromTo("#SCENE-av-q", { scale: 0.75 }, { scale: 1, duration: 0.3, ease: "back.out(2.4)" }, 0);
+    // Avant la question, l'autre côté écrit déjà : la vignette montre une conversation qui commence.
+    const yFrappeQ = yQ + Math.min(q.offsetHeight, 200) - 104;
+    tl.set("#SCENE-frappe-q", { x: 236, y: yFrappeQ, transformOrigin: "0% 100%" }, 0);
+    if (T[0] > 0.3) {
+      tl.fromTo("#SCENE-frappe-q", { scale: 0.7 }, { scale: 1, duration: 0.25, ease: "back.out(2.4)" }, 0);
+      ["#SCENE-q1", "#SCENE-q2", "#SCENE-q3"].forEach((p, k) => {
+        tl.to(p, { keyframes: [{ y: -16, duration: 0.15, ease: "power2.out" }, { y: 0, duration: 0.15, ease: "power2.in" }, { y: 0, duration: 0.25 }], repeat: repete(0.1 * k, T[0] - 0.1, 0.55) }, 0.1 * k);
+      });
+      tl.to("#SCENE-frappe-q", { scale: 0, duration: 0.1, ease: "power2.in" }, avant(T[0], 0.12));
+    } else tl.set("#SCENE-frappe-q", { scale: 0 }, 0);
+    tl.set("#SCENE-question", { transformOrigin: "0% 100%" }, 0);
+    // Dite tout de suite, la question est déjà à moitié là sur la première image (la vignette).
+    const deja = T[0] < 0.15;
+    tl.fromTo("#SCENE-question", { opacity: deja ? 0.5 : 0, scale: deja ? 0.7 : 0.4 }, { opacity: 1, scale: 1, duration: 0.32, ease: "back.out(1.7)" }, avant(T[0], 0.1));
+    secousse(T[0] + 0.12, 7);
+
+    // L'autre côté écrit : trois points qui sautent, en suite fixe, jusqu'à la réponse.
+    const debutFrappe = Math.max(0, Math.min(T[0] + 0.4, T[1] - 0.35));
+    const yAvR = yR + r.offsetHeight - 104;
+    tl.set("#SCENE-frappe", { x: bordR - 200, y: yR + Math.min(r.offsetHeight, 200) - 104, transformOrigin: "100% 100%", scale: 0 }, 0);
+    if (T[1] - debutFrappe > 0.3) {
+      tl.to("#SCENE-frappe", { scale: 1, duration: 0.2, ease: "back.out(2.4)" }, debutFrappe);
+      ["#SCENE-p1", "#SCENE-p2", "#SCENE-p3"].forEach((p, k) => {
+        tl.to(p, { keyframes: [{ y: -16, duration: 0.15, ease: "power2.out" }, { y: 0, duration: 0.15, ease: "power2.in" }, { y: 0, duration: 0.25 }], repeat: repete(debutFrappe + 0.1 * k, T[1] - 0.1, 0.55) }, debutFrappe + 0.1 * k + 0.1);
+      });
+      tl.to("#SCENE-frappe", { scale: 0, duration: 0.1, ease: "power2.in" }, T[1] - 0.12);
+    }
+
+    // 2. La réponse arrive de l'autre côté, avec son avatar.
+    tl.set("#SCENE-av-r", { x: bordR + 18, y: yAvR }, 0);
+    tl.fromTo("#SCENE-av-r", { scale: 0 }, { scale: 1, duration: 0.3, ease: "back.out(2.4)" }, avant(T[1], 0.12));
+    tl.set("#SCENE-reponse", { transformOrigin: "100% 100%" }, 0);
+    tl.fromTo("#SCENE-reponse", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.32, ease: "back.out(1.7)" }, avant(T[1], 0.1));
+    secousse(T[1] + 0.12, -7);
+    // « Vu » sous la question, quand la réponse part.
+    tl.set("#SCENE-lu", { x: 236, y: yQ + q.offsetHeight + 16 }, 0);
+    tl.fromTo("#SCENE-lu", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, T[1] + 0.15);
+
+    // 3. La réaction claque sur le coin de la réponse.
+    // Elle pend sous le coin de la bulle, comme une réaction, sans cacher le texte.
+    tl.set("#SCENE-reaction", { x: gaucheR + 10, y: yR + r.offsetHeight - 34, rotation: -12 }, 0);
+    tl.fromTo("#SCENE-reaction-corps", { opacity: 0, scale: 1.9 }, { opacity: 1, scale: 1, duration: 0.1, ease: "power4.in" }, avant(T[2], 0.1));
+    tl.set("#SCENE-eclat", { x: gaucheR + 85, y: yR + r.offsetHeight + 41 }, 0);
+    tl.fromTo("#SCENE-eclat", { opacity: 0, scale: 0.45 }, { opacity: 1, scale: 1, duration: 0.07, ease: "power2.out" }, T[2]);
+    tl.to("#SCENE-eclat", { opacity: 0, scale: 1.5, duration: 0.22, ease: "power2.out" }, T[2] + 0.07);
+    tl.to("#SCENE-reponse", { keyframes: [{ scale: 1.05, duration: 0.06 }, { scale: 1, duration: 0.3, ease: "back.out(3)" }] }, T[2]);
+    secousse(T[2], 11);
+    // Puis la réaction se balance doucement.
+    tl.to("#SCENE-reaction", { keyframes: [{ rotation: -4, duration: 0.5, ease: "sine.inOut" }, { rotation: -12, duration: 0.5, ease: "sine.inOut" }], repeat: repete(T[2] + 0.3, FIN, 1) }, T[2] + 0.3);
+
+    // La sortie : la bulle de réponse grandit jusqu'à couvrir l'écran.
+    if (SORTIE) {
+      // L'échelle qui couvre tout l'écran depuis le centre de la bulle, quelle que soit sa taille.
+      const w = r.offsetWidth, h = r.offsetHeight, cx = gaucheR + w / 2, cy = yR + h / 2;
+      const echelle = 1.7 * Math.max((2 * Math.max(cx, 1080 - cx)) / w, (2 * Math.max(cy, 1920 - cy)) / h);
+      // Un rideau de la taille de la bulle prend sa place, puis grandit.
+      const rideau = $("SCENE-rideau");
+      rideau.style.width = w + "px";
+      rideau.style.height = h + "px";
+      tl.set("#SCENE-rideau", { x: gaucheR, y: yR, opacity: 0 }, 0);
+      tl.set("#SCENE-rideau", { opacity: 1 }, D - 0.36);
+      tl.set("#SCENE-reponse", { opacity: 0 }, D - 0.36);
+      tl.to(["#SCENE-reaction", "#SCENE-av-r", "#SCENE-lu", "#SCENE-heure-txt", "#SCENE-question-txt"], { opacity: 0, duration: 0.1, ease: "power2.in" }, D - 0.36);
+      tl.to("#SCENE-rideau", { scale: echelle, borderRadius: 0, duration: 0.35, ease: "power3.in" }, D - 0.35);
+    }
+    window.__timelines["SCENE"] = tl;
+  </script>
+</template>

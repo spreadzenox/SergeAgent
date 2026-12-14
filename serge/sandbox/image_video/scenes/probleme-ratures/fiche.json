@@ -1,0 +1,19 @@
+{
+  "nom": "probleme-ratures",
+  "titre": "Le problème sur une feuille de cahier : 2 à 4 mauvaises solutions écrites, raturées une à une au feutre",
+  "quand": "Quand la voix énumère ce qu'on a déjà essayé et qui ne marche pas (avant d'amener Serge comme la vraie solution).",
+  "temps": [
+    "la 1re mauvaise solution est rejetée : son trait de feutre se termine",
+    "la 2e est rejetée",
+    "la 3e est rejetée (s'il y en a une ; sinon ce temps est ignoré)",
+    "la 4e est rejetée (s'il y en a une ; sinon ce temps est ignoré)"
+  ],
+  "variables": [
+    {"id": "solutions", "type": "liste", "label": "Les mauvaises solutions dans l'ordre où la voix les rejette, de 2 à 4 textes de 40 caractères au plus", "exemple": ["Des flyers dans les boîtes", "Une page Facebook oubliée", "Payer une agence 2 000 €"], "requis": true, "max": 4},
+    {"id": "probleme", "type": "texte", "label": "Le problème, en titre de la feuille (facultatif)", "exemple": "Trouver des clients ?", "requis": false, "max": 40},
+    {"id": "image", "type": "image", "label": "Une image collée au coin de la feuille, qui sursaute à chaque rature (assets/emoji/…svg)", "exemple": "assets/emoji/tired_face.svg", "requis": false}
+  ],
+  "duree_min": 2.5,
+  "duree_max": 12,
+  "place_mots_cles": "aucune"
+}

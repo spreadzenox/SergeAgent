@@ -62,6 +62,30 @@ def drop_old_images(
         content[index] = {'type': 'text', 'text': note or '…'}
 
 
+def tool_text(outcome: Mapping[str, Any]) -> str:
+    """Le résultat d'un outil, tel que le modèle le lit : ses champs courts
+    en JSON sur une ligne, puis chaque long texte tel quel, sous son nom.
+
+    Un texte de plusieurs lignes (un fichier lu, la sortie d'une commande)
+    n'est pas échappé dans du JSON : le modèle le lit comme à l'écran et
+    peut en recopier un passage exact, pour le remplacer. Exemple :
+
+        {"ok": true, "exit_code": 1}
+        --- output ---
+        FAIL tests/app.test.js
+    """
+    longs = {k: v for k, v in outcome.items() if _long(v)}
+    courts = {k: v for k, v in outcome.items() if k not in longs}
+    parts = [f'--- {k} ---\n{v}' for k, v in longs.items()]
+    if courts or not parts:
+        parts.insert(0, json.dumps(courts, ensure_ascii=False, default=str))
+    return '\n'.join(parts)
+
+
+def _long(value: Any) -> bool:
+    return isinstance(value, str) and ('\n' in value or len(value) > 200)
+
+
 def bounded(texte: str, limite: int, note: str) -> str:
     """Un résultat d'outil coupé à ``limite`` caractères, avec une note
     dont le repère ``{reste}`` dit combien de caractères ont été coupés."""
