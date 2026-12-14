@@ -326,14 +326,31 @@ class CarteDansLeNavigateurTests(McBrowserCase):
             '1. Pré-prospection'
         )
         expect(case.locator('.carte-derniere')).to_have_text('jamais lancée')
-        # Tirer le fond déplace la carte ; la molette zoome.
-        depart = self._vue(page)
         boite = page.locator('[data-carte="vue"]').bounding_box()
         assert boite is not None
         x, y = (
             boite['x'] + boite['width'] - 40,
             boite['y'] + boite['height'] - 40,
         )
+        # Tirer depuis une case déplace la carte, sans ouvrir son détail.
+        depart = self._vue(page)
+        sur_case = case.locator('.carte-carte').bounding_box()
+        assert sur_case is not None
+        cx, cy = sur_case['x'] + 30, sur_case['y'] + 15
+        page.mouse.move(cx, cy)
+        page.mouse.down()
+        page.mouse.move(cx + 120, cy + 60, steps=4)
+        page.mouse.up()
+        self.assertNotEqual(self._vue(page), depart)
+        expect(page.locator('[data-carte="fiche"]')).to_be_hidden()
+        # Un clic qui tremble de 2 px ne décale rien.
+        depart = self._vue(page)
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 2, y + 1)
+        page.mouse.up()
+        self.assertEqual(self._vue(page), depart)
+        # Tirer le fond déplace la carte ; la molette zoome.
         page.mouse.move(x, y)
         page.mouse.down()
         page.mouse.move(x - 180, y - 90, steps=4)

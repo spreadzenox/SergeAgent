@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from serge.db.store import append_event, utcnow
+from serge.interpreter.echec import prevenir_echec
 from serge.interpreter.flow import pass_links
 from serge.interpreter.intro import serge_text
 from serge.interpreter.output import check_answer, load_fields, parse_answer
@@ -367,7 +368,8 @@ def _run(
 
 
 def fail_task(conn: sqlite3.Connection, task_id: str, error: str) -> None:
-    """Marque une tâche en échec, avec la raison, et le note au journal."""
+    """Marque une tâche en échec, avec la raison, le note au journal, et
+    prévient Julien et Clem par un ticket « Tâche échouée » (Q142)."""
     finish_task(conn, task_id, error=error)
     row = conn.execute(
         'SELECT invocation_id FROM tasks WHERE id=?', (task_id,)
@@ -378,3 +380,4 @@ def fail_task(conn: sqlite3.Connection, task_id: str, error: str) -> None:
         type='task.failed',
         payload={'task': task_id, 'error': error[:500]},
     )
+    prevenir_echec(conn, task_id, error)

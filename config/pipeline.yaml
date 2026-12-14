@@ -11493,6 +11493,10 @@ invocations:
       humain peut avoir donné une consigne (« consigne », dans les
       paramètres de la tâche) : elle passe avant le reste.
 
+      Tu peux chercher sur le web ce qui se fait et ce qui marche en ce
+      moment sur TikTok autour de ce sujet : un format, une tendance, une
+      façon d'accrocher. Inspire-t'en sans recopier personne.
+
       Si tu reçois « La vidéo à réécrire », elle est déjà écrite et montée,
       et elle te revient avec des remarques : celles d'un humain (toutes,
       même celles d'un passage d'avant) et celles du relecteur. Réécris-la
@@ -11595,6 +11599,8 @@ invocations:
         max_rows: 50
         params:
           venture_id: {source: task, value: venture_id}
+      # Une recherche web simple, sans navigateur (décision Q143).
+      - &recherche_video {tool: web_search, mode: callable, max_calls: 5}
     output:
       - {path: angle, type: text, description: 'L''angle de la vidéo, en une phrase.'}
       - {path: accroche, type: text, description: La première phrase dite.}
@@ -11664,6 +11670,7 @@ invocations:
         label: Où le produit est en ligne
         params:
           venture_id: {source: task, value: venture_id}
+      - *recherche_video
     output:
       - {path: angle, type: text, description: 'L''angle de la vidéo, en une phrase.'}
       - {path: accroche, type: text, description: La première phrase dite.}
@@ -11727,7 +11734,9 @@ invocations:
       rangé dans window.__timelines sous le nom de la scène ; les couleurs
       en variables. Ne recopie pas son contenu : reprends sa méthode et
       son exigence. « hyperframes docs <sujet> » donne la référence du
-      moteur (data-attributes, gsap, compositions, troubleshooting).
+      moteur (data-attributes, gsap, compositions, troubleshooting). Tu
+      peux aussi chercher sur le web quand il te manque quelque chose : une
+      référence technique, une idée de mise en scène.
 
       Dans l'ordre :
 
@@ -11848,6 +11857,7 @@ invocations:
         max_rows: 50
         params:
           venture_id: {source: task, value: venture_id}
+      - *recherche_video
     output:
       - {path: fini, type: choice, choices: [oui, non], description: 'La vidéo est-elle prête à être relue ?'}
       - {path: compte_rendu, type: text, description: 'Ce qui a été fait, contrôlé, et ce qui reste.'}
@@ -11935,6 +11945,9 @@ invocations:
       dans celle-ci, même celle d'un passage d'avant. Son dossier est <video_id> (« video_id », dans
       les paramètres de la tâche).
 
+      Tu peux chercher sur le web, pour vérifier ce que la vidéo affirme ou
+      voir ce qui se fait en ce moment sur TikTok.
+
       1. Regarde les planches, avec « Regarder une image du chantier » :
          <video_id>/revue/review-beats.jpg (le début et le milieu de chaque
          scène), <video_id>/revue/review-phone.jpg (à la taille d'un
@@ -11997,6 +12010,7 @@ invocations:
         max_rows: 50
         params:
           venture_id: {source: task, value: venture_id}
+      - *recherche_video
     output:
       - {path: verdict, type: choice, choices: [bon, a_corriger], description: 'Un humain peut-il la publier telle quelle ?'}
       - {path: remarques, type: text, description: 'Les défauts, un par ligne ; vide si tout va bien.'}
@@ -26041,6 +26055,71 @@ changes:
     table: invocations
     where: {id: monter_video}
     set: {model_tier: {from: code, to: smart}}
+  - id: q143_ecrire_video_recherche
+    why: "Les invocations qui font les vidéos cherchent sur le web, sans navigateur (Q143)."
+    invocation: ecrire_video
+    add_tools: [*recherche_video]
+  - id: q143_reecrire_video_recherche
+    why: "Les invocations qui font les vidéos cherchent sur le web, sans navigateur (Q143)."
+    invocation: reecrire_video
+    add_tools: [*recherche_video]
+  - id: q143_monter_video_recherche
+    why: "Les invocations qui font les vidéos cherchent sur le web, sans navigateur (Q143)."
+    invocation: monter_video
+    add_tools: [*recherche_video]
+  - id: q143_relire_video_recherche
+    why: "Les invocations qui font les vidéos cherchent sur le web, sans navigateur (Q143)."
+    invocation: relire_video
+    add_tools: [*recherche_video]
+  - id: q143_ecrire_video_consigne
+    why: "L'auteur des vidéos sait qu'il peut chercher sur le web (Q143)."
+    table: invocations
+    where: {id: ecrire_video}
+    set:
+      prompt:
+        replace: &q143_consigne_auteur
+          - old: |
+              paramètres de la tâche) : elle passe avant le reste.
+            new: |
+              paramètres de la tâche) : elle passe avant le reste.
+
+              Tu peux chercher sur le web ce qui se fait et ce qui marche en ce
+              moment sur TikTok autour de ce sujet : un format, une tendance, une
+              façon d'accrocher. Inspire-t'en sans recopier personne.
+  - id: q143_reecrire_video_consigne
+    why: "L'auteur des vidéos sait qu'il peut chercher sur le web (Q143)."
+    table: invocations
+    where: {id: reecrire_video}
+    set:
+      prompt:
+        replace: *q143_consigne_auteur
+  - id: q143_monter_video_consigne
+    why: "Le monteur sait qu'il peut chercher sur le web (Q143)."
+    table: invocations
+    where: {id: monter_video}
+    set:
+      prompt:
+        replace:
+          - old: |
+              moteur (data-attributes, gsap, compositions, troubleshooting).
+            new: |
+              moteur (data-attributes, gsap, compositions, troubleshooting). Tu
+              peux aussi chercher sur le web quand il te manque quelque chose : une
+              référence technique, une idée de mise en scène.
+  - id: q143_relire_video_consigne
+    why: "Le relecteur sait qu'il peut chercher sur le web (Q143)."
+    table: invocations
+    where: {id: relire_video}
+    set:
+      prompt:
+        replace:
+          - old: |
+              les paramètres de la tâche).
+            new: |
+              les paramètres de la tâche).
+
+              Tu peux chercher sur le web, pour vérifier ce que la vidéo affirme ou
+              voir ce qui se fait en ce moment sur TikTok.
 deleted:
   invocations:
     # « Préparer l'atelier vidéo » : son bouton n'était affiché nulle part

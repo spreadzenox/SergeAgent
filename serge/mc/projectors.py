@@ -5,8 +5,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from serge.mc import MC_VERSION
@@ -20,6 +21,7 @@ from serge.mc.proj_discord import (
     project_admins_discord,
     project_types_tickets,
 )
+from serge.mc.proj_echecs import compte_echecs
 from serge.mc.proj_economy import (
     project_audit_reponses,
     project_couts_cognitifs,
@@ -161,6 +163,17 @@ class SnapshotCache:
         return payload, sig(payload), 0
 
 
+def project_file_et_echecs(
+    conn: sqlite3.Connection, policy: Mapping[str, Any], now_iso: str
+) -> dict[str, Any]:
+    """La file d'exécution, et combien de tâches échouées attendent qu'on
+    les relance (« Échouées à relancer », décision Q142)."""
+    return {
+        **project_file(conn, policy, now_iso),
+        'echecs': compte_echecs(conn),
+    }
+
+
 def project_meta(conn: object, policy: object, now_iso: str) -> dict[str, Any]:
     """Section meta (version, statique — sig stable, T1/T2/A10).
 
@@ -183,7 +196,7 @@ PROJECTORS: dict[str, Callable[..., dict[str, Any]]] = {
     'hero': project_hero,
     'coupes': project_coupes,
     'urgents': project_urgents,
-    'file': project_file,
+    'file': project_file_et_echecs,
     'feed': project_feed,
     'jauges': project_jauges,
     'ilots': project_ilots,

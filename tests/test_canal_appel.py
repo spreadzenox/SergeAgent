@@ -567,6 +567,13 @@ class AgentTests(_Appel):
             self._un('SELECT status FROM tasks WHERE id=?', (appel.task_id,)),
             ('failed',),
         )
+        # Comme toute tâche en échec, il prévient (décision Q142).
+        self.assertEqual(
+            self._un(
+                "SELECT ref_id, state FROM tickets WHERE type='TACHE_ECHOUEE'"
+            ),
+            (appel.task_id, 'OPEN'),
+        )
 
     def test_l_uuid_dit_le_sens_et_le_numero(self) -> None:
         self.assertEqual(

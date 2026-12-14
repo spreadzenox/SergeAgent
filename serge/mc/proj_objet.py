@@ -16,9 +16,14 @@ def project_objet(
         from serge.mc.proj_historique import project_taches_finies
         from serge.mc.proj_taches import project_file_detail
 
-        # « finies » : l'historique ; sinon les tâches en cours et prêtes.
+        # « finies » : l'historique ; « echouees » : les tâches échouées
+        # à relancer ; sinon les tâches en cours et prêtes.
         if ident == 'finies':
             return project_taches_finies(conn)
+        if ident == 'echouees':
+            from serge.mc.proj_echecs import project_echecs
+
+            return project_echecs(conn)
         return project_file_detail(conn, utcnow())
     if typ == 'task':
         from serge.mc.proj_taches import fiche_tache

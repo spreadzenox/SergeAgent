@@ -14,6 +14,8 @@ APPROVE = frozenset(
         'cest_sa_connexion',
         # Le bilan d'un test B2C : attendre encore les vues (Q132).
         'prolonger',
+        # Une tâche échouée repart, avec sa suite (Q142).
+        'relancer',
     }
 )
 REJECT = frozenset(
@@ -26,6 +28,8 @@ REJECT = frozenset(
         'aucun',
         'jeter',
         'non',
+        # Une tâche échouée reste en échec, son ticket se ferme (Q142).
+        'laisser',
     }
 )
 # Les boutons qui demandent un texte, et ce qu'ils font du ticket : le

@@ -209,7 +209,13 @@ Le runner tourne en continu, en deux copies, une par file
   prospect. La file de chaque invocation se règle dans Mission Control.
 - Chaque file exécute une tâche après l'autre et enregistre en base après
   chacune. Si une tâche échoue, seules ses écritures sont annulées ; elle
-  est marquée en échec, avec la raison, et la file continue. Si le
+  est marquée en échec, avec la raison, et la file continue. Chaque échec
+  ouvre un ticket « Tâche échouée » (décision Q142), sur Discord et dans
+  Mission Control : « Relancer » la fait repartir avec sa suite,
+  « Laisser » la garde en échec. Tant que ce ticket attend, la même
+  invocation qui échoue encore pour le même business n'envoie pas d'autre
+  message : le ticket compte les échecs (« 12 fois » pour une relève
+  cassée toute une nuit), et « Relancer » repart du dernier. Si le
   programme est arrêté au milieu d'une tâche (un redéploiement, par
   exemple), la tâche est reprise depuis le début au redémarrage, et c'est
   noté au journal.

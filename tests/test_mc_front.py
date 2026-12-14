@@ -320,6 +320,50 @@ class McFrontTests(McBrowserCase):
         rang.click()
         expect(page.locator('.fiche-objet')).to_contain_text('Trouvailles (1)')
 
+    def test_une_tache_echouee_se_relance_depuis_en_direct(self) -> None:
+        """Décision Q142 : « Échouées à relancer : 1 » sous la file ouvre la
+        liste ; « Relancer » fait repartir la tâche, et la ligne s'en va."""
+        import sqlite3
+
+        from playwright.sync_api import expect
+
+        from serge.interpreter.run import fail_task
+
+        conn = sqlite3.connect(self.db_path)
+        try:
+            invocations(
+                conn,
+                ('construire', 'Construire le produit', 'prospection_light'),
+            )
+            ident = tache(conn, 'construire', {'n': '1'}, key='ke')
+            fail_task(conn, ident, 'ReadError: Connection reset by peer')
+            conn.commit()
+        finally:
+            conn.close()
+        page = self._auth_context().new_page()
+        self._watch_errors(page)
+        page.goto(f'{self.base}/owner')
+        bouton = page.get_by_role('button', name='Échouées à relancer : 1')
+        expect(bouton).to_be_visible()
+        bouton.click()
+        fiche = page.locator('.fiche-objet')
+        expect(fiche).to_contain_text('Construire le produit')
+        expect(fiche).to_contain_text('Connection reset by peer')
+        fiche.get_by_role('button', name='Relancer').click()
+        page.locator('.modale').get_by_role('button', name='Relancer').click()
+        expect(fiche).to_contain_text('Aucune tâche échouée.')
+        conn = sqlite3.connect(self.db_path)
+        try:
+            relancee = conn.execute(
+                'SELECT status FROM tasks WHERE origin_ref=?',
+                (f'reparti:{ident}',),
+            ).fetchall()
+        finally:
+            conn.close()
+        self.assertEqual(relancee, [('ready',)])
+        page.goto(f'{self.base}/owner')
+        expect(page.locator('#file-echouees')).to_be_hidden()
+
     def test_composants_hud(self) -> None:
         page = self._auth_context().new_page()
         self._watch_errors(page)

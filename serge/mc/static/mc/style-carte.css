@@ -122,6 +122,11 @@
   position: absolute;
   top: 0;
   transform-origin: 0 0;
+  user-select: none;
+}
+
+.carte-vue.carte-tire .carte-plan * {
+  cursor: grabbing;
 }
 
 .carte-bande {
