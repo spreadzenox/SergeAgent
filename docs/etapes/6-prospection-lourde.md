@@ -238,7 +238,10 @@ deux pipelines.
    est celui de TikTok, drôle et provocant : il clashe la catégorie et
    ses prix sans jamais nommer une marque ni un concurrent, n'invente
    aucun chiffre, et la vidéo se comprend tout de suite, sans avoir à
-   réfléchir (décision Q139). Il lit toutes les remarques des humains
+   réfléchir (décision Q139). Il peut chercher sur le web ce qui marche
+   en ce moment sur TikTok autour du sujet ; le monteur et le relecteur
+   aussi, chacun cinq recherches au plus par tâche, sans navigateur
+   (décision Q143). Il lit toutes les remarques des humains
    sur les vidéos du business, et ses leçons gardées. L'auteur, le
    monteur et le relecteur notent à chaud ce qui les a fait galérer et
    relisent leurs notes aux passages suivants (décision Q140).

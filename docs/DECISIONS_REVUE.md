@@ -3969,3 +3969,20 @@ d'avant ce changement n'ont pas de ticket et ne sont pas dans la liste.
 Pas fait : réessayer tout seul un appel au modèle coupé par le réseau ;
 Clem n'en a pas voulu pour l'instant.
 
+### Q143 — Les invocations qui font les vidéos cherchent sur le web (demandé par Clem, 14 décembre 2026)
+
+Clem a demandé si l'IA qui fait les vidéos TikTok avait accès à
+internet. Réponse : non pour l'auteur (« Écrire une vidéo », « Réécrire
+une vidéo »), qui ne lisait que la base ; le monteur avait un atelier
+relié à internet (polices, émojis, captures du site) mais aucun outil
+de recherche ; le relecteur non plus ; seul « Relever les vues sur
+TikTok » va sur TikTok, avec le vrai Chrome.
+
+Décidé (Clem, 14 décembre) : l'auteur, le monteur et le relecteur
+reçoivent « Chercher sur le web public », la recherche web d'Anthropic
+(décision Q115), cinq recherches au plus par tâche ; pas de navigateur.
+Leur consigne dit à quoi elle sert : l'auteur et le relecteur, voir ce
+qui se fait en ce moment sur TikTok (le relecteur, aussi vérifier ce que
+la vidéo affirme) ; le monteur, une référence technique ou une idée de
+mise en scène. Une recherche coûte environ 0,012 $.
+
